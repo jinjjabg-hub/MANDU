@@ -1,0 +1,22 @@
+# 서버 깨우기 — Render 무료 서버는 15분 동안 요청이 없으면 잠들고, 다음 요청이 50초 이상 늦어진다.
+# 5분마다 /api/ping 을 불러 잠들지 않게 한다(손님 첫 메시지가 늦게 번역되는 일 방지).
+# - 이 저장소(MANDU)는 공개라 Actions 시간이 무료다. (비공개인 mandu-server 에 두면 월 무료 시간 2,000분을 넘는다)
+# - GitHub 예약 작업은 붐빌 때 몇 분씩 늦어질 수 있어, 15분보다 넉넉히 짧은 5분 간격으로 둔다.
+# - Render 무료 시간은 계정 전체 월 750시간: 만두 서버 하나(월 약 720시간)면 충분하지만, 다른 무료 서버가 있으면 넘을 수 있다.
+# - Render 를 유료(Starter)로 바꾸면 이 파일은 필요 없다 → 삭제하거나 Actions 탭에서 끈다.
+name: keep-server-awake
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}     # Actions 탭에서 수동 실행 가능
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping server
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 https://mandu-server.onrender.com/api/ping) || true
+          echo "HTTP $code"
