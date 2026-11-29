@@ -381,12 +381,12 @@ function showPrivacyPolicy(){
     +'<b>MANDU (만두)</b>는 이용자의 개인정보를 중요시하며 아래와 같이 처리합니다.<br><br>'
     +'<b>1. 수집하는 정보</b><br>이름, 이메일, 프로필 사진(Google 로그인 시), 채팅 메시지, 사용 언어 설정<br><br>'
     +'<b>2. 수집 목적</b><br>회원 식별 및 서비스 제공, 실시간 채팅 및 자동번역 기능 운영<br><br>'
-    +'<b>3. 보관 기간</b><br>회원 탈퇴 시 즉시 삭제. 법령에 따라 보존 필요 시 해당 기간 보관<br><br>'
-    +'<b>4. 제3자 제공</b><br>Google 번역 API (메시지 번역), Firebase (데이터 저장·인증) — 법령 외 미제공<br><br>'
+    +'<b>3. 보관 기간</b><br>회원 탈퇴 시 즉시 삭제. 신고 기록은 접수일로부터 1년 뒤 자동 파기. 법령에 따라 보존 필요 시 해당 기간 보관<br><br>'
+    +'<b>4. 처리 위탁</b><br>Google(Firebase 데이터 저장·인증, 번역, 사진 글자 인식), Anthropic(AI 번역), Render(번역 서버), Cloudinary(사진·파일), Sentry(오류 기록 — 계정 정보·메시지 내용 제외), 카카오·Apple(로그인), 코리아포트원·NHN KCP(웹 결제). 자세한 내용은 아래 전문 참고. 법령 외 제3자 제공 없음<br><br>'
     +'<b>5. 이용자 권리</b><br>설정 → 회원 탈퇴를 통해 언제든지 모든 데이터 삭제 가능<br><br>'
     +'<b>6. 운영자 · 문의</b><br>상호: 티엠링크(T.M Link) · 대표자: 송승훈 · 개인사업자<br>사업자등록번호: 253-63-00948 · 통신판매업 신고번호: 제2026-부산사상구-0340호<br>사업장 주소: 부산광역시 사상구 가야대로378번길 1 (주례동, 팍스타운) 1704호 · 전화: 010-5334-2544 · 문의: jinjjabg@gmail.com (3영업일 이내 회신)<br><br>'
     +'<a href="privacy.html" target="_blank" rel="noopener" style="color:var(--primary,#6b38d4);text-decoration:underline;font-weight:700;">개인정보처리방침 전문 · 계정 삭제 안내 보기</a><br><br>'
-    +'<span style="opacity:.6;">시행일: 2025년 6월 1일 (운영자 정보 갱신: 2026년 9월 27일) | 운영: 티엠링크(T.M Link)</span>'
+    +'<span style="opacity:.6;">시행일: 2025년 6월 1일 (최종 개정: 2026년 11월 29일) | 운영: 티엠링크(T.M Link)</span>'
     +'</div>';
   overlay.appendChild(box);
   document.body.appendChild(overlay);
@@ -419,6 +419,7 @@ async function selectInitialLang(lang){
   const user=_pendingNewUser;
   localStorage.setItem('mandu_lang_'+user.uid,lang);
   localStorage.setItem('mandu_ui_lang_'+user.uid,lang);
+  await new Promise(function(r){_i18nLoad(lang,r);});   // 고른 언어의 문구 파일을 받은 뒤 적용(i18n.js '언어별 파일로 나눠 받기')
   applyUILanguage(lang);
   try{
     const autoId=await autoCreateManduid(user);
@@ -726,23 +727,7 @@ async function startGuestChat(){
   }catch(e){_guestStartFail('signin',e);}
 }
 
-// ── 브라우저 언어 자동 감지 (게스트 입장 시 UX/번역 언어를 자동으로 맞추기 위함) ──
-// fallback: 지원 언어가 하나도 없을 때 돌려줄 값 (기본 'en' — 미지원 언어 = 외국인일 확률 높음, null이면 '못 찾음')
-function detectBrowserLang(fallback){
-  const supported=['ko','en','ja','zh','es','fr','de','vi','th','mn','hi','pt','ar','id','it','da','ru','tr'];
-  // 지원 목록에 없지만 가까운 언어로 보여주는 편이 나은 경우 (노르웨이어 → 덴마크어, 말레이어·옛 인도네시아어 코드 → 인도네시아어 등)
-  const alias={nb:'da',no:'da',nn:'da',in:'id',ms:'id',jv:'id',gl:'es',ca:'es'};
-  let langs=[];
-  try{langs=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']).slice();}catch(e){}
-  for(let i=0;i<langs.length;i++){
-    const full=String(langs[i]||'').toLowerCase().replace('_','-');
-    if(/^zh-(tw|hk|mo|hant)/.test(full))return 'zh-TW'; // 대만·홍콩·마카오 = 번체
-    let code=full.split('-')[0];
-    if(alias[code])code=alias[code];
-    if(supported.indexOf(code)!==-1)return code;
-  }
-  return fallback===undefined?'en':fallback;
-}
+// 브라우저 언어 자동 감지 detectBrowserLang() 은 i18n.js(→ i18n/core.js)로 옮겼다 — 첫 화면에 받을 언어 파일을 고를 때도 쓴다.
 // 게스트 언어: 이 기기에서 게스트가 대화방에서 직접 고른 언어가 있으면 그것, 없으면 휴대폰 언어
 function _guestLang(){
   try{const v=localStorage.getItem('mandu_guest_lang');if(v)return v;}catch(e){}

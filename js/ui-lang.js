@@ -15,7 +15,8 @@ function renderGuestLabels(){
   const ni=document.getElementById('guest-name-input');if(ni)ni.placeholder=_G('name_ph');
   const rh=document.getElementById('guest-ref-hint');if(rh&&rh.dataset.id!==undefined)rh.innerHTML=_guestRefText(rh.dataset.id);
 }
-function t(key){const T=UI_T[_uiLang]||UI_T.ko;return T[key]||UI_T.ko[key]||key;}
+// (언어 파일을 아직 못 받았으면 한국어 대신 영어로 — i18n.js '언어별 파일로 나눠 받기')
+function t(key){const T=UI_T[_uiLang]||(_uiLang==='ko'?UI_T.ko:UI_T.en);return T[key]||UI_T.ko[key]||key;}
 
 // 화면 틀(index.html)에 적힌 한국어 문구 번역 — 요소에 영어를 적어 두면 _L(처음 한국어, 영어)로 바꾼다
 //   data-l="English"                글자만 있는 요소
@@ -45,9 +46,11 @@ function _applyHtmlL(){
 const UI_LANG_FALLBACK={};
 function applyUILanguage(lang){
   _uiLang=UI_LANG_FALLBACK[lang]||lang||'ko';
+  // 이 언어의 문구 파일을 아직 안 받았으면 받은 뒤 한 번 더 적용한다(그 사이에는 영어로 보인다)
+  if(!_i18nHas(_uiLang)){const want=_uiLang;_i18nLoad(want,function(){if(_uiLang===want&&_i18nHas(want))applyUILanguage(want);});}
   try{_updateIconStyleRow();}catch(e){}
   document.documentElement.dir=(lang==='ar')?'rtl':'ltr';
-  const T=UI_T[_uiLang]||UI_T.ko;
+  const T=UI_T[_uiLang]||(_uiLang==='ko'?UI_T.ko:UI_T.en);
   try{renderLegalLabels();}catch(e){}
   try{renderGuestLabels();}catch(e){}
   // Plan sheet
