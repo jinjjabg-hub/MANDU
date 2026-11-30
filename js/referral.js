@@ -145,7 +145,7 @@ async function openTranslationSim(){
     '<div style="font-weight:800;margin:16px 0 4px;">실제 기록(지금 방식으로 실제 차감된 것)</div>'+
     '<div>번역 '+n(d.actual.events)+'건 · '+n(d.actual.chars)+'자 (채팅 '+n(d.actual.chat_chars)+'자) · 캐시 적중 '+n(d.actual.cache_hits)+'건</div>'+
     '<div style="margin-top:12px;color:var(--outline);font-size:12px;">시뮬레이션은 메시지마다 번역한다고 가정해서, 앱 안 사전·캐시로 건너뛴 번역이 있는 실제 기록보다 조금 클 수 있어요. 원가는 구글 100만 자당 $20, AI(Haiku 5.5) 토큰 단가, 환율 1,400원 기준 추정치예요.</div>';
-  _appendRouteStats(body).then(function(){return _appendLoginStats(body);}).then(function(){return _appendErrorStats(body);});
+  _appendRouteStats(body).then(function(){return _appendCacheStats(body);}).then(function(){return _appendLoginStats(body);}).then(function(){return _appendErrorStats(body);});
 }
 // 운영자 전용: 번역 경로별 호출 수 (지난 30일) — "읽을 때 번역"을 없애도 되는지 판단용 (서버 /api/admin/route-stats)
 // 채팅의 읽을 때 번역(read_shared·read_chat·read_older)이 한동안 0에 가까우면 지난 메시지가 다 보낼 때 번역으로 넘어간 것이다.
@@ -168,6 +168,40 @@ async function _appendRouteStats(body){
     '<div style="margin-bottom:6px;">채팅 읽을 때 번역 <b>'+n(d.readChat)+'</b>번 · 보낼 때 번역 <b>'+n(d.send)+'</b>번</div>'+
     (keys.length?'<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;">'+rows+'</table></div>':'<div style="color:var(--outline);">아직 기록이 없어요 (서버 업데이트 이후부터 쌓여요)</div>')+
     '<div style="margin-top:8px;color:var(--outline);font-size:12px;">채팅의 "읽을 때" 세 줄이 2주 넘게 거의 0이면, 지난 메시지가 모두 보낼 때 번역으로 넘어간 것이라 읽을 때 번역(채팅용)을 없애도 돼요. 내 사전·AI 다시 번역·시스템 안내는 계속 이 경로를 써요.</div>';
+  body.appendChild(sec);
+}
+// 운영자 전용: 번역 반복 측정 — "번역 결과를 서버에 오래 저장해 두면 얼마나 아낄까?" (서버 /api/admin/cache-stats, mandu-server server/trstat.py)
+// 실제로 번역 API를 부른 것 중 같은 문장+언어가 최근 30일 안에 이미 번역된 적 있는 몫을, 저장 조건별로 보여 준다.
+async function _appendCacheStats(body){
+  const r=await _serverGet('/api/admin/cache-stats?days=14');
+  if(!r.ok||!body.isConnected)return;
+  const d=r.data,n=function(v){return Math.round(v||0).toLocaleString();};
+  const td='padding:5px 4px;border-bottom:1px solid var(--outline-variant);text-align:right;white-space:nowrap;';
+  const ENG={google:'구글 번역',ai:'AI 번역'},KIND={read:'읽을 때 번역',send:'보낼 때 번역',class:'수업 자막(구글)'};
+  let html='<div style="font-weight:800;margin:20px 0 4px;">번역 반복 측정 (공용 번역 저장소를 만들면 얼마나 아낄까)</div>'+
+    '<div style="margin-bottom:6px;">지난 '+d.days+'일 중 기록 있는 날 <b>'+d.measuredDays+'</b>일'+(d.on?'':' · <b>측정 꺼짐</b>(TRSTAT_ON=0)')+'</div>';
+  if(!d.measuredDays){
+    html+='<div style="color:var(--outline);">아직 기록이 없어요 (서버 업데이트 이후 실제 번역이 일어나면 쌓여요)</div>';
+  }else{
+    ['google','ai'].forEach(function(e){const g=(d.engines||{})[e];if(!g||!g.calls)return;
+      let rows='<tr style="color:var(--outline);"><td style="'+td+'text-align:left;">저장 조건</td><td style="'+td+'">아낀 횟수</td><td style="'+td+'">원가</td><td style="'+td+'">한 달</td></tr>';
+      (g.scenarios||[]).forEach(function(x){
+        rows+='<tr><td style="'+td+'text-align:left;white-space:normal;">'+_esc(x.label)+'</td><td style="'+td+'">'+n(x.calls)+' ('+x.pctCalls+'%)</td><td style="'+td+'"><b>'+x.pctCost+'%</b></td><td style="'+td+'">'+n(x.wonMonth)+'원</td></tr>';});
+      html+='<div style="font-weight:700;margin:10px 0 2px;">'+_esc(ENG[e])+' — 실제 호출 '+n(g.calls)+'번 · '+n(g.chars)+'자 · 한 달 원가 추정 '+n(g.wonMonth)+'원</div>'+
+        '<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;">'+rows+'</table></div>';
+    });
+    const ks=Object.keys(d.kinds||{}).filter(function(k){return d.kinds[k].calls;});
+    if(ks.length){
+      let rows='<tr style="color:var(--outline);"><td style="'+td+'text-align:left;">경로</td><td style="'+td+'">호출</td><td style="'+td+'">글자</td><td style="'+td+'">반복</td><td style="'+td+'">추천안</td></tr>';
+      ks.forEach(function(k){const x=d.kinds[k];
+        rows+='<tr><td style="'+td+'text-align:left;">'+_esc(KIND[k]||k)+'</td><td style="'+td+'">'+n(x.calls)+'</td><td style="'+td+'">'+n(x.chars)+'</td><td style="'+td+'">'+n(x.repChars)+'</td><td style="'+td+'">'+n(x.su3Chars)+'</td></tr>';});
+      html+='<div style="font-weight:700;margin:10px 0 2px;">경로별</div><div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;">'+rows+'</table></div>';
+    }
+  }
+  html+='<div style="margin-top:8px;color:var(--outline);font-size:12px;">"원가"는 아꼈을 원가의 비율, "한 달"은 그 금액이에요(경로별 표는 글자 수). "원가" 칸이 핵심이에요. 1~2주 모은 뒤 구글 번역의 <b>추천안(짧은 말 + 3명 이상)</b>이 10% 이상이면 저장소를 만들 가치가 있어요. '+
+    '"모두 저장"은 최대치일 뿐, 대화 내용을 서버에 오래 두게 되어 권하지 않아요. AI 번역은 앞 대화에 따라 결과가 달라져서 그대로 저장해 쓰기 어려워요(참고용). '+
+    '원문·사용자 ID는 저장하지 않고 되돌릴 수 없는 지문만 30일 둬요. 끝나면 Render 환경변수 TRSTAT_ON=0 으로 꺼요.'+(d.skipped?' · 바빠서 건너뛴 기록 '+n(d.skipped)+'건':'')+'</div>';
+  const sec=document.createElement('div');sec.innerHTML=html;
   body.appendChild(sec);
 }
 // 운영자 전용: 로그인 방법별 사용자 수 — 로그인 방법을 줄여도 되는지 판단용 (서버 /api/admin/login-stats)
