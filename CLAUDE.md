@@ -9,10 +9,11 @@
 |---|---|
 | `index.html` | 화면 구조(HTML)와 파일 불러오기 순서만. **큰 코드를 다시 넣지 않는다.** |
 | `style.css` | 앱 디자인 전체 |
-| `i18n.js` | 화면 다국어 문구 `UI_T`(19개 언어: 번체 중국어 zh-TW·터키어 tr 포함), 손님 화면 문구 `GUEST_T`, `_L()` 문구 번역 `L_T`와 `_L` 함수 |
+| `i18n.js` | 화면 다국어 문구의 **원본** — `UI_T`(19개 언어: 번체 중국어 zh-TW·터키어 tr 포함), 손님 화면 문구 `GUEST_T`, `_L()` 문구 번역 `L_T`, `_L` 함수, 브라우저 언어 감지(`detectBrowserLang`), 언어 파일 받기(`_i18nLoad` 등). **앱은 이 파일을 직접 불러오지 않는다** |
+| `i18n/` | `i18n.js`에서 **자동으로 만든** 파일(직접 고치지 않는다): `core.js`(한국어·영어 + 함수, `index.html`이 불러옴)와 `<언어>.js` 17개(그 기기에 필요한 언어만 받는다). 만들기: `cd tests/frontend && node i18n-build.mjs` |
 | `js/core.js` | `whenAllLoaded` 장치, 앱 초기화(Firebase 설정), 공통 상태 변수, 주소(URL) 값 읽기, 온보딩, 테마, 아이콘 스타일, 내 링크·QR |
 | `js/error-report.js` | 화면 오류를 서버(`/api/errors/report`)로 알리기 — 운영자 화면 "최근 7일 오류"에서 본다. `core.js` 바로 뒤 |
-| `js/account.js` | 만두 ID, 푸시 알림 준비, 이메일 로그인·가입·인증, 회원 탈퇴, 개인정보처리방침, ID 자동 생성, 로그인 상태 처리(`onAuthStateChanged`), 공개 명함, 브라우저 언어 감지 |
+| `js/account.js` | 만두 ID, 푸시 알림 준비, 이메일 로그인·가입·인증, 회원 탈퇴, 개인정보처리방침, ID 자동 생성, 로그인 상태 처리(`onAuthStateChanged`), 공개 명함, 손님 언어(`_guestLang`) |
 | `js/settings.js` | 카드북 연결 동의, ID 검색 허용, 로그인 후 화면 갱신, 언어 저장, 화면 전환(`show`·`switchTab`) |
 | `js/discover.js` | 탐색(Discover) 탭 |
 | `js/rooms.js` | 신고·차단, 대화방 숨기기, 게스트 방 자동 삭제, 방별 알림, 메시지 메뉴 |
@@ -25,7 +26,7 @@
 | `js/translate.js` | 번역 결과 저장·계정 백업, 메인 번역 함수, AI 번역 설정, 번역 표시·신고·다시 번역, 링크 미리보기 |
 | `js/chat-tools.js` | AI 테스터, 스티커, 첨부 메뉴, 음성 입력, 이모지, 검색 |
 | `js/mydict.js` | 내 사전 |
-| `js/ui-lang.js` | 화면 언어 적용(문구 자체는 `i18n.js`) |
+| `js/ui-lang.js` | 화면 언어 적용(문구 자체는 `i18n.js`). 아직 안 받은 언어면 받은 뒤 다시 적용 |
 | `js/billing.js` | 사용량 화면, 이번 달 사용 내역, 요금제, 정기결제·1회 결제 |
 | `js/send-translate.js` | **보낼 때 번역**: 서버(`/api/messages/translate`)에 번역 요청, 받은 번역 표시, 방별 내 언어(`memberLangs`) 기록, "이 방은 N개 언어로 번역됩니다", 사장님 한도 임박 안내 |
 | `js/store-dashboard.js` | 사장님 대시보드: 매장 설정 맨 위 "이번 기간 매장 현황"(번역한 손님 수·언어·글자, 남은 한도). 서버 `/api/store/dashboard` |
@@ -47,8 +48,10 @@
    - `index.html`의 `<script src="js/….js?v=1">` 목록에 추가한다. **순서가 중요하다** — 아래 "불러오는 순서" 참고.
    - `sw.js`의 `ASSETS` 목록에 추가하고 `CACHE` 버전 숫자를 올린다.
    - 이 표에 한 줄 추가한다.
-4. **이미 있는 `js/`·`style.css`·`i18n.js` 파일을 고치면** `index.html`에서 그 파일 주소의 `?v=` 숫자를 1 올린다. 안 올리면 휴대폰이 예전 파일을 계속 쓸 수 있다.
+4. **이미 있는 `js/`·`style.css` 파일을 고치면** `index.html`에서 그 파일 주소의 `?v=` 숫자를 1 올린다(`i18n/core.js`의 `?v=`는 `i18n-build.mjs`가 알아서 올린다). 안 올리면 휴대폰이 예전 파일을 계속 쓸 수 있다.
 5. 화면 문구를 추가하면 `i18n.js`의 19개 언어에 모두 넣는다(번체 중국어·터키어는 맨 아래 `I18N_EXTRA`).
+   **그 다음 꼭 `cd tests/frontend && node i18n-build.mjs`** — 앱이 실제로 받는 `i18n/` 파일이 다시 만들어진다(안 돌리면 앱에 반영되지 않고 자동 검사가 실패한다). 만들어진 파일도 함께 커밋한다.
+   (나눈 이유: 19개 언어를 한 파일로 받으면 압축해도 약 244KB라 첫 화면이 늦었다 → 지금은 기본 약 10KB + 그 언어 15~18KB)
    - `t('키')` 문구는 `UI_T`에, `_L('한국어','English')` 문구는 `i18n.js` 맨 아래 `L_T`의 17개 언어(ko·en 제외)에 **한국어 문구를 키로** 넣는다.
      없으면 영어로 보인다. 숫자·이름은 `_L('대화 상대 {n}명','Members ({n})',{n:3})`처럼 `{이름}` 자리로 넘긴다(문장을 + 로 이어 붙이지 않는다).
    - `index.html`에 직접 적는 한국어 문구는 `data-l="영어"`(글자만), `data-l-html`(<br>·<strong> 섞임), `data-l-placeholder`·`data-l-title`·`data-l-aria-label`을 붙이고,
@@ -64,6 +67,7 @@
 `js/` 파일들은 모듈이 아니라 일반 `<script>`라서 **전역 변수·함수를 서로 공유**하고, `index.html`에 적힌 순서대로 실행된다.
 화면의 `onclick="함수()"` 194곳이 전역 함수를 직접 부르므로 ES 모듈(`import`/`export`)로 바꾸지 않는다.
 
+- `i18n/core.js`는 `js/` 파일보다 먼저다. 이 파일이 맨 끝에서 그 기기의 언어 파일(`i18n/<언어>.js`)을 `document.write`로 바로 뒤에 끼워 넣어, `js/` 파일이 실행될 때는 이미 그 언어 문구가 있다.
 - 함수 안에서 다른 파일의 함수를 부르는 것은 괜찮다(클릭 등으로 나중에 실행되므로).
 - **파일을 불러오는 순간 바로 실행되는 코드**(함수 밖에 있는 호출)는 그보다 **앞 파일**이나 같은 파일의 함수만 쓸 수 있다.
   뒤 파일의 함수를 쓰면 "정의되지 않음" 오류가 난다. 그래서 앱 시작 코드는 `js/app-start.js`(거의 마지막)에 둔다.
@@ -76,11 +80,13 @@
 
 ## 자동 검사
 
-화면 코드(`index.html`·`js/`·`i18n.js`·`style.css`·`sw.js`)가 바뀐 PR마다 `.github/workflows/frontend-check.yml`이 돈다.
-- 정적 검사 `tests/frontend/check.mjs`: 파일 목록·순서, `sw.js` 캐시 목록, `?v=` 표시, 문법, 없는 함수·변수, 화면 버튼이 부르는 함수, 불러오는 순서 문제, 사람이 입력한 값(이름·메시지 등)을 `_esc()` 없이 `innerHTML`로 넣는 곳
+화면 코드(`*.html`·`js/`·`i18n.js`·`i18n/`·`class/`·`style.css`·`sw.js`)가 바뀐 PR마다 `.github/workflows/frontend-check.yml`이 돈다.
+- 정적 검사 `tests/frontend/check.mjs`: 파일 목록·순서, `sw.js` 캐시 목록, `?v=` 표시, 문법, 없는 함수·변수, 화면 버튼이 부르는 함수, 불러오는 순서 문제, 사람이 입력한 값(이름·메시지 등)을 `_esc()` 없이 `innerHTML`로 넣는 곳,
+  비밀 키(Firebase 웹 설정 키 말고 다른 구글 API 키·AI 키 등)가 파일에 들어간 곳과 화면 코드가 구글 번역·사진 API를 직접 부르는 곳 — **이 저장소는 공개라 키는 서버(Render 환경변수)에만 둔다**
+  `i18n/` 파일이 원본 `i18n.js`와 같은지(`i18n-build.mjs`를 안 돌렸는지)
 - 타입 검사 `npx tsc -p tsconfig.json`(tests/frontend): 오타 난 함수·속성 이름, 잘못된 값 종류(예: 숫자에 글자 함수).
   밖에서 불러오는 라이브러리나 `index.html` 안의 함수를 새로 쓰면 `tests/frontend/types/globals.d.ts`에 한 줄 알려 준다.
-- 브라우저 검사 `tests/frontend/smoke.mjs`: 첫 화면(온보딩·로그인·손님 링크·영어)이 오류 없이 뜨는지
+- 브라우저 검사 `tests/frontend/smoke.mjs`: 첫 화면(온보딩·로그인·손님 링크·영어)이 오류 없이 뜨는지, 일본어·태국어 휴대폰은 그 언어 파일 하나만 받아 처음부터 그 언어로 뜨는지, 화면 언어를 바꾸면 받아서 적용하는지
 
 PR을 올리기 전에 직접 돌려 본다: `cd tests/frontend && npm install && node check.mjs && npx tsc -p tsconfig.json && node smoke.mjs`
 (브라우저가 없으면 `npx playwright install chromium`). 검사가 실패하면 검사를 끄지 말고 코드를 고친다.

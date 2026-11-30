@@ -24,7 +24,13 @@ const CASES = [
   { name: '첫 방문 → 온보딩', path: '/', expect: 'onboarding-screen' },
   { name: '온보딩 본 뒤 → 로그인 화면', path: '/', onboarded: true, expect: 'login-screen' },
   { name: '손님 링크 → 손님 화면', path: '/?u=testshop', onboarded: true, expect: 'guest-screen' },
-  { name: '영어 휴대폰 → 로그인 화면', path: '/', onboarded: true, locale: 'en-US', expect: 'login-screen', lang: 'en' },
+  { name: '영어 휴대폰 → 로그인 화면', path: '/', onboarded: true, locale: 'en-US', expect: 'login-screen', lang: 'en', packs: [] },
+  // 언어 파일 나눠 받기(i18n/core.js + 그 언어 하나): 다른 언어 파일은 받지 않고, 처음부터 그 언어로 그려져야 한다
+  { name: '일본어 휴대폰 → 온보딩(일본어 파일만)', path: '/', locale: 'ja-JP', expect: 'onboarding-screen', lang: 'ja', packs: ['ja'] },
+  { name: '태국어 손님 링크 → 손님 화면(태국어)', path: '/?u=testshop', onboarded: true, locale: 'th-TH', expect: 'guest-screen', lang: 'th', packs: ['th'],
+    text: ['guest-start-btn', 'GUEST_T.th.start'] },
+  { name: '한국어 휴대폰 → 언어 파일 안 받음', path: '/', onboarded: true, expect: 'login-screen', lang: 'ko', packs: [] },
+  { name: '로그인 화면에서 화면 언어를 베트남어로 → 받은 뒤 적용', path: '/', onboarded: true, locale: 'en-US', expect: 'login-screen', switchTo: 'vi' },
 ];
 const IGNORE = /net::ERR|Failed to load resource|CORS policy|ERR_NAME_NOT_RESOLVED|identitytoolkit|firestore\.googleapis|onrender\.com/i;
 
@@ -37,6 +43,8 @@ for (const c of CASES) {
   page.on('pageerror', e => errs.push('스크립트 오류: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !IGNORE.test(m.text())) errs.push('콘솔 오류: ' + m.text().slice(0, 200)); });
   page.on('response', r => { if (r.url().startsWith(BASE) && r.status() >= 400) missing.push(r.url().slice(BASE.length) + ' ' + r.status()); });
+  const packs = [];
+  page.on('request', r => { const pm = r.url().match(/\/i18n\/([\w-]+)\.js/); if (pm && pm[1] !== 'core') packs.push(pm[1]); });
   if (c.onboarded) await page.addInitScript(() => { try { localStorage.setItem('mandu_onboarding_done', '1'); } catch (e) {} });
   await page.goto(BASE + c.path, { waitUntil: 'load' });
   await page.waitForTimeout(3500);
@@ -46,6 +54,25 @@ for (const c of CASES) {
     styled: getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)',   // style.css 가 적용됐는지
   }));
   const why = [];
+  if (c.packs && packs.join() !== c.packs.join()) why.push(`받은 언어 파일 [${packs}] (기대: [${c.packs}])`);
+  if (c.text) {
+    const [id, expr] = c.text;
+    const tx = await page.evaluate(([id, expr]) => ({ got: (document.getElementById(id) || {}).textContent, want: eval(expr) }), c.text);
+    if (!tx.want || tx.got !== tx.want) why.push(`#${id} 글자 "${tx.got}" (기대: ${expr} = "${tx.want}")`);
+  }
+  if (c.switchTo) {
+    const sw = await page.evaluate(async l => {
+      if (typeof applyUILanguage !== 'function') return { error: '앱 코드가 준비되지 않음' };
+      const before = typeof UI_T[l];
+      applyUILanguage(l);
+      for (let i = 0; i < 50 && !UI_T[l]; i++) await new Promise(res => setTimeout(res, 100));
+      await new Promise(res => setTimeout(res, 100));
+      return { before, loaded: typeof UI_T[l], uiLang: _uiLang, sample: t('lang_label'), want: UI_T[l] && UI_T[l].lang_label };
+    }, c.switchTo).catch(e => ({ error: e.message.split('\n')[0] }));
+    if (sw.error) why.push(`화면 언어 바꾸기 오류: ${sw.error}`);
+    else if (sw.before !== 'undefined') why.push(`${c.switchTo} 파일을 처음부터 받아 둠(바꿀 때만 받아야 함)`);
+    else if (sw.loaded !== 'object' || sw.uiLang !== c.switchTo || sw.sample !== sw.want) why.push(`화면 언어 바꾸기 실패: ${JSON.stringify(sw)}`);
+  }
   if (!r.vis.includes(c.expect)) why.push(`보여야 할 화면 ${c.expect} 대신 [${r.vis}]`);
   if (c.lang && r.lang !== c.lang) why.push(`화면 언어 ${r.lang} (기대: ${c.lang})`);
   if (!r.styled) why.push('디자인(style.css)이 적용되지 않음');

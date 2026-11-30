@@ -1,28 +1,31 @@
 name: Frontend check
 
 # 앱 화면 코드가 바뀐 PR마다 자동 검사 (빌드 없이 지금 방식 그대로).
-#  - 정적 검사: 파일 목록·순서, 오프라인 캐시 목록, 문법, 없는 함수·변수, 화면 버튼이 부르는 함수, 불러오는 순서 문제
+#  - 정적 검사: 파일 목록·순서, 오프라인 캐시 목록, 문법, 없는 함수·변수, 화면 버튼이 부르는 함수, 불러오는 순서 문제,
+#    비밀 키(유료 API 키)가 파일에 들어간 곳 — 이 저장소는 공개라 키가 올라가면 누구나 쓸 수 있다
 #  - 타입 검사: TypeScript(tsc --checkJs)로 js/·i18n.js 의 오타 난 함수·속성 이름, 잘못된 값 종류 (설정: tests/frontend/tsconfig.json, types/globals.d.ts)
 #  - 브라우저 검사: 실제 Chromium으로 첫 화면(온보딩·로그인·손님 링크·영어)을 열어 오류 없이 뜨는지
 # 실패하면 PR에 ❌가 뜬다. 자세한 이유는 Actions 탭의 실행 기록에 한국어로 나온다.
 on:
   pull_request:
     paths:
-      - 'index.html'
+      - '*.html'          # index.html + 요금·약관 페이지 (비밀 키 검사)
+      - '*.js'            # i18n.js·sw.js·firebase-messaging-sw.js
       - 'js/**'
-      - 'i18n.js'
+      - 'i18n/**'         # i18n.js 에서 자동으로 만든 언어 파일
+      - 'class/**'
       - 'style.css'
-      - 'sw.js'
       - 'tests/frontend/**'
       - '.github/workflows/frontend-check.yml'
   push:
     branches: [main]
     paths:
-      - 'index.html'
+      - '*.html'          # index.html + 요금·약관 페이지 (비밀 키 검사)
+      - '*.js'            # i18n.js·sw.js·firebase-messaging-sw.js
       - 'js/**'
-      - 'i18n.js'
+      - 'i18n/**'         # i18n.js 에서 자동으로 만든 언어 파일
+      - 'class/**'
       - 'style.css'
-      - 'sw.js'
       - 'tests/frontend/**'
       - '.github/workflows/frontend-check.yml'
   workflow_dispatch:

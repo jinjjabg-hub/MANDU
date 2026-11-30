@@ -8,12 +8,15 @@
 //  6) 불러오는 순서 문제(CLAUDE.md "불러오는 순서"): 불러오는 순간 뒤 파일 함수를 쓰거나,
 //     불러오는 도중 등록한 '나중에 실행될 코드'가 뒤 파일 함수를 쓰는 곳(whenAllLoaded로 감싸면 괜찮다)
 //  7) 사람이 입력한 값(이름·메시지·파일 이름 등)을 _esc() 없이 innerHTML 로 넣는 곳 (XSS 방지)
+//  8) 비밀 키(유료 API 키 등)가 저장소 파일에 들어간 곳, 브라우저가 구글 번역·사진 API를 직접 부르는 곳
+//  9) i18n/ 폴더(앱이 받는 언어 파일)가 원본 i18n.js 와 같은지 — 다르면 i18n-build.mjs 를 안 돌린 것
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import * as acorn from 'acorn';
 import { Linter } from 'eslint';
 import globals from 'globals';
+import { buildI18n } from './i18n-build.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const rel = p => path.relative(ROOT, p);
@@ -45,7 +48,8 @@ for (const f of fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.j
   if (!loaded.includes('js/' + f)) bad('파일', `js/${f}이 index.html에서 불러와지지 않아요`);
 const jsLoaded = loaded.filter(n => n.startsWith('js/'));
 if (jsLoaded[jsLoaded.length - 1] !== 'js/ready.js') bad('순서', 'js/ready.js가 맨 마지막 파일이 아니에요');
-if (loaded.indexOf('i18n.js') > loaded.indexOf(jsLoaded[0])) bad('순서', 'i18n.js는 js/ 파일보다 먼저 불러와야 해요');
+if (loaded.indexOf('i18n/core.js') === -1 || loaded.indexOf('i18n/core.js') > loaded.indexOf(jsLoaded[0])) bad('순서', 'i18n/core.js(화면 문구)는 js/ 파일보다 먼저 불러와야 해요');
+if (loaded.includes('i18n.js')) bad('파일', 'i18n.js(원본, 19개 언어 전부)를 index.html 에서 직접 불러오지 마세요 — i18n/core.js 가 필요한 언어만 받아요');
 for (const s of scripts.filter(s => s.src)) if (!/\?v=\d+/.test(s.src)) bad('버전', `${s.name}에 ?v= 버전 표시가 없어요`);
 if (!/href="style\.css\?v=\d+"/.test(html)) bad('버전', 'style.css에 ?v= 버전 표시가 없거나 불러오지 않아요');
 
@@ -210,6 +214,52 @@ const BROWSER = new Set([...Object.keys(globals.browser), ...Object.keys(globals
       const hit = stripEsc(ln).replace(cond, '').match(USER_FIELDS);
       if (hit) bad('XSS', `${sc.name}:${sc.lineOffset + k + 1} 사람이 입력한 값(${hit[1]})을 _esc() 없이 innerHTML 로 넣어요 — _esc()로 감싸거나 textContent 를 쓰세요`);
     });
+  }
+}
+
+// 8) 비밀 키가 저장소에 올라가지 않게 — 2026-05~09 화면 코드에 구글 번역 키를 넣어 공개 저장소 기록에 남은 일(감사 SC-01) 재발 방지.
+//    이 저장소는 공개라 누구나 코드를 본다. 번역·결제 같은 유료 API 키는 서버(Render 환경변수)에만 두고, 화면은 서버(/api/…)만 부른다.
+//    허용: Firebase 웹 설정의 apiKey(js/core.js) 하나 — 원래 공개용이고 보안 규칙(firestore.rules)으로 지킨다.
+//    검사 기록도 공개되므로 찾은 키는 앞 8자만 보여 준다.
+{
+  const fbKey = (fs.readFileSync(path.join(ROOT, 'js/core.js'), 'utf8').match(/apiKey\s*:\s*["'](AIza[0-9A-Za-z_-]{35})["']/) || [])[1];
+  if (!fbKey) bad('비밀 키', 'js/core.js 에서 Firebase 설정의 apiKey 를 찾지 못했어요');
+  const SECRETS = [
+    [/AIza[0-9A-Za-z_-]{35}/g, '구글 API 키(Firebase 웹 설정 키가 아닌 것)', k => k !== fbKey],
+    [/sk-ant-[A-Za-z0-9_-]{20,}/g, 'Anthropic(AI 번역) 키'],
+    [/-----BEGIN [A-Z ]*PRIVATE KEY-----/g, '비공개 키(서비스 계정 등)'],
+    [/\bgh[pousr]_[A-Za-z0-9]{36,}/g, 'GitHub 토큰'],
+    [/cloudinary:\/\/\d+:[A-Za-z0-9_-]+@/g, 'Cloudinary 비밀값'],
+  ];
+  const TEXT = /\.(html|js|mjs|json|css|md|yml|yaml|txt|rules|xml)$/;
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e =>
+    e.name === '.git' || e.name === 'node_modules' ? [] :
+    e.isDirectory() ? walk(path.join(d, e.name)) : TEXT.test(e.name) ? [path.join(d, e.name)] : []);
+  for (const f of walk(ROOT)) {
+    const name = rel(f).split(path.sep).join('/');
+    if (name === 'tests/frontend/check.mjs') continue;
+    const txt = fs.readFileSync(f, 'utf8');
+    const lineOf = i => txt.slice(0, i).split('\n').length;
+    for (const [rx, what, keep = () => true] of SECRETS)
+      for (const mm of txt.matchAll(rx))
+        if (keep(mm[0])) bad('비밀 키', `${name}:${lineOf(mm.index)} ${what}가 있어요(${mm[0].slice(0, 8)}…) — 키는 서버 환경변수에만 두세요. 이미 GitHub에 올라갔다면 지우는 것만으로는 안 되고 그 키를 폐기해야 해요`);
+    // 화면 코드가 유료 구글 API를 직접 부르면 키가 화면 코드에 있어야 한다 → 서버를 거치게 한다
+    if (/\.(html|js)$/.test(name) && !name.startsWith('tests/')) {
+      const api = txt.match(/(translation|vision)\.googleapis\.com/);
+      if (api) bad('비밀 키', `${name}:${lineOf(api.index)} 화면 코드가 ${api[0]} 를 직접 불러요 — 서버(/api/translate·/api/photo…)를 거치게 하세요`);
+    }
+  }
+}
+
+// 9) 화면 문구: 원본 i18n.js 를 고치고 i18n-build.mjs 를 안 돌리면 앱에는 옛 문구가 나간다
+{
+  let built = null;
+  try { built = buildI18n().files; } catch (e) { bad('문구', `i18n.js 를 읽다가 오류: ${e.message}`); }
+  if (built) {
+    const stale = Object.keys(built).filter(f => !fs.existsSync(path.join(ROOT, f)) || fs.readFileSync(path.join(ROOT, f), 'utf8') !== built[f]);
+    const extra = fs.existsSync(path.join(ROOT, 'i18n')) ? fs.readdirSync(path.join(ROOT, 'i18n')).filter(f => f.endsWith('.js') && !built['i18n/' + f]).map(f => 'i18n/' + f) : [];
+    if (stale.length || extra.length)
+      bad('문구', `i18n/ 언어 파일이 원본 i18n.js 와 달라요(${[...stale, ...extra].slice(0, 4).join(', ')}${stale.length + extra.length > 4 ? ' 등' : ''}) — cd tests/frontend && node i18n-build.mjs 를 돌린 뒤 함께 커밋하세요`);
   }
 }
 

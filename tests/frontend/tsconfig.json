@@ -9,5 +9,5 @@
     "types": []
   },
   "files": ["types/globals.d.ts"],
-  "include": ["../../i18n.js", "../../js/*.js"]
+  "include": ["../../i18n/core.js", "../../js/*.js"]
 }
