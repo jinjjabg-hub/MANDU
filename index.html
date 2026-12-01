@@ -73,6 +73,8 @@ function openInBrowser(){
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="MANDU">
 <meta name="theme-color" content="#6b38d4">
+<!-- 로그인 화면 아래 사업자 정보의 이메일·전화번호를 휴대폰이 자동으로 링크로 만들지 않게 — 로그인 버튼 누르다 스치면 메일 앱(Gmail)이 열렸다 -->
+<meta name="format-detection" content="telephone=no,email=no,address=no">
 <meta name="description" content="언어가 달라도 대화는 하나로 — 실시간 자동번역 메신저 MANDU">
 <meta name="keywords" content="번역 메신저, 자동번역, 다국어 채팅, MANDU, 만두">
 <meta property="og:type" content="website">
@@ -97,8 +99,8 @@ function openInBrowser(){
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <!-- 화면 문구: 한국어·영어 + 필요한 언어 파일 하나만 받는다(원본 i18n.js → tests/frontend/i18n-build.mjs 가 만듦) -->
-<script src="i18n/core.js?v=2"></script>
-<link rel="stylesheet" href="style.css?v=8">
+<script src="i18n/core.js?v=3"></script>
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="mandu-logo" viewBox="0 0 200 200"><ellipse cx="100" cy="88" rx="72" ry="70" fill="#6b38d4"/>
@@ -130,69 +132,6 @@ function openInBrowser(){
 <div id="loading"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
 <div class="toast" id="toast"></div>
 
-<!-- ── 온보딩 화면 (최초 1회) ── -->
-<div id="onboarding-screen">
-  <div class="onb-track" id="onb-track">
-    <!-- 슬라이드 1: 앱 소개 -->
-    <div class="onb-slide">
-      <svg width="100" height="100" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-        <ellipse cx="100" cy="88" rx="72" ry="70" fill="#6b38d4"/>
-        <path d="M118,148 L108,178 L148,162Z" fill="#6b38d4"/>
-        <ellipse cx="100" cy="96" rx="56" ry="48" fill="white"/>
-        <path d="M60,74 Q56,50 70,58 Q67,36 84,46" fill="white" stroke="#6b38d4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M90,62 Q87,40 100,44 Q100,26 114,34 Q128,26 128,44" fill="white" stroke="#6b38d4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M116,46 Q133,36 130,58 Q144,50 140,74" fill="white" stroke="#6b38d4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="86" cy="94" r="5.5" fill="#6b38d4"/>
-        <circle cx="114" cy="94" r="5.5" fill="#6b38d4"/>
-        <path d="M80,112 Q100,128 120,112" stroke="#6b38d4" stroke-width="4" fill="none" stroke-linecap="round"/>
-      </svg>
-      <div class="onb-slide-title" data-i18n-html="onb_title_1">외국인과의 대화,<br>이제 막힘없이</div>
-      <div class="onb-slide-desc" data-i18n-html="onb_desc_1">해외 바이어, 외국인 손님과<br>각자 모국어로 말해도<br>서로 바로 이해돼요.</div>
-    </div>
-    <!-- 슬라이드 2: 자동번역 -->
-    <div class="onb-slide">
-      <svg width="100" height="100" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <ellipse cx="70" cy="70" rx="58" ry="50" fill="#6b38d4"/>
-        <path d="M46,110 L32,142 L76,118Z" fill="#6b38d4"/>
-        <text x="66" y="88" text-anchor="middle" font-size="54" font-weight="800" fill="#fff" font-family="inherit">가</text>
-        <ellipse cx="134" cy="130" rx="58" ry="50" fill="#b89cf0" stroke="#fff" stroke-width="6"/>
-        <path d="M156,172 L170,198 L130,178Z" fill="#b89cf0"/>
-        <text x="138" y="149" text-anchor="middle" font-size="54" font-weight="800" fill="#fff" font-family="inherit">A</text>
-      </svg>
-      <div class="onb-slide-title" data-i18n-html="onb_title_2">내가 쓰는 말로,<br>상대는 상대의 말로</div>
-      <div class="onb-slide-desc" data-i18n-html="onb_desc_2">한국어로 쓰면 상대 화면엔<br>영어·일본어·중국어로.<br>한국어·영어·일본어·중국어·스페인어·<br>프랑스어·독일어·베트남어·태국어·몽골어·<br>힌디어·포르투갈어·아랍어·인도네시아어·이탈리아어·덴마크어·러시아어.<br>전 세계 인구 약 80% 커버!</div>
-    </div>
-    <!-- 슬라이드 3: 시작하기 -->
-    <div class="onb-slide">
-      <svg width="100" height="100" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <use href="#mandu-logo"/>
-        <g transform="translate(126,116)">
-          <rect x="0" y="0" width="70" height="70" rx="16" fill="#fff" stroke="#6b38d4" stroke-width="5"/>
-          <rect x="12" y="12" width="18" height="18" rx="4" fill="#6b38d4"/>
-          <rect x="40" y="12" width="18" height="18" rx="4" fill="#6b38d4"/>
-          <rect x="12" y="40" width="18" height="18" rx="4" fill="#6b38d4"/>
-          <rect x="42" y="42" width="7" height="7" fill="#6b38d4"/>
-          <rect x="51" y="51" width="7" height="7" fill="#6b38d4"/>
-        </g>
-      </svg>
-      <div class="onb-slide-title" data-i18n-html="onb_title_3">링크 하나로<br>바로 연결</div>
-      <div class="onb-slide-desc" data-i18n-html="onb_desc_3">내 링크나 QR을 보내면 상대는<br>가입 없이 이름만 적고 대화를 시작해요.<br>매장 계산대에 QR을 두는 것도 좋아요.</div>
-    </div>
-  </div>
-  <div class="onb-bottom">
-    <div class="onb-dots">
-      <div class="onb-dot active" id="onb-dot-0"></div>
-      <div class="onb-dot" id="onb-dot-1"></div>
-      <div class="onb-dot" id="onb-dot-2"></div>
-    </div>
-    <div class="onb-btn-row">
-      <button class="onb-skip-btn" id="onb-skip-btn" onclick="completeOnboarding()" data-i18n="onb_skip">건너뛰기</button>
-      <button class="onb-next-btn" id="onb-next-btn" onclick="onbNext()" data-i18n="onb_next">다음</button>
-    </div>
-  </div>
-</div>
-
-<!-- ── 최초 로그인 언어 선택 화면 (신규) ── -->
 <div id="lang-screen" style="flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:40px;background:var(--background);">
   <div style="font-size:20px;font-weight:800;text-align:center;line-height:1.5;" id="lang-screen-title">언어를 선택해주세요<br>Choose your language</div>
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;max-width:360px;">
@@ -268,14 +207,7 @@ function openInBrowser(){
   <div class="login-brand">MANDU</div>
   <div class="login-sub">Translation Messenger</div>
   <div class="login-desc" data-l-html="Different languages, &lt;strong&gt;one conversation&lt;/strong&gt;">언어가 달라도 <strong>대화는 하나로</strong></div>
-  <button class="google-btn" id="loginBtn">
-    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G">
-    <span id="google-login-lbl">Google로 시작하기</span>
-  </button>
-  <div class="inapp-only" style="width:100%;max-width:280px;font-size:12px;color:var(--outline);text-align:center;line-height:1.6;">
-    <span id="inapp-google-hint">Google 로그인은 이 앱 안에서 막혀 있어요.</span>
-    <a href="javascript:openInBrowser()" id="inapp-open-lnk" style="color:var(--primary);font-weight:700;">Chrome·Safari로 열기</a>
-  </div>
+  <div class="login-intro" data-i18n-html="onb_desc_1">해외 바이어, 외국인 손님과<br>각자 모국어로 말해도<br>서로 바로 이해돼요.</div>
   <div id="extra-logins" style="display:none;width:100%;max-width:280px;flex-direction:column;gap:10px;">
     <button class="login-alt-btn" id="kakao-login-btn" style="display:none;background:#FEE500;color:#191919;border-color:#FEE500;" onclick="kakaoLogin()">
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.66 6.77l-.95 3.48c-.08.3.26.54.52.37l4.15-2.74c.53.07 1.07.12 1.62.12 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg>
@@ -285,12 +217,23 @@ function openInBrowser(){
       <svg width="16" height="18" viewBox="0 0 384 512" aria-hidden="true"><path fill="#fff" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
       <span id="apple-login-lbl">Apple로 시작하기</span>
     </button>
-    <button class="login-alt-btn" id="phone-login-btn" style="display:none;" onclick="showPhoneLogin()">
+  </div>
+  <button class="google-btn" id="loginBtn">
+    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G">
+    <span id="google-login-lbl">Google로 시작하기</span>
+  </button>
+  <div class="inapp-only" style="width:100%;max-width:280px;font-size:12px;color:var(--outline);text-align:center;line-height:1.6;">
+    <span id="inapp-google-hint">Google 로그인은 이 앱 안에서 막혀 있어요.</span>
+    <a href="javascript:openInBrowser()" id="inapp-open-lnk" style="color:var(--primary);font-weight:700;">Chrome·Safari로 열기</a>
+  </div>
+
+  <!-- 이메일·전화번호는 접어 둔다 — 첫 화면은 카카오·구글 두 버튼만 (가입 단계 줄이기) -->
+  <button class="login-more-btn" id="more-logins-btn" onclick="toggleMoreLogins(true)" data-l="Other ways to sign in">다른 방법으로 시작하기</button>
+  <div id="more-logins" style="display:none;width:100%;max-width:280px;flex-direction:column;align-items:center;gap:10px;">
+  <button class="login-alt-btn" id="phone-login-btn" style="display:none;width:100%;" onclick="showPhoneLogin()">
       <span class="ms" style="font-size:20px !important;">smartphone</span>
       <span id="phone-login-lbl">전화번호로 시작하기</span>
     </button>
-  </div>
-
   <div style="display:flex;align-items:center;gap:12px;width:100%;max-width:280px;">
     <div style="flex:1;height:1px;background:var(--outline-variant);"></div>
     <div style="font-size:12px;color:var(--outline);font-weight:600;" data-l="or">또는</div>
@@ -343,6 +286,8 @@ function openInBrowser(){
     <div style="text-align:center;">
       <span onclick="showEmailLogin()" style="font-size:12px;color:var(--outline);cursor:pointer;" data-l="I have an account → Log in">이미 계정이 있어요 → 로그인</span>
     </div>
+  </div>
+
   </div>
 
   <!-- 개인정보처리방침 링크 -->
@@ -1288,18 +1233,18 @@ function openInBrowser(){
   </div>
 </div>
 
-<script src="js/core.js?v=4"></script>
+<script src="js/core.js?v=5"></script>
 <script src="js/error-report.js?v=2"></script>
-<script src="js/account.js?v=15"></script>
-<script src="js/settings.js?v=7"></script>
+<script src="js/account.js?v=16"></script>
+<script src="js/settings.js?v=8"></script>
 <script src="js/discover.js?v=3"></script>
 <script src="js/rooms.js?v=4"></script>
 <script src="js/store.js?v=6"></script>
 <script src="js/photo-translate.js?v=2"></script>
-<script src="js/login-extra.js?v=6"></script>
-<script src="js/chat.js?v=13"></script>
+<script src="js/login-extra.js?v=7"></script>
+<script src="js/chat.js?v=14"></script>
 <script src="js/translate-base.js?v=3"></script>
-<script src="js/referral.js?v=8"></script>
+<script src="js/referral.js?v=9"></script>
 <script src="js/translate.js?v=12"></script>
 <script src="js/chat-tools.js?v=10"></script>
 <script src="js/mydict.js?v=3"></script>

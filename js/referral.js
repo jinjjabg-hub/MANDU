@@ -66,7 +66,7 @@ async function afterNewAccountReferral(){
   if(saved&&saved.id&&saved.id!==currentManduid&&Date.now()-saved.at<7*864e5){
     if(await claimReferral(saved.id,'link'))return;
   }
-  askReferralCode('signup');
+  // 예전엔 가입한 모두에게 추천인 입력 창을 띄웠다 → 가입 단계를 줄이려고 없앴다. 7일 안에 설정 > '추천인 입력'(ref-claim-row)에서 넣을 수 있다.
 }
 function askReferralCode(method){
   closeModSheet();

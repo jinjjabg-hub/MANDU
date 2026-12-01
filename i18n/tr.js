@@ -698,6 +698,7 @@ I18N_PACK("tr",{
 "이름 또는 @아이디로 검색":"Ad veya @ID ile ara",
 "\"{q}\"에 맞는 친구가 없어요":"\"{q}\" ile eşleşen arkadaş yok",
 "친구 {n}명 더 있어요. 이름이나 @아이디로 검색해 주세요":"{n} arkadaş daha var. Ad veya @ID ile arayın",
-"손님·직원 메시지의 번역은 모두 내 한도에서 글자 수 × 번역된 언어 수만큼 차감돼요. 한 손님이 하루에 쓸 수 있는 양을 정해 두면 남용을 막을 수 있어요. (메시지 1개 평균 약 30자)":"Müşteri ve personel mesajlarının tüm çevirileri sizin kotanızdan düşer (karakter × çevrilen dil sayısı). Kötüye kullanımı önlemek için bir müşterinin günde ne kadar kullanabileceğini belirleyin. (mesaj başına ortalama ~30 karakter)"
+"손님·직원 메시지의 번역은 모두 내 한도에서 글자 수 × 번역된 언어 수만큼 차감돼요. 한 손님이 하루에 쓸 수 있는 양을 정해 두면 남용을 막을 수 있어요. (메시지 1개 평균 약 30자)":"Müşteri ve personel mesajlarının tüm çevirileri sizin kotanızdan düşer (karakter × çevrilen dil sayısı). Kötüye kullanımı önlemek için bir müşterinin günde ne kadar kullanabileceğini belirleyin. (mesaj başına ortalama ~30 karakter)",
+"다른 방법으로 시작하기":"Başka yöntemle başla"
 }
 });

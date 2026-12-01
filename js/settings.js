@@ -146,7 +146,7 @@ function saveUILang(){
   });
 }
 
-const SCREENS=['onboarding-screen','login-screen','verify-screen','lang-screen','id-screen','guest-screen','main-screen','chat-screen','create-screen','profile-screen'];
+const SCREENS=['login-screen','verify-screen','lang-screen','id-screen','guest-screen','main-screen','chat-screen','create-screen','profile-screen'];
 const _PUSH_SCREENS=['chat-screen','create-screen','profile-screen'];
 let _exitPressTime=0;
 let _historyInited=false;

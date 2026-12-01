@@ -58,30 +58,7 @@ const joinCode=(urlParams.get('join')||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0
 isGuest=!!(hostUID||guestManduidParam||joinCode);
 
 // ── 온보딩 ────────────────────────────────────────────────
-let _onbStep=0;
-function showOnboarding(){
-  _onbStep=0;
-  updateOnbUI();
-  show('onboarding-screen');
-}
-function onbNext(){
-  if(_onbStep<2){_onbStep++;updateOnbUI();}
-  else{completeOnboarding();}
-}
-function updateOnbUI(){
-  document.getElementById('onb-track').style.transform='translateX(-'+(_onbStep*100)+'%)';
-  [0,1,2].forEach(function(i){
-    document.getElementById('onb-dot-'+i).className='onb-dot'+(i===_onbStep?' active':'');
-  });
-  const nextBtn=document.getElementById('onb-next-btn');
-  const skipBtn=document.getElementById('onb-skip-btn');
-  if(nextBtn)nextBtn.textContent=_onbStep===2?t('onb_start'):t('onb_next');
-  if(skipBtn)skipBtn.style.visibility=_onbStep===2?'hidden':'visible';
-}
-function completeOnboarding(){
-  localStorage.setItem('mandu_onboarding_done','1');
-  show('login-screen');
-}
+// 온보딩(소개 3장)은 없앴다 — 가입 단계를 줄이려고. 소개 한 줄은 로그인 화면에 있다(index.html .login-intro).
 
 // ── 테마 ──────────────────────────────────────────────────
 function initTheme(){

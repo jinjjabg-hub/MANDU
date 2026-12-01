@@ -2459,3 +2459,6 @@ const I18N_FILL={UI_T:{
 }};
 Object.keys(I18N_FILL.UI_T).forEach(function(l){UI_T[l]=Object.assign(UI_T[l]||{},I18N_FILL.UI_T[l]);});
 Object.keys(I18N_FILL.L_T).forEach(function(l){L_T[l]=Object.assign(L_T[l]||{},I18N_FILL.L_T[l]);});
+// 로그인 화면 '다른 방법으로 시작하기'(이메일·전화번호를 접어 둔 버튼) — 가입 단계 줄이기
+const L_T_SIMPLE={"다른 방법으로 시작하기":{ja:"他の方法で始める",zh:"使用其他方式开始","zh-TW":"使用其他方式開始",es:"Otras formas de empezar",fr:"Autres façons de commencer",de:"Andere Anmeldemethoden",vi:"Bắt đầu bằng cách khác",th:"เริ่มด้วยวิธีอื่น",mn:"Өөр аргаар эхлэх",hi:"दूसरे तरीके से शुरू करें",pt:"Outras formas de começar",ar:"طرق أخرى للبدء",id:"Mulai dengan cara lain",it:"Altri modi per iniziare",da:"Andre måder at starte på",ru:"Другие способы входа",tr:"Başka yöntemle başla"}};
+Object.keys(L_T_SIMPLE).forEach(function(k){Object.keys(L_T_SIMPLE[k]).forEach(function(l){L_T[l]=L_T[l]||{};L_T[l][k]=L_T_SIMPLE[k][l];});});
