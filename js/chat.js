@@ -595,8 +595,50 @@ function closeRoomMembers(){
   document.getElementById('roommembers-backdrop').classList.remove('open');
   document.getElementById('roommembers-sheet').classList.remove('open');
 }
+// ── 대화방 입력창이 가려지는지 손님 휴대폰에서 스스로 확인 ──
+// 왜: 일부 안드로이드(15 이상, 앱이 위아래 줄 밑까지 그려지는 edge-to-edge)에서 입력창이 아래 버튼 밑에 숨었다.
+// style.css 가 env(safe-area-inset-*)로 띄우지만, 가려지는 높이를 알려 주지 않는 휴대폰도 있다.
+//  1) 화면이 휴대폰 전체 높이만큼인데(=위아래 줄 밑까지 그려짐) 가려지는 높이가 0이면 → 위 28px·아래 48px 를 직접 띄운다(body.e2e-fix)
+//  2) 그래도 입력창이 화면 밖으로 밀려 있으면 → 운영자 화면 '최근 7일 오류'에 휴대폰 종류·화면 크기를 남긴다(개인정보 없음)
+function _safeInsets(){
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);';
+  document.body.appendChild(d);const cs=getComputedStyle(d);
+  const r={t:parseFloat(cs.paddingTop)||0,b:parseFloat(cs.paddingBottom)||0};d.remove();return r;
+}
+function _deviceTag(){
+  const ua=navigator.userAgent||'';
+  const pick=function(re){const m=ua.match(re);return m?m[0]:'';};
+  return [pick(/Android [\d.]+/),pick(/; ?(SM-[A-Z0-9]+|Pixel [^;)]+|[A-Z]{2,}[-_ ]?[A-Z0-9]{3,})(?=[;)])/).replace(/^; ?/,''),pick(/SamsungBrowser\/\d+/)||pick(/Chrome\/\d+/),
+    (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)?'app':'web'].filter(Boolean).join(' ');
+}
+let _e2eReported=false;
+function _checkEdgeToEdge(){
+  try{
+    if(!/Android/i.test(navigator.userAgent||''))return;
+    const ins=_safeInsets();
+    const full=Math.abs(window.innerHeight-screen.height)<=2;   // 휴대폰 화면 전체 높이 = 위아래 줄 밑까지 그려지는 중
+    const fix=full&&ins.t<1&&ins.b<1;
+    document.body.classList.toggle('e2e-fix',fix);
+    const cs=document.getElementById('chat-screen'),bar=cs&&cs.querySelector('.chat-input-area');
+    if(!bar||cs.style.display==='none')return;
+    const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
+    const over=Math.round(bar.getBoundingClientRect().bottom-vh);
+    if((over>2||fix)&&!_e2eReported){
+      _e2eReported=true;
+      _reportError('js','[입력창] '+(over>2?'화면 밖 '+over+'px':'가려짐 높이 모름→직접 띄움')+' ih='+window.innerHeight+' sh='+screen.height+' inset='+ins.t+'/'+ins.b+' '+_deviceTag(),'');
+    }
+  }catch(e){}
+}
+whenAllLoaded(function(){
+  let tm=null;const later=function(){clearTimeout(tm);tm=setTimeout(_checkEdgeToEdge,300);};
+  window.addEventListener('resize',later);
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',later);
+  later();
+});
 function openRoom(roomId,name,photo,isGroup){
   _clearRoomNotifications(roomId);
+  setTimeout(_checkEdgeToEdge,800);   // 입력창이 가려지는지 확인(위)
   // 알림 허용은 처음 대화방에 들어갈 때 묻는다(가입 직후에 묻지 않음 — js/account.js initFCM)
   try{if(currentUser&&!currentUser.isAnonymous&&!isGuest&&window.Notification&&Notification.permission==='default')initFCM(true);}catch(e){}
   currentRoomId=roomId;lastMyMsgWrap=null;_currentRoomData=null;
