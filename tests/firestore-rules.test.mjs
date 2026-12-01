@@ -173,6 +173,9 @@ await ok('정상 1:1 방(두 사람, 정렬된 ID)', setDoc(doc(db('A2'), 'rooms
 await ok('1:1 방에 나중에 멤버 추가(그룹으로)', updateDoc(doc(db('A2'), 'rooms/A2_B2'), { type:'group', members: arrayUnion('C2') }));
 const anonU = (uid) => env.authenticatedContext(uid, { firebase:{ sign_in_provider:'anonymous' } }).firestore();
 await ok('익명 손님: 자기 손님방', setDoc(doc(anonU('G5'), 'rooms/guest_G5_H'), { type:'direct', members:['G5','H'], storeUid:'H', customerUid:'G5', isGuestRoom:true, lastMessageTime: serverTimestamp() }, { merge:true }));
+await ok('익명 손님: 카카오 로그인 가게(uid에 밑줄)의 손님방', setDoc(doc(anonU('G5'), 'rooms/guest_G5_kakao_123'), { type:'direct', members:['G5','kakao_123'], storeUid:'kakao_123', customerUid:'G5', isGuestRoom:true, lastMessageTime: serverTimestamp() }, { merge:true }));
+await ok('익명 손님: 카카오 가게 손님방 다시 열기', setDoc(doc(anonU('G5'), 'rooms/guest_G5_kakao_123'), { type:'direct', members:['G5','kakao_123'], storeUid:'kakao_123', customerUid:'G5', isGuestRoom:true, lastMessageTime: serverTimestamp() }, { merge:true }));
+await no('익명 계정: 남의 손님방 ID(카카오 가게)', setDoc(doc(anonU('G6'), 'rooms/guest_G7_kakao_123'), { members:['G6','G7','kakao_123'], storeUid:'kakao_123', customerUid:'G7', isGuestRoom:true }));
 await no('익명 계정: 아무 회원을 넣은 그룹 방', setDoc(doc(anonU('G6'), 'rooms/SPAM1'), { type:'group', members:['G6','A','B','K'] }));
 await no('익명 계정: 1:1 방', setDoc(doc(anonU('G6'), 'rooms/A_G6'), { type:'direct', members:['A','G6'] }));
 await no('익명 계정: 남의 손님방 ID', setDoc(doc(anonU('G6'), 'rooms/guest_G7_H'), { members:['G6','G7','H'], storeUid:'H', customerUid:'G7', isGuestRoom:true }));

@@ -496,6 +496,16 @@ auth.onAuthStateChanged(async function(user){
       await openGuestRoom();
       return;
     }
+    // 손님 링크 없이 열었는데 예전 손님(익명) 로그인이 남아 있는 경우 → 가입·로그인 화면으로.
+    // 왜: 플레이스토어 앱은 크롬과 저장 공간을 같이 쓴다. 전에 크롬에서 가게 QR로 손님 대화를 한 사람이 앱을 받아 열면
+    // 그 손님 계정으로 '회원' 처리가 진행돼 이름을 묻고(빈 회색 화면), 만두 ID도 못 만들어(손님은 ID 금지 규칙) 'ID 만들기' 화면에 멈췄다.
+    // 로그아웃은 하지 않는다 — 다시 가게 링크로 들어오면 예전 손님 대화가 이어지고, 여기서 로그인하면 그 계정으로 바뀐다.
+    if(user.isAnonymous){
+      currentUser=null;
+      if(!localStorage.getItem('mandu_onboarding_done'))showOnboarding();
+      else show('login-screen');
+      return;
+    }
     isGuest=false;
 
     // 이메일·비밀번호 가입자는 이메일 인증을 마쳐야 앱을 쓸 수 있다(남의 이메일로 가입해 그 사람 행세하는 것 방지)

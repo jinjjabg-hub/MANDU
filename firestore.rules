@@ -64,13 +64,14 @@ service cloud.firestore {
     // 익명 계정은 얼마든지 새로 만들 수 있어서, 아무 회원이나 넣은 방을 만들어 스팸·푸시를 보내는 것을 막는다.
     // 방 안에서도 게스트는 대화에 필요한 칸(마지막 메시지·안 읽음 수·읽음 표시)만 바꿀 수 있다 — 멤버 추가·방 이름 변경 금지.
     // (그룹 초대 링크로 들어오는 것은 서버가 /api/rooms/join 으로 넣어 준다)
+    // 주인 uid 자리에 밑줄(_)도 허용 — 카카오 로그인 계정 uid는 'kakao_123…' 모양이다(예전엔 이 가게 링크로 들어온 손님이 permission-denied).
     function anonUpdateOk(roomId) {
-      return !isAnon() || roomId.matches('^guest_' + request.auth.uid + '_[A-Za-z0-9]+$')
+      return !isAnon() || roomId.matches('^guest_' + request.auth.uid + '_[A-Za-z0-9_]+$')
         || request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['lastMessage', 'lastMessageTime', 'lastMessageUid', 'unreadCount', 'readBy', 'memberLangs']);
     }
     function anonRoomOk(roomId) {
-      return !isAnon() || roomId.matches('^guest_' + request.auth.uid + '_[A-Za-z0-9]+$');
+      return !isAnon() || roomId.matches('^guest_' + request.auth.uid + '_[A-Za-z0-9_]+$');
     }
 
     // 방에 적힌 이름·사진(memberNames·memberPhotos) — 남의 칸은 바꿀 수 없다(방 안에서 남을 사칭하는 것 방지).
