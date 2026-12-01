@@ -37,6 +37,7 @@ async function initReferral(){
   show('ref-info-row',info.length>0);
   if(info.length){set('ref-info-label',info[0]);set('ref-info-sub',info.slice(1).join(' · '));}
   show('ref-admin-row',!!_refMe.isAdmin);
+  show('err-admin-row',!!_refMe.isAdmin);
   show('trsim-admin-row',!!_refMe.isAdmin);
   show('langcmp-admin-row',!!_refMe.isAdmin);
 }
@@ -272,6 +273,23 @@ async function openLangCompare(){
   body.innerHTML=html;
 }
 function closeLangCompare(){const e=document.getElementById('langcmp-admin');if(e)e.remove();}
+// 운영자 전용: '최근 7일 오류'만 바로 보기 (예전엔 번역 차감 시뮬레이션 맨 아래에 있어 1분씩 기다려야 했다)
+async function openErrorAdmin(){
+  closeErrorAdmin();
+  const ov=document.createElement('div');ov.id='err-admin';
+  ov.style.cssText='position:fixed;inset:0;z-index:9000;background:var(--background);display:flex;flex-direction:column;';
+  ov.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--outline-variant);">'+
+    '<button class="back-btn" onclick="closeErrorAdmin()"><span class="ms">arrow_back</span></button>'+
+    '<div style="font-size:17px;font-weight:800;flex:1;">오류 보기</div></div>'+
+    '<div id="err-admin-body" style="flex:1;overflow:auto;padding:0 16px 32px;font-size:13px;line-height:1.6;"><div class="discover-spinner"></div></div>';
+  document.body.appendChild(ov);
+  const body=document.getElementById('err-admin-body');
+  await _appendErrorStats(body);
+  if(!body.isConnected)return;
+  const sp=body.querySelector('.discover-spinner');if(sp)sp.remove();
+  if(!body.children.length)body.textContent='불러오지 못했어요 (관리자만 볼 수 있어요. 서버가 깨어나는 중이면 잠시 뒤 다시 열어 주세요)';
+}
+function closeErrorAdmin(){const e=document.getElementById('err-admin');if(e)e.remove();}
 function closeTranslationSim(){const e=document.getElementById('trsim-admin');if(e)e.remove();}
 function closeReferralAdmin(){const e=document.getElementById('ref-admin');if(e)e.remove();}
 function _renderReferralAdmin(){
