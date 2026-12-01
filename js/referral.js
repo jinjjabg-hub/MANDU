@@ -15,7 +15,12 @@ async function _serverGet(path){
 }
 let _refMe=null;
 function _fmtDate(iso){const d=new Date(iso);return isNaN(d.getTime())?'':(d.getMonth()+1)+'/'+d.getDate();}
+// 관리자 메뉴는 서버가 관리자라고 확인해 줄 때만 보인다. 확인 전·실패·계정을 바꿔 로그인했을 때는 먼저 숨긴다
+// (예전엔 관리자가 로그아웃한 뒤 같은 휴대폰에서 다른 사람이 로그인하면 앱을 다시 열 때까지 관리자 메뉴가 남아 있었다)
+const _ADMIN_ROWS=['ref-admin-row','err-admin-row','trsim-admin-row','langcmp-admin-row'];
+function _hideAdminRows(){_ADMIN_ROWS.forEach(function(id){const e=document.getElementById(id);if(e)e.style.display='none';});}
 async function initReferral(){
+  _hideAdminRows();_refMe=null;
   if(!currentUser||currentUser.isAnonymous)return;
   const set=function(id,v){const e=document.getElementById(id);if(e)e.textContent=v;};
   const show=function(id,on){const e=document.getElementById(id);if(e)e.style.display=on?'':'none';};
