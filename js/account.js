@@ -579,6 +579,7 @@ auth.onAuthStateChanged(async function(user){
   }else{
     if(heartbeatInterval){clearInterval(heartbeatInterval);heartbeatInterval=null;}
     currentUser=null;currentManduid=null;
+    try{_hideAdminRows();}catch(e){}   // 로그아웃하면 관리자 메뉴를 바로 숨긴다(js/referral.js)
     if(isGuest&&joinCode){
       await loadInviteInfo();
       show('guest-screen');
