@@ -698,6 +698,7 @@ I18N_PACK("vi",{
 "이름 또는 @아이디로 검색":"Tìm theo tên hoặc @ID",
 "\"{q}\"에 맞는 친구가 없어요":"Không có bạn nào khớp với \"{q}\"",
 "친구 {n}명 더 있어요. 이름이나 @아이디로 검색해 주세요":"Còn {n} người bạn nữa. Hãy tìm theo tên hoặc @ID",
-"손님·직원 메시지의 번역은 모두 내 한도에서 글자 수 × 번역된 언어 수만큼 차감돼요. 한 손님이 하루에 쓸 수 있는 양을 정해 두면 남용을 막을 수 있어요. (메시지 1개 평균 약 30자)":"Bản dịch tin nhắn của khách và nhân viên đều trừ vào hạn mức của bạn (số ký tự × số ngôn ngữ được dịch). Đặt lượng một khách được dùng mỗi ngày để tránh lạm dụng. (trung bình khoảng 30 ký tự mỗi tin nhắn)"
+"손님·직원 메시지의 번역은 모두 내 한도에서 글자 수 × 번역된 언어 수만큼 차감돼요. 한 손님이 하루에 쓸 수 있는 양을 정해 두면 남용을 막을 수 있어요. (메시지 1개 평균 약 30자)":"Bản dịch tin nhắn của khách và nhân viên đều trừ vào hạn mức của bạn (số ký tự × số ngôn ngữ được dịch). Đặt lượng một khách được dùng mỗi ngày để tránh lạm dụng. (trung bình khoảng 30 ký tự mỗi tin nhắn)",
+"다른 방법으로 시작하기":"Bắt đầu bằng cách khác"
 }
 });

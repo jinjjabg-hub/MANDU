@@ -135,9 +135,12 @@ function initOnline(){
   initFCM();
 }
 
-async function initFCM(){
+// ask: 아직 허용·거절을 안 한 사람에게 알림 허용을 물을지. 가입하자마자 묻지 않고 처음 대화방에 들어갈 때 묻는다(js/chat.js openRoom) — 가입 단계 줄이기
+async function initFCM(ask){
   if(!messaging||!currentUser||isGuest)return;
   if(!('Notification' in window)||!('serviceWorker' in navigator))return;
+  if(Notification.permission==='denied')return;
+  if(Notification.permission==='default'&&!ask)return;
   try{
     // 캐시용 sw.js와 같은 / 범위에 등록하면 브라우저가 하나만 남겨서(대개 sw.js)
     // 푸시를 받아도 알림을 띄우지 못함 → 알림용은 별도 범위로 분리
@@ -232,6 +235,7 @@ function togglePwVisible(){
 }
 function setEmailMsg(id,msg,isError){
   const el=document.getElementById(id);if(!el)return;
+  if(typeof toggleMoreLogins==='function'&&/^email-/.test(id))toggleMoreLogins(true); // 접어 둔 이메일 칸을 펼쳐 안내가 보이게
   el.textContent=msg;el.style.color=isError?'#e53935':'#2e7d32';
 }
 function _isGmail(email){return /@(gmail|googlemail)\.com$/i.test(String(email||'').trim());}
@@ -502,8 +506,7 @@ auth.onAuthStateChanged(async function(user){
     // 로그아웃은 하지 않는다 — 다시 가게 링크로 들어오면 예전 손님 대화가 이어지고, 여기서 로그인하면 그 계정으로 바뀐다.
     if(user.isAnonymous){
       currentUser=null;
-      if(!localStorage.getItem('mandu_onboarding_done'))showOnboarding();
-      else show('login-screen');
+      show('login-screen');
       return;
     }
     isGuest=false;
@@ -593,8 +596,7 @@ auth.onAuthStateChanged(async function(user){
       show('guest-screen');
       checkManduApp();
     }else{
-      if(!localStorage.getItem('mandu_onboarding_done')){showOnboarding();}
-      else{show('login-screen');}
+      show('login-screen');
     }
   }
   }catch(authErr){

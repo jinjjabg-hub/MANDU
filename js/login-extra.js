@@ -20,7 +20,7 @@ function initLoginOptions(cfg){
   };
   const set=function(id,show){const el=document.getElementById(id);if(el)el.style.display=show?'flex':'none';};
   set('kakao-login-btn',on('kakao'));set('apple-login-btn',on('apple'));set('phone-login-btn',on('phone'));
-  set('extra-logins',on('kakao')||on('apple')||on('phone'));
+  set('extra-logins',on('kakao')||on('apple'));
   const txt=function(id,v){const el=document.getElementById(id);if(el)el.textContent=v;};
   txt('kakao-login-lbl',_L('카카오로 시작하기','Continue with Kakao'));
   txt('guest-login-lnk',_G('login'));
@@ -29,6 +29,12 @@ function initLoginOptions(cfg){
   txt('inapp-open-lnk',_L('Chrome·Safari로 열기','Open in Chrome/Safari'));
   txt('apple-login-lbl',_L('Apple로 시작하기','Continue with Apple'));
   txt('phone-login-lbl',_L('전화번호로 시작하기','Continue with phone number'));
+}
+// 로그인 화면: 이메일·전화번호는 '다른 방법으로 시작하기' 안에 접어 둔다 (첫 화면은 카카오·구글만 — 가입 단계 줄이기)
+function toggleMoreLogins(open){
+  const box=document.getElementById('more-logins'),btn=document.getElementById('more-logins-btn');
+  if(box)box.style.display=open?'flex':'none';
+  if(btn)btn.style.display=open?'none':'';
 }
 function _loginErr(e){
   console.error('로그인 실패:',e);

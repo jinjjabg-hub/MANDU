@@ -21,12 +21,12 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${server.address().port}`;
 
 const CASES = [
-  { name: '첫 방문 → 온보딩', path: '/', expect: 'onboarding-screen' },
+  { name: '첫 방문 → 바로 로그인 화면(소개 화면 없음)', path: '/', expect: 'login-screen' },
   { name: '온보딩 본 뒤 → 로그인 화면', path: '/', onboarded: true, expect: 'login-screen' },
   { name: '손님 링크 → 손님 화면', path: '/?u=testshop', onboarded: true, expect: 'guest-screen' },
   { name: '영어 휴대폰 → 로그인 화면', path: '/', onboarded: true, locale: 'en-US', expect: 'login-screen', lang: 'en', packs: [] },
   // 언어 파일 나눠 받기(i18n/core.js + 그 언어 하나): 다른 언어 파일은 받지 않고, 처음부터 그 언어로 그려져야 한다
-  { name: '일본어 휴대폰 → 온보딩(일본어 파일만)', path: '/', locale: 'ja-JP', expect: 'onboarding-screen', lang: 'ja', packs: ['ja'] },
+  { name: '일본어 휴대폰 → 로그인 화면(일본어 파일만)', path: '/', locale: 'ja-JP', expect: 'login-screen', lang: 'ja', packs: ['ja'] },
   { name: '태국어 손님 링크 → 손님 화면(태국어)', path: '/?u=testshop', onboarded: true, locale: 'th-TH', expect: 'guest-screen', lang: 'th', packs: ['th'],
     text: ['guest-start-btn', 'GUEST_T.th.start'] },
   { name: '한국어 휴대폰 → 언어 파일 안 받음', path: '/', onboarded: true, expect: 'login-screen', lang: 'ko', packs: [] },
@@ -49,7 +49,7 @@ for (const c of CASES) {
   await page.goto(BASE + c.path, { waitUntil: 'load' });
   await page.waitForTimeout(3500);
   const r = await page.evaluate(() => ({
-    vis: ['onboarding-screen', 'login-screen', 'guest-screen', 'main-screen', 'verify-screen'].filter(id => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none'; }),
+    vis: ['login-screen', 'guest-screen', 'main-screen', 'verify-screen'].filter(id => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none'; }),
     lang: document.documentElement.lang,
     styled: getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)',   // style.css 가 적용됐는지
   }));

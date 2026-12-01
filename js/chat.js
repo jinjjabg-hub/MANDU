@@ -597,6 +597,8 @@ function closeRoomMembers(){
 }
 function openRoom(roomId,name,photo,isGroup){
   _clearRoomNotifications(roomId);
+  // 알림 허용은 처음 대화방에 들어갈 때 묻는다(가입 직후에 묻지 않음 — js/account.js initFCM)
+  try{if(currentUser&&!currentUser.isAnonymous&&!isGuest&&window.Notification&&Notification.permission==='default')initFCM(true);}catch(e){}
   currentRoomId=roomId;lastMyMsgWrap=null;_currentRoomData=null;
   if(myHiddenRooms[roomId]){delete myHiddenRooms[roomId];_writeHidden(roomId,false).catch(function(){});} // 삭제했던 방을 다시 열면 목록에 복귀
   _updateChatBell();
