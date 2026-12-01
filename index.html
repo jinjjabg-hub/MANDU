@@ -48,7 +48,7 @@ window.sentryOnLoad=function(){
 <script src="https://js.sentry-cdn.com/084ca1d5eaf48630f0854bf98c582e1c.min.js" crossorigin="anonymous"></script>
 <!-- 화면 확대 막기: 큰 글씨 설정 휴대폰에서 입력칸을 누르면 화면이 저절로 확대된 채 남아 대화 입력창이 화면 밖으로 밀려났다(2026-11 신고).
      interactive-widget: 키보드가 올라오면 화면 높이를 줄여 입력창이 키보드 위에 보이게 한다. -->
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content, viewport-fit=cover">
 <title>MANDU</title>
 <script>
 // 카카오톡·인스타 등 앱 안 브라우저: 구글·애플 로그인(팝업)은 막히지만, 카카오·이메일·전화번호 로그인과 손님 링크는 그대로 된다.
@@ -98,7 +98,7 @@ function openInBrowser(){
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <!-- 화면 문구: 한국어·영어 + 필요한 언어 파일 하나만 받는다(원본 i18n.js → tests/frontend/i18n-build.mjs 가 만듦) -->
 <script src="i18n/core.js?v=2"></script>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="mandu-logo" viewBox="0 0 200 200"><ellipse cx="100" cy="88" rx="72" ry="70" fill="#6b38d4"/>

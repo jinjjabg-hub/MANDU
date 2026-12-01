@@ -2,6 +2,9 @@
 :root{--primary:#6b38d4;--primary-container:#8455ef;--primary-fixed:#e9ddff;--primary-fixed-dim:#d0bcff;--on-primary:#fff;--secondary-container:#e4e0f5;--background:#f8f9ff;--surface:#fff;--surface-container:#e6eeff;--surface-container-low:#eff4ff;--surface-container-high:#dee9fc;--on-surface:#121c2a;--on-surface-variant:#494454;--outline:#7b7486;--outline-variant:#cbc3d7;--error:#ba1a1a;--success:#22c55e;}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--background);color:var(--on-surface);height:100dvh;display:flex;flex-direction:column;overflow:hidden;}
+/* 안드로이드 15부터 앱 화면이 위 상태 표시줄·아래 버튼(◁ ○ |||) 밑까지 그려진다(edge-to-edge).
+   그 밑에 가려지지 않게 그만큼 띄운다 — 예전엔 대화방 입력창이 아래 버튼 밑에 숨어 안 보였다. 해당 없는 기기는 0. */
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
 .ms{font-family:'Material Symbols Outlined';font-size:24px;line-height:1;display:inline-block;font-variation-settings:'FILL' 0,'wght' 400;user-select:none;}
 #loading{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;}
 .dot{width:8px;height:8px;background:var(--primary);border-radius:50%;animation:bounce .8s ease infinite;}
@@ -30,7 +33,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--background);col
 /* ── 바텀시트 공통 ── */
 .sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;opacity:0;pointer-events:none;transition:opacity .28s;}
 .sheet-backdrop.open{opacity:1;pointer-events:all;}
-.bottom-sheet{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-radius:24px 24px 0 0;z-index:501;transform:translateY(100%);transition:transform .32s cubic-bezier(.4,0,.2,1);max-height:85dvh;display:flex;flex-direction:column;}
+.bottom-sheet{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-radius:24px 24px 0 0;z-index:501;transform:translateY(100%);transition:transform .32s cubic-bezier(.4,0,.2,1);max-height:85dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);}
 .bottom-sheet.open{transform:translateY(0);}
 .sheet-handle{width:36px;height:4px;background:var(--outline-variant);border-radius:2px;margin:12px auto 4px;}
 .sheet-hd{display:flex;align-items:center;gap:10px;padding:8px 20px 10px;}
