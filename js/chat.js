@@ -617,13 +617,18 @@ function _checkEdgeToEdge(){
   try{
     if(!/Android/i.test(navigator.userAgent||''))return;
     const ins=_safeInsets();
-    const full=Math.abs(window.innerHeight-screen.height)<=2;   // 휴대폰 화면 전체 높이 = 위아래 줄 밑까지 그려지는 중
+    const full=window.innerHeight>=screen.height-2;   // 휴대폰 화면 전체 높이 이상 = 위아래 줄 밑까지 그려지는 중(예전엔 '정확히 같을 때'만 잡아서 놓쳤다)
     const fix=full&&ins.t<1&&ins.b<1;
     document.body.classList.toggle('e2e-fix',fix);
-    const cs=document.getElementById('chat-screen'),bar=cs&&cs.querySelector('.chat-input-area');
-    if(!bar||cs.style.display==='none')return;
-    const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
+    // 실제로 눈에 보이는 맨 아래(휴대폰 화면 높이와 보이는 화면 높이 중 작은 쪽)보다 아래 버튼·입력창이 내려가 있으면 그만큼 더 띄운다
+    document.body.style.removeProperty('--extra-b');
+    const cs=document.getElementById('chat-screen');
+    const inChat=cs&&cs.style.display!=='none'&&cs.offsetParent!==null;
+    const bar=inChat?cs.querySelector('.chat-input-area'):document.querySelector('.bottom-nav');
+    if(!bar||!(/** @type {HTMLElement} */(bar)).offsetParent)return;
+    const vh=Math.min((window.visualViewport&&window.visualViewport.height)||window.innerHeight,window.innerHeight>=screen.height-2?screen.height:Infinity);
     const over=Math.round(bar.getBoundingClientRect().bottom-vh);
+    if(over>2)document.body.style.setProperty('--extra-b',over+'px');
     if((over>2||fix)&&!_e2eReported){
       _e2eReported=true;
       _reportError('js','[입력창] '+(over>2?'화면 밖 '+over+'px':'가려짐 높이 모름→직접 띄움')+' ih='+window.innerHeight+' sh='+screen.height+' inset='+ins.t+'/'+ins.b+' '+_deviceTag(),'');
@@ -635,6 +640,7 @@ whenAllLoaded(function(){
   window.addEventListener('resize',later);
   if(window.visualViewport)window.visualViewport.addEventListener('resize',later);
   later();
+  setTimeout(_checkEdgeToEdge,1500);setTimeout(_checkEdgeToEdge,4000);   // 로그인·화면 그려진 뒤 한 번 더(아래 메뉴 줄이 늦게 나타나는 경우)
 });
 function openRoom(roomId,name,photo,isGroup){
   _clearRoomNotifications(roomId);
