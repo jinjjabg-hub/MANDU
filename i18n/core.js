@@ -451,7 +451,7 @@ function _L(ko,en,v){
 // ── 브라우저 언어 자동 감지 (화면 언어·게스트 번역 언어를 휴대폰 언어로) — js/account.js 에서 옮김(첫 화면 언어 파일을 고를 때도 쓴다) ──
 // fallback: 지원 언어가 하나도 없을 때 돌려줄 값 (기본 'en' — 미지원 언어 = 외국인일 확률 높음, null이면 '못 찾음')
 function detectBrowserLang(fallback){
-  const supported=['ko','en','ja','zh','es','fr','de','vi','th','mn','hi','pt','ar','id','it','da','ru','tr'];
+  const supported=['ko','en','ja','zh','es','fr','de','vi','th','mn','hi','pt','ar','id','it','da','ru','tr','uz'];
   // 지원 목록에 없지만 가까운 언어로 보여주는 편이 나은 경우 (노르웨이어 → 덴마크어, 말레이어·옛 인도네시아어 코드 → 인도네시아어 등)
   const alias={nb:'da',no:'da',nn:'da',in:'id',ms:'id',jv:'id',gl:'es',ca:'es'};
   let langs=[];
@@ -519,6 +519,7 @@ function _i18nStart(){
     }
   }catch(e){}
   want.forEach(function(l){
+    if(l==='uz')l='ru';   // 우즈베크어는 화면 문구가 러시아어로 나온다(js/ui-lang.js UI_LANG_FALLBACK)
     if(!l||seen[l]||_i18nHas(l))return;
     seen[l]=1;
     if(document.readyState==='loading')document.write('<script src="'+_i18nUrl(l)+'"><\/script>');
