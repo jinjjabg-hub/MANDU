@@ -188,7 +188,7 @@ function initDiscoverContacts(){
   if(navigator.contacts&&navigator.contacts.select){
     inner.innerHTML=
       '<div style="padding:20px 16px 12px;">'+
-        '<button onclick="pickContacts()" style="display:block;width:100%;padding:14px;background:var(--primary);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:\'Plus Jakarta Sans\',sans-serif;"><span class=ms-i>contacts</span> '+_L('연락처에서 찾기','Find from contacts')+'</button>'+
+        '<button onclick="pickContacts()" style="display:block;width:100%;padding:14px;background:var(--primary);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;"><span class=ms-i>contacts</span> '+_L('연락처에서 찾기','Find from contacts')+'</button>'+
       '</div>'+
       '<div id="contacts-result"></div>';
   }else{

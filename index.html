@@ -91,7 +91,8 @@ function openInBrowser(){
 <meta name="twitter:description" content="언어가 달라도 대화는 하나로. 17개 언어 자동번역 채팅!">
 <meta name="twitter:image" content="https://mandu.bizmy.net/og-image.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" rel="stylesheet">
+<link rel="preload" href="fonts/Paperlogy-4Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-auth-compat.js"></script>
@@ -100,7 +101,7 @@ function openInBrowser(){
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <!-- 화면 문구: 한국어·영어 + 필요한 언어 파일 하나만 받는다(원본 i18n.js → tests/frontend/i18n-build.mjs 가 만듦) -->
 <script src="i18n/core.js?v=3"></script>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="mandu-logo" viewBox="0 0 200 200"><ellipse cx="100" cy="88" rx="72" ry="70" fill="#6b38d4"/>
@@ -183,7 +184,7 @@ function openInBrowser(){
   <button class="id-confirm-btn" id="id-confirm-btn" onclick="createManduid()" disabled data-l="Get started">시작하기</button>
   <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:4px;">
     <div style="font-size:12px;color:var(--outline);" data-l="Already have a MANDU ID?">이미 만두 ID가 있으신가요?</div>
-    <button onclick="retryFindManduid()" data-l="Reload my account" style="background:none;border:1.5px solid var(--primary);color:var(--primary);border-radius:100px;padding:8px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">
+    <button onclick="retryFindManduid()" data-l="Reload my account" style="background:none;border:1.5px solid var(--primary);color:var(--primary);border-radius:100px;padding:8px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">
       내 계정 다시 불러오기
     </button>
   </div>
@@ -243,11 +244,11 @@ function openInBrowser(){
   <!-- 이메일 로그인 폼 -->
   <div id="email-login-form" style="width:100%;max-width:280px;display:flex;flex-direction:column;gap:10px;">
     <input id="email-input" type="email" placeholder="이메일" data-l-placeholder="Email" autocomplete="email"
-      style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 16px;color:var(--on-surface);font-size:15px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;box-sizing:border-box;"
+      style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 16px;color:var(--on-surface);font-size:15px;font-family:inherit;outline:none;box-sizing:border-box;"
       onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--outline-variant)'">
     <div style="position:relative;">
       <input id="pw-input" type="password" placeholder="비밀번호" data-l-placeholder="Password" autocomplete="current-password"
-        style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 44px 12px 16px;color:var(--on-surface);font-size:15px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;box-sizing:border-box;"
+        style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 44px 12px 16px;color:var(--on-surface);font-size:15px;font-family:inherit;outline:none;box-sizing:border-box;"
         onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--outline-variant)'"
         onkeydown="if(event.key==='Enter')emailLogin()">
       <button onclick="togglePwVisible()" tabindex="-1"
@@ -257,7 +258,7 @@ function openInBrowser(){
     </div>
     <div id="email-login-msg" style="font-size:12px;font-weight:600;min-height:16px;padding:0 4px;"></div>
     <button data-l="Continue with email" onclick="emailLogin()"
-      style="width:100%;padding:13px;background:var(--primary);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">
+      style="width:100%;padding:13px;background:var(--primary);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">
       이메일로 시작하기
     </button>
     <div style="display:flex;justify-content:space-between;padding:0 4px;">
@@ -269,18 +270,18 @@ function openInBrowser(){
   <!-- 회원가입 폼 -->
   <div id="email-signup-form" style="width:100%;max-width:280px;display:none;flex-direction:column;gap:10px;">
     <input id="signup-name-input" type="text" placeholder="이름 (닉네임)" data-l-placeholder="Name (nickname)" autocomplete="nickname"
-      style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 16px;color:var(--on-surface);font-size:15px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;box-sizing:border-box;"
+      style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 16px;color:var(--on-surface);font-size:15px;font-family:inherit;outline:none;box-sizing:border-box;"
       onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--outline-variant)'">
     <input id="signup-email-input" type="email" placeholder="이메일" data-l-placeholder="Email" autocomplete="email"
-      style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 16px;color:var(--on-surface);font-size:15px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;box-sizing:border-box;"
+      style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 16px;color:var(--on-surface);font-size:15px;font-family:inherit;outline:none;box-sizing:border-box;"
       onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--outline-variant)'">
     <input id="signup-pw-input" type="password" placeholder="비밀번호 (6자 이상)" data-l-placeholder="Password (6+ characters)" autocomplete="new-password"
-      style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 16px;color:var(--on-surface);font-size:15px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;box-sizing:border-box;"
+      style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 16px;color:var(--on-surface);font-size:15px;font-family:inherit;outline:none;box-sizing:border-box;"
       onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--outline-variant)'"
       onkeydown="if(event.key==='Enter')emailSignup()">
     <div id="email-signup-msg" style="font-size:12px;font-weight:600;min-height:16px;padding:0 4px;"></div>
     <button data-l="Sign up" onclick="emailSignup()"
-      style="width:100%;padding:13px;background:var(--primary);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">
+      style="width:100%;padding:13px;background:var(--primary);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">
       가입하기
     </button>
     <div style="text-align:center;">
@@ -312,8 +313,8 @@ function openInBrowser(){
   </div>
   <div id="verify-msg" style="font-size:12px;font-weight:600;min-height:16px;"></div>
   <div style="width:100%;max-width:280px;display:flex;flex-direction:column;gap:10px;">
-    <button onclick="checkEmailVerified()" style="width:100%;padding:13px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;background:var(--primary);border:none;color:#fff;" data-l="I've verified">인증했어요</button>
-    <button onclick="resendVerifyEmail()" style="width:100%;padding:13px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;background:none;border:1.5px solid var(--outline-variant);color:var(--on-surface);" data-l="Resend verification email">인증 메일 다시 보내기</button>
+    <button onclick="checkEmailVerified()" style="width:100%;padding:13px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;background:var(--primary);border:none;color:#fff;" data-l="I've verified">인증했어요</button>
+    <button onclick="resendVerifyEmail()" style="width:100%;padding:13px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;background:none;border:1.5px solid var(--outline-variant);color:var(--on-surface);" data-l="Resend verification email">인증 메일 다시 보내기</button>
     <span onclick="auth.signOut()" style="font-size:12px;color:var(--outline);cursor:pointer;padding:6px;" data-l="Log in with another account">다른 계정으로 로그인</span>
   </div>
 </div>
@@ -406,7 +407,7 @@ function openInBrowser(){
         <div style="display:flex;align-items:center;gap:8px;background:var(--surface-container-low);border:1.5px solid var(--outline-variant);border-radius:100px;padding:8px 16px;">
           <span class="ms" style="font-size:18px;color:var(--outline);">search</span>
           <input id="friend-search" type="text" placeholder="이름 또는 @만두ID 검색..." data-i18n-placeholder="friends_search_placeholder" oninput="filterFriends(this.value)"
-            style="border:none;background:none;outline:none;flex:1;font-size:14px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--on-surface);">
+            style="border:none;background:none;outline:none;flex:1;font-size:14px;font-family:inherit;color:var(--on-surface);">
         </div>
       </div>
       <div id="user-list"></div>
@@ -429,7 +430,7 @@ function openInBrowser(){
       <div style="padding:12px 16px 6px;">
         <div style="background:var(--primary-fixed);border-radius:14px;padding:11px 14px;font-size:13px;color:var(--primary);font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <span><span class=ms-i>public</span> <span data-l="Chat with people from other countries!">다른 나라 사람과 대화해보세요!</span></span>
-          <button onclick="shuffleGlobal()" style="padding:5px 12px;background:var(--primary);color:#fff;border:none;border-radius:100px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;flex-shrink:0;"><span class=ms-i>refresh</span> <span data-l="Refresh">새로고침</span></button>
+          <button onclick="shuffleGlobal()" style="padding:5px 12px;background:var(--primary);color:#fff;border:none;border-radius:100px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0;"><span class=ms-i>refresh</span> <span data-l="Refresh">새로고침</span></button>
         </div>
       </div>
       <div class="discover-chips" id="discover-global-chips"></div>
@@ -490,7 +491,7 @@ function openInBrowser(){
           <div id="usage-sub-line" class="web-only" style="display:none;font-size:12px;color:var(--on-surface-variant);margin:-6px 0 14px;line-height:1.5;"></div>
           <button id="usage-log-btn" onclick="toggleUsageLog()" style="width:100%;padding:10px;margin-bottom:10px;border-radius:12px;border:1px solid var(--outline-variant);background:var(--surface);color:var(--primary);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;"><span class=ms-i>receipt_long</span> <span data-l="This month's usage">이번 달 사용 내역</span></button>
           <div id="usage-log-panel" style="display:none;margin-bottom:12px;font-size:12px;line-height:1.55;color:var(--on-surface);"></div>
-          <button data-icon="upgrade" id="usage-upgrade-btn" onclick="showPlanSheet()" style="width:100%;padding:12px;border-radius:12px;border:none;background:var(--primary);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">플랜 업그레이드</button>
+          <button data-icon="upgrade" id="usage-upgrade-btn" onclick="showPlanSheet()" style="width:100%;padding:12px;border-radius:12px;border:none;background:var(--primary);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">플랜 업그레이드</button>
         </div>
       </div>
       <div class="settings-section-label" id="kakao-link-section" style="display:none;">로그인</div>
@@ -944,7 +945,7 @@ function openInBrowser(){
       <div class="toggle" id="biz-discover-toggle"></div>
     </div>
   </div>
-  <button id="biz-save-btn" onclick="saveBusinessProfile()" data-i18n="biz_save_btn" style="display:block;width:calc(100% - 40px);margin:8px 20px 16px;padding:14px;background:var(--primary);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">비즈니스 프로필 저장</button>
+  <button id="biz-save-btn" onclick="saveBusinessProfile()" data-i18n="biz_save_btn" style="display:block;width:calc(100% - 40px);margin:8px 20px 16px;padding:14px;background:var(--primary);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">비즈니스 프로필 저장</button>
   <!-- ── 비즈니스 프로필 끝 ── -->
   <div class="settings-section-label" id="profile-lang-section-lbl">번역 언어</div>
   <div class="settings-card" style="margin:0 20px 16px;">
@@ -1013,7 +1014,7 @@ function openInBrowser(){
         <div id="profile-qr"></div>
       </div>
       <div style="font-size:16px;font-weight:800;color:var(--primary);text-align:center;" id="profile-manduid-display">@—</div>
-      <button onclick="copyMyLink()" data-i18n="copy_link_btn" style="padding:10px 24px;background:var(--primary);color:#fff;border:none;border-radius:100px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">링크 복사</button>
+      <button onclick="copyMyLink()" data-i18n="copy_link_btn" style="padding:10px 24px;background:var(--primary);color:#fff;border:none;border-radius:100px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">링크 복사</button>
     </div>
   </div>
   <div class="settings-section-label" data-i18n="settings_section_screen">화면</div>
@@ -1177,8 +1178,8 @@ function openInBrowser(){
     <div id="plan-status-wrap" style="font-size:13px;color:var(--outline);margin-bottom:16px;text-align:center;">현재 <strong id="plan-current-label">무료</strong> · 이번 달 <strong id="plan-used-label">0자</strong> 사용</div>
     <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;" id="plan-cards"></div>
     <div id="plan-legal-notice" style="font-size:11.5px;color:var(--outline);line-height:1.6;margin-bottom:16px;text-align:center;">매월 같은 날 자동결제 · 언제든 해지 가능 · 결제하면 <a href="/terms.html" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:underline;">이용약관</a>과 <a href="/refund.html" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:underline;">환불정책</a>에 동의하는 것으로 봐요. 결제 후 유료 한도로 번역을 쓰면 청약 철회가 제한될 수 있어요.</div>
-    <button id="plan-confirm-btn" onclick="confirmPlanUpgrade()" style="width:100%;padding:15px;border-radius:14px;border:none;background:var(--primary);color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;opacity:.4;" disabled>업그레이드하기</button>
-    <button id="plan-cancel-btn" onclick="closePlanSheet()" style="width:100%;padding:11px;border:none;background:none;color:var(--outline);font-size:14px;cursor:pointer;margin-top:8px;font-family:'Plus Jakarta Sans',sans-serif;">취소</button>
+    <button id="plan-confirm-btn" onclick="confirmPlanUpgrade()" style="width:100%;padding:15px;border-radius:14px;border:none;background:var(--primary);color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;opacity:.4;" disabled>업그레이드하기</button>
+    <button id="plan-cancel-btn" onclick="closePlanSheet()" style="width:100%;padding:11px;border:none;background:none;color:var(--outline);font-size:14px;cursor:pointer;margin-top:8px;font-family:inherit;">취소</button>
   </div>
 </div>
 
@@ -1217,7 +1218,7 @@ function openInBrowser(){
   </button>
   <div class="scroll-area" id="add-member-list" style="max-height:50vh;"></div>
   <div style="padding:0 16px 16px;">
-    <button id="addmember-confirm-btn" onclick="confirmAddMember()" data-i18n="addmember_confirm_btn" style="width:100%;padding:15px;border-radius:14px;border:none;background:var(--primary);color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;opacity:.4;" disabled>추가하기</button>
+    <button id="addmember-confirm-btn" onclick="confirmAddMember()" data-i18n="addmember_confirm_btn" style="width:100%;padding:15px;border-radius:14px;border:none;background:var(--primary);color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;opacity:.4;" disabled>추가하기</button>
   </div>
 </div>
 
@@ -1245,7 +1246,7 @@ function openInBrowser(){
 <script src="js/error-report.js?v=2"></script>
 <script src="js/account.js?v=17"></script>
 <script src="js/settings.js?v=8"></script>
-<script src="js/discover.js?v=3"></script>
+<script src="js/discover.js?v=4"></script>
 <script src="js/rooms.js?v=4"></script>
 <script src="js/store.js?v=6"></script>
 <script src="js/photo-translate.js?v=2"></script>
