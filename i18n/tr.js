@@ -699,6 +699,14 @@ I18N_PACK("tr",{
 "\"{q}\"에 맞는 친구가 없어요":"\"{q}\" ile eşleşen arkadaş yok",
 "친구 {n}명 더 있어요. 이름이나 @아이디로 검색해 주세요":"{n} arkadaş daha var. Ad veya @ID ile arayın",
 "손님·직원 메시지의 번역은 모두 내 한도에서 글자 수 × 번역된 언어 수만큼 차감돼요. 한 손님이 하루에 쓸 수 있는 양을 정해 두면 남용을 막을 수 있어요. (메시지 1개 평균 약 30자)":"Müşteri ve personel mesajlarının tüm çevirileri sizin kotanızdan düşer (karakter × çevrilen dil sayısı). Kötüye kullanımı önlemek için bir müşterinin günde ne kadar kullanabileceğini belirleyin. (mesaj başına ortalama ~30 karakter)",
-"다른 방법으로 시작하기":"Başka yöntemle başla"
+"다른 방법으로 시작하기":"Başka yöntemle başla",
+"그 나라에선 이렇게 안 써요":"Burada böyle söylenmez",
+"더 자연스러운 번역을 알려 주세요":"Daha doğal bir çeviri önerin",
+"원문":"Orijinal",
+"지금 번역":"Mevcut çeviri",
+"보내면 내 사전에 저장돼서, 이 문장은 앞으로 고친 번역으로 보여요":"Gönderdiğinizde Sözlüğüm'e kaydedilir ve bu cümle artık sizin düzelttiğiniz çeviriyle görünür",
+"건너뛰기":"Geç",
+"보내기":"Gönder",
+"고마워요. 이 문장은 이제 고친 번역으로 보여요":"Teşekkürler! Bu cümle artık sizin çevirinizle görünüyor"
 }
 });

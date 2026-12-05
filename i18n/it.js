@@ -699,6 +699,14 @@ I18N_PACK("it",{
 "\"{q}\"에 맞는 친구가 없어요":"Nessun amico corrisponde a \"{q}\"",
 "친구 {n}명 더 있어요. 이름이나 @아이디로 검색해 주세요":"Altri {n} amici. Cerca per nome o @ID",
 "손님·직원 메시지의 번역은 모두 내 한도에서 글자 수 × 번역된 언어 수만큼 차감돼요. 한 손님이 하루에 쓸 수 있는 양을 정해 두면 남용을 막을 수 있어요. (메시지 1개 평균 약 30자)":"Le traduzioni dei messaggi di clienti e personale usano tutte la tua quota (caratteri × lingue tradotte). Imposta quanto può usare un cliente al giorno per evitare abusi. (circa 30 caratteri per messaggio)",
-"다른 방법으로 시작하기":"Altri modi per iniziare"
+"다른 방법으로 시작하기":"Altri modi per iniziare",
+"그 나라에선 이렇게 안 써요":"Qui non si dice così",
+"더 자연스러운 번역을 알려 주세요":"Suggerisci una traduzione più naturale",
+"원문":"Testo originale",
+"지금 번역":"Traduzione attuale",
+"보내면 내 사전에 저장돼서, 이 문장은 앞으로 고친 번역으로 보여요":"Verrà salvata in Il mio dizionario e d'ora in poi questa frase apparirà con la tua versione",
+"건너뛰기":"Salta",
+"보내기":"Invia",
+"고마워요. 이 문장은 이제 고친 번역으로 보여요":"Grazie! Ora questa frase appare con la tua versione"
 }
 });
