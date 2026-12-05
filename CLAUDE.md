@@ -25,13 +25,14 @@
 | `js/referral.js` | 추천인 제도, 운영자 화면(추천 현황·번역 차감 시뮬레이션), 날짜 도우미(`getYearMonth` 등) |
 | `js/translate.js` | 번역 결과 저장·계정 백업, 메인 번역 함수, AI 번역 설정, 번역 표시·신고·다시 번역, 링크 미리보기 |
 | `js/chat-tools.js` | AI 테스터, 스티커, 첨부 메뉴, 음성 입력, 이모지, 검색 |
-| `js/mydict.js` | 내 사전 |
+| `js/mydict.js` | 내 사전: 로그인 때 불러오기(`loadMyDict`), 찾기(`lookupMyDict`), 번역을 화면에 그리기 직전 적용(`_myDictOverride` — 보낼 때 번역 메시지·기기에 고정된 번역 포함), 저장·바꾸기(`upsertMyDictEntry`) |
 | `js/ui-lang.js` | 화면 언어 적용(문구 자체는 `i18n.js`). 아직 안 받은 언어면 받은 뒤 다시 적용 |
 | `js/billing.js` | 사용량 화면, 이번 달 사용 내역, 요금제, 정기결제·1회 결제 |
 | `js/send-translate.js` | **보낼 때 번역**: 서버(`/api/messages/translate`)에 번역 요청, 받은 번역 표시, 방별 내 언어(`memberLangs`) 기록, "이 방은 N개 언어로 번역됩니다", 사장님 한도 임박 안내 |
 | `js/store-dashboard.js` | 사장님 대시보드: 매장 설정 맨 위 "이번 기간 매장 현황"(번역한 손님 수·언어·글자, 남은 한도). 서버 `/api/store/dashboard` |
 | `js/store-qr-print.js` | 가게용 테이블 QR 인쇄물(A6): 가게 이름 + QR + 여러 언어 안내를 그려 이미지 저장·인쇄(PDF) |
 | `js/open-in-app.js` | 손님 링크·QR을 만두 앱이 깔린 사람이 브라우저로 열면 앱(로그인된 계정)으로 넘기기 |
+| `js/community.js` | 번역 고치기 제안: "번역이 이상해요"에서 더 나은 번역을 받아 내 사전에 저장·말풍선 바로 교체·서버 신고에 `suggestion`·`roomKind` 함께 보냄. 맨 위 `COMMUNITY_PUBLIC` 스위치(꺼져 있으면 관리자만 보임) |
 | `js/app-start.js` | 약관·환불·해지 안내, 서버 깨우기, **앱 시작 코드**(페이지를 열면 바로 실행), 서비스 워커 등록 |
 | `js/pwa.js` | 앱 설치 유도 배너 |
 | `js/ready.js` | **맨 마지막 파일.** `whenAllLoaded`로 미뤄 둔 일(로그인 상태 처리 등)을 실행 |

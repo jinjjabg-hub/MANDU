@@ -119,8 +119,8 @@ async function translateEx(text,targetLang,opts){
     payload.engine='ai';
     if(opts.context&&opts.context.length)payload.context=opts.context;
     // 내 사전에 등록한 단어가 문장 안에 들어 있으면 AI가 그 번역을 쓰도록 함께 보낸다
-    const prefix=srcLang+'|'+targetLang+'|';
-    const glossary=Object.keys(myDictCache).filter(function(k){return k.indexOf(prefix)===0&&text.indexOf(k.slice(prefix.length))>=0;})
+    const prefix=(srcLang||'auto')+'|'+targetLang+'|';   // 원문 언어를 못 알아낸 문장은 'auto' 로 저장된다(js/mydict.js)
+    const glossary=Object.keys(_myDictOwned()?myDictCache:{}).filter(function(k){return k.indexOf(prefix)===0&&text.indexOf(k.slice(prefix.length))>=0;})
       .slice(0,30).map(function(k){return [k.slice(prefix.length),myDictCache[k].trans];});
     if(glossary.length)payload.glossary=glossary;
   }
@@ -191,12 +191,17 @@ function toggleAiTranslate(){
 // ── 번역 결과 표시 · 번역 신고 · AI로 다시 번역 ──────────────────
 let _recentCtx=[]; // 지금 열린 방의 최근 메시지 원문 (AI 번역 문맥용)
 // 말풍선에 번역문을, 그 아래 줄(line)에 원문을 보여준다. 원문 줄을 누르면 번역 메뉴가 열린다.
+// 내 사전에 있는 문장이면 그 번역을 보여 준다(보낼 때 번역·기기에 고정된 번역 포함, js/mydict.js _myDictOverride) — 연필 아이콘
 function _showTranslation(w,b,line,orig,r,target,ctx){
+  const noDict=!!r.noDict;
+  r=_myDictOverride(orig,target,r);
   b.textContent=r.text;
   line.textContent='';
-  const ic=document.createElement('span');ic.className='ms';ic.textContent=r.engine==='ai'?'auto_awesome':'translate';
+  const ic=document.createElement('span');ic.className='ms';ic.textContent=r.mine?'edit_note':r.engine==='ai'?'auto_awesome':'translate';
   line.appendChild(ic);line.appendChild(document.createTextNode(orig));
   w._tr={orig:orig,translated:r.text,engine:r.engine,target:target,ctx:ctx||[],bubble:b,line:line};
+  if(r.base)w._tr.base=r.base;   // 내 사전으로 바꾸기 전 번역 — 신고할 때 이 번역을 보내고, 사전에서 지우면 되돌린다
+  if(noDict)w._tr.noDict=true;
   line.onclick=function(){_modSheet(_L('번역','Translation'),_translationMenuItems(w));};
 }
 function _translationMenuItems(w){
@@ -210,28 +215,40 @@ async function retranslateWithAi(w){
   tr.busy=true;showToast(_L('AI로 다시 번역하는 중…','Retranslating with AI…'));
   const r=await translateEx(tr.orig,tr.target,{engine:'ai',context:tr.ctx,source:'ai_retry'});
   tr.busy=false;
-  if(r.engine==='ai'&&r.text){_showTranslation(w,tr.bubble,tr.line,tr.orig,r,tr.target,tr.ctx);}
+  if(r.engine==='ai'&&r.text){r.noDict=true;_showTranslation(w,tr.bubble,tr.line,tr.orig,r,tr.target,tr.ctx);}
   else if(r.googleOnlyLang){showToast(_L('이 언어는 구글 번역이 더 정확해서 구글 번역을 사용해요','Google translation is more accurate for this language, so it is used instead'));}
   else if(r.text||r.engine===''){showToast(_L('지금은 AI 번역을 쓸 수 없어요. 잠시 후 다시 시도해주세요','AI translation is unavailable right now. Please try again later.'));}
 }
-const TR_REPORT_REASONS=[['wrong_meaning','뜻이 틀려요','The meaning is wrong'],['awkward','문장이 어색해요','It sounds unnatural'],['tone','말투·존댓말이 안 맞아요','Wrong tone or politeness'],['missing','빠진 내용이 있어요','Something is missing'],['other','기타','Other']];
+// local: "그 나라에선 이렇게 안 써요" — 뜻은 맞아도 현지 사람이 쓰지 않는 표현 (따로 센다)
+const TR_REPORT_REASONS=[['wrong_meaning','뜻이 틀려요','The meaning is wrong'],['awkward','문장이 어색해요','It sounds unnatural'],['tone','말투·존댓말이 안 맞아요','Wrong tone or politeness'],['missing','빠진 내용이 있어요','Something is missing'],['local','그 나라에선 이렇게 안 써요','Not how people say it here'],['other','기타','Other']];
 function askTranslationReport(w){
   _modSheet(_L('어떤 점이 이상한가요?','What is wrong with it?'),TR_REPORT_REASONS.map(function(r){
-    return {icon:'chevron_right',label:_L(r[1],r[2]),fn:function(){submitTranslationReport(w,r[0]);}};
+    // 번역 고치기 제안이 켜진 사람은 더 나은 번역을 받는 시트로(js/community.js), 아니면 예전처럼 신고만
+    return {icon:'chevron_right',label:_L(r[1],r[2]),fn:function(){if(communityCanSuggest())openSuggestSheet(w,r[0]);else submitTranslationReport(w,r[0]);}};
   }));
 }
-async function submitTranslationReport(w,reason){
-  const tr=w._tr;if(!tr||!currentUser)return;
-  const body=JSON.stringify({original:tr.orig,translated:tr.translated,target:tr.target,engine:tr.engine==='ai'?'ai':'google',reason:reason,roomId:currentRoomId||''});
-  let ok=false;
-  for(let attempt=0;attempt<2&&!ok;attempt++){
+// 신고 내용 — 내 사전으로 바꿔 보여 준 말풍선이면(w._tr.base) 원래 번역을 신고한다. engine dict: 사전에서 나온 번역
+function _trReportBody(w,reason){
+  const tr=w._tr,shown=tr.base||{text:tr.translated,engine:tr.engine};
+  return {original:tr.orig,translated:shown.text,target:tr.target,engine:(shown.engine==='ai'||shown.engine==='dict')?shown.engine:'google',reason:reason,roomId:currentRoomId||''};
+}
+// 서버에 신고를 보낸다. waits: 연결 실패·서버 오류(5xx) 때 다시 보내기 전 기다릴 시간(ms) 목록
+async function _postTranslationReport(body,waits){
+  for(let attempt=0;attempt<=waits.length;attempt++){
     try{
       const idToken=await currentUser.getIdToken();
-      const res=await fetch(SERVER_URL+'/api/translate/report',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},body:body});
-      ok=res.ok;
+      const res=await fetch(SERVER_URL+'/api/translate/report',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},body:JSON.stringify(body)});
+      if(res.ok)return true;
+      if(res.status<500)return false;   // 잘못된 요청은 다시 보내도 같다
     }catch(e){}
-    if(!ok&&attempt<1)await new Promise(function(r){setTimeout(r,3000);});
+    if(attempt<waits.length)await new Promise(function(r){setTimeout(r,waits[attempt]);});
   }
+  return false;
+}
+// extra: 신고에 함께 보낼 칸 (예: {roomKind} — js/community.js)
+async function submitTranslationReport(w,reason,extra){
+  const tr=w._tr;if(!tr||!currentUser)return;
+  const ok=await _postTranslationReport(Object.assign(_trReportBody(w,reason),extra||{}),[3000]);
   if(!ok){showToast(_L('전송에 실패했어요. 다시 시도해주세요','Could not send. Please try again.'));return;}
   showToast(_L('알려주셔서 고마워요. 번역 품질 개선에 쓸게요','Thanks! We will use this to improve translations.'));
   if(tr.engine!=='ai'&&isAiAvailable()){

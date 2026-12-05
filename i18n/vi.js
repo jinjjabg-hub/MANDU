@@ -699,6 +699,14 @@ I18N_PACK("vi",{
 "\"{q}\"에 맞는 친구가 없어요":"Không có bạn nào khớp với \"{q}\"",
 "친구 {n}명 더 있어요. 이름이나 @아이디로 검색해 주세요":"Còn {n} người bạn nữa. Hãy tìm theo tên hoặc @ID",
 "손님·직원 메시지의 번역은 모두 내 한도에서 글자 수 × 번역된 언어 수만큼 차감돼요. 한 손님이 하루에 쓸 수 있는 양을 정해 두면 남용을 막을 수 있어요. (메시지 1개 평균 약 30자)":"Bản dịch tin nhắn của khách và nhân viên đều trừ vào hạn mức của bạn (số ký tự × số ngôn ngữ được dịch). Đặt lượng một khách được dùng mỗi ngày để tránh lạm dụng. (trung bình khoảng 30 ký tự mỗi tin nhắn)",
-"다른 방법으로 시작하기":"Bắt đầu bằng cách khác"
+"다른 방법으로 시작하기":"Bắt đầu bằng cách khác",
+"그 나라에선 이렇게 안 써요":"Ở đây người ta không nói như vậy",
+"더 자연스러운 번역을 알려 주세요":"Hãy gợi ý bản dịch tự nhiên hơn",
+"원문":"Bản gốc",
+"지금 번역":"Bản dịch hiện tại",
+"보내면 내 사전에 저장돼서, 이 문장은 앞으로 고친 번역으로 보여요":"Sau khi gửi, bản dịch sẽ được lưu vào Từ điển của tôi và từ nay câu này sẽ hiển thị theo bản bạn đã sửa",
+"건너뛰기":"Bỏ qua",
+"보내기":"Gửi",
+"고마워요. 이 문장은 이제 고친 번역으로 보여요":"Cảm ơn bạn! Câu này giờ sẽ hiển thị theo bản bạn đã sửa"
 }
 });

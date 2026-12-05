@@ -85,6 +85,7 @@ function updateUIAfterLogin(){
     applyUILanguage(localStorage.getItem('mandu_ui_lang_'+currentUser.uid)||l0);
   }
   initBlocks();initAiTranslate();initStoreLabels();initIdSearch();initReferral();
+  loadMyDict(); // 내 사전 불러오기 (js/mydict.js) — 예전엔 부르는 곳이 없어 앱을 다시 켜면 내 사전이 적용되지 않았다
   setTimeout(syncPublicProfile,1500); // 내 프로필 문서가 구독돼 usersMap에 들어온 뒤
   setTimeout(_openSubscribeFromLink,800);
   document.getElementById('my-avatar').src=currentUser.photoURL||DEFAULT_AVATAR;
