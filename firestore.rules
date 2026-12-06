@@ -404,7 +404,7 @@ service cloud.firestore {
       match /languages/{lang} {
         allow read: if classOpen(code) || classOwner(code);
         allow create: if classOpen(code)
-          && lang in ['en', 'ja', 'zh', 'es', 'fr', 'de', 'vi', 'th', 'mn', 'hi', 'pt', 'ar', 'id', 'it', 'da', 'ru']
+          && lang in ['en', 'ja', 'zh', 'es', 'fr', 'de', 'vi', 'th', 'mn', 'hi', 'pt', 'ar', 'id', 'it', 'da', 'ru', 'si', 'ta']
           && request.resource.data.keys().hasOnly(['u'])
           && request.resource.data.u.keys().hasOnly([request.auth.uid]);
         allow update: if classOpen(code)

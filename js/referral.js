@@ -263,7 +263,7 @@ async function openLangCompare(){
   const r=await _serverPost('/api/admin/compare-langs',{},true);
   const body=document.getElementById('langcmp-body');if(!body)return;
   if(!r.ok){body.textContent=r.status===403?'관리자만 볼 수 있어요':'불러오지 못했어요 (AI 번역 키가 없거나 서버 오류)';return;}
-  const d=r.data,names={mn:'몽골어',th:'태국어',hi:'힌디어'};
+  const d=r.data,names={mn:'몽골어',th:'태국어',hi:'힌디어',si:'싱할라어',ta:'타밀어'};
   const box='padding:8px 10px;border-radius:10px;background:var(--surface-container);margin:4px 0;';
   const sub='color:var(--outline);font-size:12px;';
   let html='<div style="margin-bottom:12px;color:var(--outline);">지금 구글로만 번역하는 언어: '+_esc((d.googleOnlyNow||[]).join(', ')||'없음')+' · AI 모델: '+_esc(d.model||'')+'<br>'+
