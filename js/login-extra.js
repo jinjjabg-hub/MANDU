@@ -138,7 +138,7 @@ function showPhoneLogin(){
   const cc=document.getElementById('phone-cc');
   PHONE_CODES.forEach(function(c){const o=document.createElement('option');o.value=c[0];o.textContent=c[1]+' '+c[0];cc.appendChild(o);});
   const lang=(typeof _uiLang!=='undefined'?_uiLang:'ko');
-  const byLang={ko:'+82',ja:'+81',zh:'+86',vi:'+84',th:'+66',mn:'+976',id:'+62',hi:'+91',en:'+1',de:'+49',fr:'+33',es:'+34',it:'+39',da:'+45',pt:'+55',ar:'+966',ru:'+7',uz:'+998'};
+  const byLang={ko:'+82',ja:'+81',zh:'+86',vi:'+84',th:'+66',mn:'+976',id:'+62',hi:'+91',en:'+1',de:'+49',fr:'+33',es:'+34',it:'+39',da:'+45',pt:'+55',ar:'+966',ru:'+7',uz:'+998',si:'+94',ta:'+94'};
   cc.value=byLang[lang]||'+82';
   document.getElementById('phone-num').placeholder=_L('휴대폰 번호 (예: 010-1234-5678)','Mobile number');
   document.getElementById('phone-code').placeholder=_L('인증번호 6자리','6-digit code');
