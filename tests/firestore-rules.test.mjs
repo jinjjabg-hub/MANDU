@@ -139,6 +139,15 @@ await ok('학생 언어 등록(vi)', setDoc(doc(anon('S1'), C + '/languages/vi')
 await ok('다른 학생도 같은 언어 등록', setDoc(doc(anon('S2'), C + '/languages/vi'), { u:{ S2: serverTimestamp() } }, { merge:true }));
 await no('남의 접속 표시 지우기', updateDoc(doc(anon('S2'), C + '/languages/vi'), { 'u.S1': deleteField() }));
 await ok('내 접속 표시 지우기(나가기)', updateDoc(doc(anon('S2'), C + '/languages/vi'), { 'u.S2': deleteField() }));
+// 접속 표시 값은 서버 시각만(감사 SC-01) — 미래 시각으로 '계속 접속 중'인 척해 번역 언어를 늘리는 것 방지
+const yearLater = () => new Date(Date.now() + 365 * 864e5);
+await ok('1분마다 신호: 서버 시각으로 내 칸 다시 쓰기', setDoc(doc(anon('S1'), C + '/languages/vi'), { u:{ S1: serverTimestamp() } }, { merge:true }));
+await no('미래 시각으로 접속 표시(있는 언어 문서)', setDoc(doc(anon('S4'), C + '/languages/vi'), { u:{ S4: yearLater() } }, { merge:true }));
+await no('미래 시각으로 접속 표시(새 언어 문서)', setDoc(doc(anon('S4'), C + '/languages/ja'), { u:{ S4: yearLater() } }, { merge:true }));
+await no('내 칸을 미래 시각으로 바꾸기', updateDoc(doc(anon('S1'), C + '/languages/vi'), { 'u.S1': yearLater() }));
+await no('기기 시계 시각으로 접속 표시(서버 시각 아님)', setDoc(doc(anon('S4'), C + '/languages/vi'), { u:{ S4: new Date(Date.now() - 60e3) } }, { merge:true }));
+await no('접속 표시에 글자 넣기', setDoc(doc(anon('S4'), C + '/languages/vi'), { u:{ S4: 'x' } }, { merge:true }));
+await no('남의 uid 칸 쓰기(서버 시각이어도)', setDoc(doc(anon('S4'), C + '/languages/vi'), { u:{ S1: serverTimestamp() } }, { merge:true }));
 await ok('학생 언어 등록(ru)', setDoc(doc(anon('S1'), C + '/languages/ru'), { u:{ S1: serverTimestamp() } }, { merge:true }));
 await ok('학생 언어 등록(si — 스리랑카)', setDoc(doc(anon('S1'), C + '/languages/si'), { u:{ S1: serverTimestamp() } }, { merge:true }));
 await no('목록에 없는 언어 등록', setDoc(doc(anon('S1'), C + '/languages/xx'), { u:{ S1: serverTimestamp() } }));

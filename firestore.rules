@@ -401,15 +401,19 @@ service cloud.firestore {
         allow delete: if false;
       }
       // 접속 언어 — 문서 id = 언어 코드, u = {학생uid: 마지막 신호 시각}. 자기 uid 칸만 넣고 뺄 수 있다.
+      // 넣는 시각은 '서버가 찍은 지금 시각'(serverTimestamp)만 허용한다 — 미래 시각을 넣어 계속 '접속 중'으로 보이게 해
+      // 번역 언어를 늘리는 것을 막는다(감사 SC-01). 학생 화면 beat()는 원래 서버 시각을 쓴다. 내 칸 지우기(나가기)는 그대로 허용.
       match /languages/{lang} {
         allow read: if classOpen(code) || classOwner(code);
         allow create: if classOpen(code)
           && lang in ['en', 'ja', 'zh', 'es', 'fr', 'de', 'vi', 'th', 'mn', 'hi', 'pt', 'ar', 'id', 'it', 'da', 'ru', 'si', 'ta']
           && request.resource.data.keys().hasOnly(['u'])
-          && request.resource.data.u.keys().hasOnly([request.auth.uid]);
+          && request.resource.data.u.keys().hasOnly([request.auth.uid])
+          && request.resource.data.u.get(request.auth.uid, null) == request.time;
         allow update: if classOpen(code)
           && request.resource.data.keys().hasOnly(['u'])
-          && request.resource.data.u.diff(resource.data.get('u', {})).affectedKeys().hasOnly([request.auth.uid]);
+          && request.resource.data.u.diff(resource.data.get('u', {})).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in request.resource.data.u) || request.resource.data.u[request.auth.uid] == request.time);
         allow delete: if false;
       }
       // 사용량(번역 글자·AI 토큰) — 서버만 기록, 교수님만 읽는다

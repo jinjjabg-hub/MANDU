@@ -282,13 +282,22 @@ function watchViewers() {
   }));
   setInterval(renderViewers, 30000);
 }
+// 서버(_class_active_langs)와 같은 기준으로 센다: 5분 안의 신호만, 미래 시각은 무시, 학생 1명은 가장 최근 언어 1개로만 (감사 SC-01)
+// 미래 쪽은 5분까지 봐준다 — 서버는 정확한 시계라 1분이지만, 이 화면은 교수님 PC 시계를 쓰므로 PC 시계가 조금 늦어도 학생이 사라지지 않게
 function renderViewers() {
-  const cutoff = Date.now() - 300000;   // 서버와 같은 5분 기준
-  const chips = [];
-  Object.keys(viewerDocs).sort().forEach(lang => {
-    const n = Object.values(viewerDocs[lang]).filter(ts => ts && ts.toMillis && ts.toMillis() > cutoff).length;
-    if (n) chips.push(`<span class="chip">${LANG_NAMES[lang] || lang} ${n}명</span>`);
+  const now = Date.now(), cutoff = now - 300000, latest = now + 300000;
+  const last = {};   // 학생 uid -> [마지막 신호 시각, 언어]
+  Object.keys(viewerDocs).forEach(lang => {
+    if (!LANG_NAMES[lang]) return;
+    Object.entries(viewerDocs[lang]).forEach(([u, ts]) => {
+      const ms = ts && ts.toMillis ? ts.toMillis() : 0;
+      if (ms <= cutoff || ms > latest) return;
+      if (!last[u] || ms > last[u][0] || (ms === last[u][0] && lang < last[u][1])) last[u] = [ms, lang];
+    });
   });
+  const count = {};
+  Object.values(last).forEach(([, lang]) => { count[lang] = (count[lang] || 0) + 1; });
+  const chips = Object.keys(count).sort().map(lang => `<span class="chip">${LANG_NAMES[lang]} ${count[lang]}명</span>`);
   $('viewers').innerHTML = chips.length ? chips.join('') : '<span class="muted">아직 없음 — 학생이 없으면 번역하지 않습니다</span>';
 }
 function watchStats() {
