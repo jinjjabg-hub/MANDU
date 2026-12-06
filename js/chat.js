@@ -1004,14 +1004,14 @@ const EN_STOPWORDS=/\b(the|is|are|was|you|your|and|to|of|in|it|this|that|what|fo
 // 글자 수가 가장 많은 문자 체계로 언어를 정한다.
 // (예전엔 한글이 한 글자만 섞여도 'ko'로 봐서, 영어 문장 속에 한국어 이름·인용이 있으면 번역을 건너뛰었다)
 const _LANG_SCRIPTS=[['ko',/[\uAC00-\uD7A3\u3131-\u318E]/g],['kana',/[\u3040-\u30FF]/g],['han',/[\u4E00-\u9FFF]/g],
-  ['th',/[\u0E00-\u0E7F]/g],['ar',/[\u0600-\u06FF]/g],['hi',/[\u0900-\u097F]/g],['cyr',/[\u0400-\u04FF]/g],['latin',/[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/g]];
+  ['th',/[\u0E00-\u0E7F]/g],['ar',/[\u0600-\u06FF]/g],['hi',/[\u0900-\u097F]/g],['si',/[\u0D80-\u0DFF]/g],['ta',/[\u0B80-\u0BFF]/g],['cyr',/[\u0400-\u04FF]/g],['latin',/[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/g]];
 function _dominantScript(text){
   let best=null,bestN=0;const n={};
   _LANG_SCRIPTS.forEach(function(sc){n[sc[0]]=(text.match(sc[1])||[]).length;});
   // 일본어는 가나+한자를 함께 센다 (한자가 많아도 가나가 있으면 일본어)
   // 한글·가나·한자 한 글자는 라틴 문자 2~3개만큼의 뜻을 담으므로 2.5배로 센다 ('오늘 meeting 몇 시에 해?' → 한국어)
   const cjk=(n.kana+n.han)*2.5;
-  const cand=[['ko',n.ko*2.5],[n.kana>0?'ja':'zh',cjk],['th',n.th],['ar',n.ar],['hi',n.hi],['cyr',n.cyr],['latin',n.latin]];
+  const cand=[['ko',n.ko*2.5],[n.kana>0?'ja':'zh',cjk],['th',n.th],['ar',n.ar],['hi',n.hi],['si',n.si],['ta',n.ta],['cyr',n.cyr],['latin',n.latin]];
   cand.forEach(function(c){if(c[1]>bestN){best=c[0];bestN=c[1];}});
   return best;
 }

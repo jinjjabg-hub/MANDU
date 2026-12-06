@@ -99,7 +99,7 @@ function openInBrowser(){
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <!-- 화면 문구: 한국어·영어 + 필요한 언어 파일 하나만 받는다(원본 i18n.js → tests/frontend/i18n-build.mjs 가 만듦) -->
-<script src="i18n/core.js?v=5"></script>
+<script src="i18n/core.js?v=6"></script>
 <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
@@ -155,6 +155,8 @@ function openInBrowser(){
     <button onclick="selectInitialLang('zh-TW')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇹🇼</span>繁體中文</button>
     <button onclick="selectInitialLang('tr')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇹🇷</span>Türkçe</button>
     <button onclick="selectInitialLang('uz')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇺🇿</span>Oʻzbekcha</button>
+    <button onclick="selectInitialLang('si')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇱🇰</span>සිංහල</button>
+    <button onclick="selectInitialLang('ta')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇱🇰</span>தமிழ்</button>
   </div>
 </div>
 
@@ -809,6 +811,8 @@ function openInBrowser(){
       <option value="ru">🇷🇺 Русский</option>
       <option value="tr">🇹🇷 Türkçe</option>
       <option value="uz">🇺🇿 Oʻzbekcha</option>
+      <option value="si">🇱🇰 සිංහල (Sinhala)</option>
+      <option value="ta">🇱🇰 தமிழ் (Tamil)</option>
     </select>
   </div>
   <div id="messages"></div>
@@ -976,6 +980,8 @@ function openInBrowser(){
       <option value="ru">🇷🇺 Русский</option>
       <option value="tr">🇹🇷 Türkçe</option>
       <option value="uz">🇺🇿 Oʻzbekcha</option>
+      <option value="si">🇱🇰 සිංහල (Sinhala)</option>
+      <option value="ta">🇱🇰 தமிழ் (Tamil)</option>
       </select>
     </div>
   </div>
@@ -1007,6 +1013,8 @@ function openInBrowser(){
       <option value="zh-TW">🇹🇼 繁體中文</option>
       <option value="tr">🇹🇷 Türkçe</option>
       <option value="uz">🇺🇿 Oʻzbekcha</option>
+      <option value="si">🇱🇰 සිංහල (Sinhala)</option>
+      <option value="ta">🇱🇰 தமிழ் (Tamil)</option>
       </select>
     </div>
   </div>
@@ -1133,6 +1141,8 @@ function openInBrowser(){
       <option value="ru">🇷🇺 Русский</option>
       <option value="tr">🇹🇷 Türkçe</option>
       <option value="uz">🇺🇿 Oʻzbekcha</option>
+      <option value="si">🇱🇰 සිංහල (Sinhala)</option>
+      <option value="ta">🇱🇰 தமிழ் (Tamil)</option>
       </select>
       <span class="ms" style="color:var(--outline);font-size:20px !important;">arrow_forward</span>
       <select class="dict-lang-sel" id="dict-to">
@@ -1156,6 +1166,8 @@ function openInBrowser(){
       <option value="ru">🇷🇺 Русский</option>
       <option value="tr">🇹🇷 Türkçe</option>
       <option value="uz">🇺🇿 Oʻzbekcha</option>
+      <option value="si">🇱🇰 සිංහල (Sinhala)</option>
+      <option value="ta">🇱🇰 தமிழ் (Tamil)</option>
       </select>
     </div>
     <div class="dict-add-row" style="border-top:none;padding:8px 0 4px;">
@@ -1247,7 +1259,7 @@ function openInBrowser(){
   </div>
 </div>
 
-<script src="js/core.js?v=6"></script>
+<script src="js/core.js?v=7"></script>
 <script src="js/error-report.js?v=2"></script>
 <script src="js/account.js?v=17"></script>
 <script src="js/settings.js?v=9"></script>
@@ -1255,15 +1267,15 @@ function openInBrowser(){
 <script src="js/rooms.js?v=4"></script>
 <script src="js/store.js?v=6"></script>
 <script src="js/photo-translate.js?v=2"></script>
-<script src="js/login-extra.js?v=8"></script>
-<script src="js/chat.js?v=16"></script>
+<script src="js/login-extra.js?v=9"></script>
+<script src="js/chat.js?v=17"></script>
 <script src="js/translate-base.js?v=3"></script>
 <script src="js/referral.js?v=11"></script>
 <script src="js/translate.js?v=13"></script>
-<script src="js/chat-tools.js?v=11"></script>
-<script src="js/mydict.js?v=5"></script>
-<script src="js/ui-lang.js?v=6"></script>
-<script src="js/billing.js?v=10"></script>
+<script src="js/chat-tools.js?v=12"></script>
+<script src="js/mydict.js?v=6"></script>
+<script src="js/ui-lang.js?v=7"></script>
+<script src="js/billing.js?v=11"></script>
 <script src="js/open-in-app.js?v=1"></script>
 <script src="js/send-translate.js?v=4"></script>
 <script src="js/store-dashboard.js?v=1"></script>
