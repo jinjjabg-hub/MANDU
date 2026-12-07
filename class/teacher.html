@@ -84,6 +84,15 @@ h3{margin:0 0 10px;font-size:16px}
   </div>
 
   <div id="browserWarn" class="notice hidden"></div>
+  <!-- 명단에 없는 교수님 안내 (감사 UX-04) — 로그인하자마자 서버에 물어 보고, 아니면 [수업 만들기] 대신 이것만 보인다 -->
+  <div id="teachWarn" class="notice hidden" role="alert">
+    <b>🔒 만두 클래스는 지금 초대받은 교수님만 쓸 수 있어요.</b><br>
+    지금 로그인한 계정: <b id="teachWho"></b><br>
+    <span id="teachRoom" class="hidden">이 수업은 번역 없이 한국어 자막만 나갑니다.<br></span>
+    쓰고 싶으시면 이 계정을 운영자에게 알려 주세요 → <a id="teachMail" href="mailto:jinjjabg@gmail.com">jinjjabg@gmail.com</a><br>
+    <span id="teachVerify" class="hidden">이메일로 가입하셨다면 먼저 받은 메일함의 인증 메일을 눌러 주세요. 인증한 뒤 이 페이지를 새로 고치면 됩니다.<br></span>
+    다른 계정으로 로그인하려면 오른쪽 위 [로그아웃]을 누르세요.
+  </div>
 
   <!-- 로그인 -->
   <div id="vLogin" class="card center hidden">
@@ -208,7 +217,9 @@ auth.onAuthStateChanged(u => {
   me = (u && !u.isAnonymous) ? u : null;
   $('who').textContent = me ? (me.displayName || me.email || '') : '';
   show('btnLogout', !!me);
+  teachOk = null; notTeacherShown = false; show('teachWarn', false);   // 계정이 바뀌면 처음부터 다시 묻는다
   if (!me) { showView('vLogin'); return; }
+  checkTeacher();
   if (!classCode) goHome();
 });
 $('btnGoogle').onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => $('loginErr').textContent = '로그인 실패: ' + (e.code || e.message));
@@ -217,11 +228,49 @@ $('btnLogout').onclick = () => { if (mode === 'live' && !confirm('송출 중입�
 
 function showView(v) { ['vLogin','vHome','vRoom'].forEach(x => show(x, x === v)); }
 
+// ── 수업을 열 수 있는 계정인지 (감사 UX-04, B-6) ──────────────────
+// 예전에는 명단에 없는 교수님이 학생들 앞에서 첫 문장을 말한 뒤에야 '허용되지 않음' 알림을 봤다.
+// 로그인하자마자 서버에 물어, 아니면 [수업 만들기] 대신 안내와 운영자 연락처를 보여 준다. 판단은 서버만 한다(화면에 명단을 두지 않는다).
+// 서버가 잠들어 답이 늦거나 오류가 나면 막지 않는다 — 허용된 교수님의 흐름은 그대로(번역할 때 서버가 다시 확인한다).
+const OPERATOR_MAIL = 'jinjjabg@gmail.com';   // privacy.html·terms.html 의 운영자 연락처와 같게
+let teachOk = null;   // 서버 답: null(아직 모름) / true / false
+async function checkTeacher() {
+  const who = me;   // 묻는 동안 계정이 바뀌면 그 답은 버린다
+  const ask = async fresh => {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 70000);   // 잠든 서버가 깨어나는 30~60초까지는 기다린다
+    try {
+      const res = await fetch(SERVER + '/api/class/can-teach', {
+        headers: {'Authorization': 'Bearer ' + await who.getIdToken(fresh)}, cache: 'no-store', signal: ctl.signal});
+      if (!res.ok) { classReport('교수님 확인', 'HTTP ' + res.status); return null; }
+      return (await res.json()).ok === true;
+    } finally { clearTimeout(timer); }
+  };
+  try {
+    let ok = await ask(false);
+    // 방금 이메일 인증을 마쳤다면 저장된 로그인 정보가 아직 '인증 전'일 수 있다 → 새로 받아 한 번 더 묻는다
+    if (ok === false && who.email && me === who) { try { await who.reload(); } catch (e) {} ok = await ask(true); }
+    if (me !== who) return;
+    if (ok === false) notTeacher(); else teachOk = ok;
+  } catch (e) {}   // 인터넷이 끊겼거나 서버가 답하지 않으면 막지 않는다
+}
+function notTeacher() {
+  teachOk = false;
+  notTeacherShown = true;   // 첫 문장에서 같은 내용의 알림창을 또 띄우지 않는다
+  $('teachWho').textContent = me.email || ((me.displayName || '이름 없는 계정') + ' · 계정 번호 ' + me.uid);   // 이메일이 없으면 운영자가 찾을 수 있게 번호를
+  const body = '만두 클래스를 쓰고 싶습니다.\n\n만두 계정: ' + (me.email || '(이메일 없음)') + '\n계정 번호: ' + me.uid + '\n학교·수업: \n';
+  $('teachMail').href = 'mailto:' + OPERATOR_MAIL + '?subject=' + encodeURIComponent('[만두 클래스] 사용 신청') + '&body=' + encodeURIComponent(body);
+  show('teachVerify', !!me.email && !me.emailVerified);
+  show('teachRoom', !!classCode);
+  show('teachWarn', true);
+  show('vHome', false);   // [수업 만들기]·[이어서 하기] 대신 안내만 (이미 수업 화면이면 그대로 두고 안내를 더한다)
+}
+
 // ── 수업 만들기 / 이어하기 ────────────────────────────────
 let classCode = null, classRef = null, mode = 'ready', unsubs = [];
 const LAST_KEY = 'mandu_class_last';
 
 async function goHome() {
+  if (teachOk === false) { showView(''); notTeacher(); return; }   // 명단에 없는 계정: 안내만
   showView('vHome');
   show('resumeBox', false);
   let last = null;
@@ -244,6 +293,7 @@ function randomCode() {
 }
 
 $('btnCreate').onclick = async () => {
+  if (teachOk === false) return notTeacher();
   $('btnCreate').disabled = true;
   const title = $('title').value.trim().slice(0, 60);
   try {
@@ -556,7 +606,7 @@ async function sendSegment(text) {
       const j = await res.json().catch(() => ({}));
       why = 'HTTP ' + res.status + ((j.detail || {}).code ? ' ' + j.detail.code : '');
       if (res.status === 403) {
-        if ((j.detail || {}).code === 'NOT_TEACHER' && !notTeacherShown) { notTeacherShown = true; alert('이 계정은 아직 수업 번역이 허용되지 않았어요. 관리자에게 문의해 주세요. (한국어 자막만 나갑니다)'); }
+        if ((j.detail || {}).code === 'NOT_TEACHER' && !notTeacherShown) { notTeacher(); alert('이 계정은 아직 수업 번역이 허용되지 않았어요. 관리자에게 문의해 주세요. (한국어 자막만 나갑니다)'); }
         break;
       }
       if (res.status === 400 || res.status === 409 || res.status === 413) break;
