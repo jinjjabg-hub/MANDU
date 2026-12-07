@@ -393,10 +393,12 @@ service cloud.firestore {
           && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
       }
       // 확정된 자막 — 보통 서버가 번역과 함께 쓰고, 서버가 안 될 때만 교수님 화면이 한국어만 쓴다
+      // why = 서버가 번역하지 못한 언어와 이유(cap 오늘 한도 / fail 번역 실패) — 학생 화면 안내용(감사 UX-03).
+      // 서버가 남긴 why 가 있는 자막에 교수님 화면이 늦게 한국어만 덧쓸 때도 막히지 않도록 허용 칸에 둔다.
       match /segments/{segId} {
         allow read: if classOpen(code) || classOwner(code);
         allow create, update: if classOwner(code)
-          && request.resource.data.keys().hasOnly(['ko', 'tr', 't', 'engine', 'at', 'err'])
+          && request.resource.data.keys().hasOnly(['ko', 'tr', 't', 'engine', 'at', 'err', 'why'])
           && request.resource.data.ko is string && request.resource.data.ko.size() <= 1000;
         allow delete: if false;
       }
