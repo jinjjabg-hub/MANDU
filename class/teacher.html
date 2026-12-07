@@ -6,6 +6,9 @@
 <title>만두 클래스 · 교수님</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon-192.png">
+<!-- 오류 알림(감사 ST-01): 운영자 화면 '최근 7일 오류' + Sentry. 설명은 report.js 맨 위 -->
+<script src="report.js?v=1"></script>
+<script src="https://js.sentry-cdn.com/084ca1d5eaf48630f0854bf98c582e1c.min.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore-compat.js"></script>
@@ -145,6 +148,7 @@ h3{margin:0 0 10px;font-size:16px}
 </div>
 
 <script>
+if (!window.classReport) window.classReport = () => {};   // report.js 를 못 불러와도 화면은 그대로 돈다
 // ── 설정 ─────────────────────────────────────────────
 const SERVER = 'https://mandu-server.onrender.com';
 // 같은 프로젝트·같은 기본 앱 → mandu.bizmy.net 에서 만두 메신저에 로그인돼 있으면 여기서도 그대로 로그인
@@ -246,7 +250,7 @@ $('btnCreate').onclick = async () => {
         });
         await openClass(code);
         return;
-      } catch (e) { console.warn('create failed', code, e); }
+      } catch (e) { console.warn('create failed', code, e); classReport('수업 만들기', e); }
     }
     alert('수업을 만들지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
   } finally { $('btnCreate').disabled = false; }
@@ -258,7 +262,7 @@ async function openClass(code) {
   try { localStorage.setItem(LAST_KEY, code); } catch (e) {}
   const d = (await classRef.get()).data() || {};
   mode = d.status === 'live' ? 'paused' : (d.status || 'ready');   // 새로 열면 송출은 멈춘 상태로 시작
-  if (d.status === 'live') classRef.update({status: 'paused', updatedAt: FV.serverTimestamp()}).catch(()=>{});
+  if (d.status === 'live') classRef.update({status: 'paused', updatedAt: FV.serverTimestamp()}).catch(e => classReport('상태 변경', e));
   $('classTitle').textContent = d.title || '';
   $('codeText').textContent = code;
   const url = location.origin + location.pathname.replace(/teacher\.html.*$/, '') + 'student.html?room=' + code;
@@ -282,7 +286,7 @@ function watchViewers() {
   unsubs.push(classRef.collection('languages').onSnapshot(snap => {
     snap.docChanges().forEach(ch => { viewerDocs[ch.doc.id] = ch.doc.data({serverTimestamps:'estimate'}).u || {}; });
     renderViewers();
-  }));
+  }, e => classReport('학생 수 표시', e)));
   setInterval(renderViewers, 30000);
 }
 // 서버(_class_active_langs)와 같은 기준으로 센다: 5분 안의 신호만, 미래 시각은 무시, 학생 1명은 가장 최근 언어 1개로만 (감사 SC-01)
@@ -311,7 +315,7 @@ function watchStats() {
     $('stats').innerHTML = `문장 ${d.segments || 0}개 · 한국어 ${d.srcChars || 0}자 · 번역 ${d.trChars || 0}자<br>`
       + `번역 원가(추정) 약 ${Math.round(usd * PRICE.krw * 10) / 10}원 · 문장당 약 ${(per * PRICE.krw).toFixed(2)}원`
       + `<br><span style="opacity:.7">AI 토큰 입력 ${d.aiInTokens || 0} / 출력 ${d.aiOutTokens || 0} · 구글 ${d.googleChars || 0}자</span>`;
-  }, () => {}));
+  }, e => classReport('사용량 표시', e)));
 }
 
 // ── 화면 상태 ──────────────────────────────────────────
@@ -333,7 +337,7 @@ function setMic(t) { if (mode === 'live') $('micText').textContent = t; }
 
 async function setStatus(s) {
   try { await classRef.update({status: s, updatedAt: FV.serverTimestamp()}); }
-  catch (e) { console.warn('status', e); }
+  catch (e) { console.warn('status', e); classReport('상태 변경', e); }
 }
 
 $('btnStart').onclick = async () => {
@@ -382,6 +386,7 @@ function startRec(fresh) {
   r.onerror = ev => {
     if (r !== rec) return;
     lastErr = ev.error;
+    if (ev.error !== 'no-speech' && ev.error !== 'aborted') classReport('음성 인식', ev.error);
     if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
       mode = 'paused'; render(); setStatus('paused');
       alert('마이크 사용이 허용되지 않았어요. 주소창 왼쪽 자물쇠 → 마이크 → 허용 후 [시작]을 다시 눌러 주세요.');
@@ -472,6 +477,7 @@ async function sendSegment(text) {
   const context = recent.slice(-2);
   recent.push(text); if (recent.length > 5) recent.shift();
   const line = addLine(text);
+  let why = '';   // 마지막 실패 이유 (자막 글은 넣지 않는다)
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const tok = await me.getIdToken();
@@ -480,20 +486,22 @@ async function sendSegment(text) {
         body: JSON.stringify({room: classCode, id, text, context})
       });
       if (res.ok) { markLine(line, await res.json()); return; }
+      const j = await res.json().catch(() => ({}));
+      why = 'HTTP ' + res.status + ((j.detail || {}).code ? ' ' + j.detail.code : '');
       if (res.status === 403) {
-        const j = await res.json().catch(() => ({}));
         if ((j.detail || {}).code === 'NOT_TEACHER' && !notTeacherShown) { notTeacherShown = true; alert('이 계정은 아직 수업 번역이 허용되지 않았어요. 관리자에게 문의해 주세요. (한국어 자막만 나갑니다)'); }
         break;
       }
       if (res.status === 400 || res.status === 409 || res.status === 413) break;
-    } catch (e) {}
+    } catch (e) { why = e; }
     await sleep(1200 * (attempt + 1));
   }
+  classReport('번역 요청', why);
   // 서버가 안 될 때: 한국어만이라도 학생에게 보낸다
   try {
     await classRef.collection('segments').doc(id).set({ko: text, t, err: 1}, {merge: true});
     markLine(line, {fallback: true});
-  } catch (e) { markLine(line, {failed: true}); }
+  } catch (e) { markLine(line, {failed: true}); classReport('한국어 자막 저장', e); }
 }
 function addLine(text) {
   const el = document.createElement('div');

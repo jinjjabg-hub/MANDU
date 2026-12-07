@@ -7,6 +7,9 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#111418">
 <link rel="icon" href="../icon-192.png">
+<!-- 오류 알림(감사 ST-01): 운영자 화면 '최근 7일 오류' + Sentry. 설명은 report.js 맨 위 -->
+<script src="report.js?v=1"></script>
+<script src="https://js.sentry-cdn.com/084ca1d5eaf48630f0854bf98c582e1c.min.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore-compat.js"></script>
@@ -86,6 +89,7 @@ body.noko .seg .ko{display:none}
 </div>
 
 <script>
+if (!window.classReport) window.classReport = () => {};   // report.js 를 못 불러와도 화면은 그대로 돈다
 const LANGS = [
   ['en','🇺🇸','English'],['zh','🇨🇳','中文'],['vi','🇻🇳','Tiếng Việt'],['ja','🇯🇵','日本語'],
   ['mn','🇲🇳','Монгол'],['id','🇮🇩','Bahasa Indonesia'],['th','🇹🇭','ภาษาไทย'],['hi','🇮🇳','हिन्दी'],
@@ -142,7 +146,7 @@ let uid = null, classRef = null, status = '', started = false;
 
 // ── 시작 ────────────────────────────────────────────
 auth.onAuthStateChanged(u => {
-  if (!u) { auth.signInAnonymously().catch(e => { $('codeErr').textContent = 'Login failed: ' + (e.code || e.message); view('vCode'); }); return; }
+  if (!u) { auth.signInAnonymously().catch(e => { $('codeErr').textContent = 'Login failed: ' + (e.code || e.message); view('vCode'); classReport('익명 로그인', e); }); return; }
   uid = u.uid;
   if (started) return;
   started = true;
@@ -160,7 +164,7 @@ $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin
 async function enter() {
   classRef = db.collection('classes').doc(code);
   let snap;
-  try { snap = await classRef.get(); } catch (e) { snap = null; }
+  try { snap = await classRef.get(); } catch (e) { snap = null; classReport('수업 불러오기', e); }
   if (!snap || !snap.exists) { view('vCode'); $('codeIn').value = code; $('codeErr').textContent = tt('nf'); return; }
   if (lang) openSubs(); else pickLang();
 }
@@ -200,7 +204,8 @@ $('btnLang').onclick = pickLang;
 // ── 접속 표시 (언어 등록) — 학생 수가 아니라 언어 수만큼만 번역하기 위함 ──
 function beat() {
   if (!lang || !classRef || status === 'ended') return;
-  classRef.collection('languages').doc(lang).set({u: {[uid]: FV.serverTimestamp()}}, {merge: true}).catch(() => {});
+  classRef.collection('languages').doc(lang).set({u: {[uid]: FV.serverTimestamp()}}, {merge: true})
+    .catch(e => { if (status === 'live') classReport('접속 표시', e); });
 }
 function leave(l) {
   if (!classRef || !l) return;
@@ -237,7 +242,8 @@ function openSubs() {
 let subsFailed = false, unsubLive = null, unsubSegs = null;
 function listenSubs() {
   if (unsubLive) unsubLive(); if (unsubSegs) unsubSegs();
-  unsubLive = classRef.collection('live').doc('now').onSnapshot(s => { setLive((s.data() || {}).text || ''); }, () => { subsFailed = true; });
+  unsubLive = classRef.collection('live').doc('now').onSnapshot(s => { setLive((s.data() || {}).text || ''); },
+    e => { subsFailed = true; if (status === 'live') classReport('자막 받기', e); });
   unsubSegs = classRef.collection('segments').orderBy('t').onSnapshot(snap => {
     const stick = atBottom();
     snap.docChanges().forEach(ch => {
@@ -250,7 +256,7 @@ function listenSubs() {
     setLive(liveText);
     $('empty').classList.toggle('hidden', segs.size > 0);
     afterContent(stick);
-  }, e => { subsFailed = true; console.warn(e); });
+  }, e => { subsFailed = true; console.warn(e); if (status === 'live') classReport('자막 받기', e); });
 }
 
 function paintSeg(id, d, idx) {
