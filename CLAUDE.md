@@ -39,6 +39,7 @@
 | `sw.js` | 오프라인 캐시(서비스 워커) |
 | `firestore.rules` | Firestore 보안 규칙 (테스트: `tests/firestore-rules.test.mjs`) |
 | `class/` | 만두 클래스(수업 실시간 자막) — 별도 화면 |
+| `class/report.js` | 만두 클래스 두 화면(교수님·학생)의 오류 알림: 서버 '최근 7일 오류' + Sentry. 각 화면 `<head>` 맨 위에서 불러오고(바로 뒤 Sentry Loader), 화면 코드는 `classReport('어디서', 오류)`로 알린다(자막 글은 넘기지 않는다) |
 | `pricing.html`·`privacy.html`·`terms.html`·`refund.html` | 요금·약관 페이지 |
 
 ## 코드를 넣을 때 규칙
@@ -102,5 +103,6 @@ PR을 올리기 전에 직접 돌려 본다: `cd tests/frontend && npm install &
 ## 오류 수집
 
 - 자체 집계: `js/error-report.js` → 서버 `/api/errors/report` → 운영자 화면 '최근 7일 오류'.
-- Sentry(tm-link 조직): 앱은 `index.html` 맨 위의 Loader 스크립트(`mandu-web` 프로젝트), 서버는 Render 환경변수 `SENTRY_DSN`(`mandu-server` 프로젝트).
+  만두 클래스 화면은 `class/report.js`가 같은 곳으로 보낸다(운영자 화면에 '만두 클래스(교수님)'·'만두 클래스(학생)'으로 보임).
+- Sentry(tm-link 조직): 앱은 `index.html` 맨 위의 Loader 스크립트(`mandu-web` 프로젝트 — 만두 클래스 화면은 `class/report.js`에 같은 설정, 바꿀 때 둘 다), 서버는 Render 환경변수 `SENTRY_DSN`(`mandu-server` 프로젝트).
   개인정보(사용자 정보·주소의 ? 뒤 값·화면 행동 기록·로그인 토큰·메시지 본문)는 보내지 않게 설정돼 있다. 설정을 바꿀 때 이 원칙을 지킨다.
