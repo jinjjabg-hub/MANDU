@@ -66,6 +66,8 @@ h3{margin:0 0 10px;font-size:16px}
 #qrFull .code{font-size:min(16vw,120px)}
 #qrFullBox img,#qrFullBox canvas{width:min(70vh,80vw)!important;height:min(70vh,80vw)!important}
 .small-btn{border:0;background:#eef0f3;border-radius:8px;padding:8px 12px;font-size:14px}
+#privNote{margin:-6px 0 12px}
+#privNote a{color:var(--sub)}
 </style>
 </head>
 <body>
@@ -109,6 +111,7 @@ h3{margin:0 0 10px;font-size:16px}
   <!-- 수업 화면 -->
   <div id="vRoom" class="hidden">
     <div id="banner" class="ready"><span id="bannerText">대기 중</span><span class="mic" id="micText"></span></div>
+    <div class="muted" id="privNote">시작하면 말소리를 Chrome 음성 인식(Google)이 글자로 바꾸고, 그 글이 번역 서버로 보내져 수업 자막으로 저장됩니다. · <a href="../privacy.html#class" target="_blank" rel="noopener">개인정보처리방침</a></div>
     <div class="controls">
       <button class="btn" id="btnStart">▶ 시작</button>
       <button class="btn" id="btnPause">⏸ 일시정지</button>
