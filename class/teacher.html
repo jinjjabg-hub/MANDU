@@ -193,8 +193,14 @@ if (!SR || isIOS) {
   show('browserWarn', true);
 }
 
-// 서버 깨우기 (Render 무료 서버는 쉬면 잠들어 첫 응답이 30초 이상 걸릴 수 있다)
-fetch(SERVER + '/api/ping', {cache:'no-store'}).catch(()=>{});
+// 서버 깨우기 (Render 무료 서버는 15분 동안 요청이 없으면 잠들어 첫 응답이 30초 이상 걸릴 수 있다)
+// 페이지를 열 때, [시작]을 누를 때, 수업 화면이 열려 있는 동안 10분마다 깨운다 (감사 ST-02) — 쉬는 시간 뒤 첫 문장이 늦지 않게.
+// 저장소의 5분마다 깨우기(.github/workflows/keep-server-awake.yml)는 GitHub가 예약 작업을 미뤄 실제로는 하루 몇 번만 돈다
+// (2026-11-29~12-07 8일 동안 18번) → 수업 화면이 직접 깨운다. 탭을 밤새 열어 두어도 계속 깨우지 않도록 페이지를 연 뒤 12시간까지만.
+const OPENED_AT = Date.now();
+function wakeServer() { fetch(SERVER + '/api/ping', {cache:'no-store'}).catch(()=>{}); }
+wakeServer();
+setInterval(() => { if (classRef && mode !== 'ended' && Date.now() - OPENED_AT < 12 * 3600e3) wakeServer(); }, 10 * 60e3);
 
 // ── 로그인 ─────────────────────────────────────────────
 let me = null;
@@ -345,6 +351,7 @@ async function setStatus(s) {
 
 $('btnStart').onclick = async () => {
   micReset();
+  wakeServer();
   mode = 'live'; render();
   await setStatus('live');
   await wakeOn();
@@ -525,6 +532,10 @@ function clearLive() {
 }
 
 // ── 문장 보내기 (서버가 번역 + 저장) ───────────────────────
+// 번역 요청은 10초까지만 기다린다 (감사 ST-02) — 서버가 잠들었거나 느려도 그 문장이 수십 초 늦지 않게.
+// 넘으면 다시 시도하지 않고 한국어만 먼저 보낸다. 서버가 나중에 번역을 마치면 같은 문장에 번역이 더해져 학생 화면도 바뀐다.
+// 서버는 AI 번역을 8초까지만 기다리고 구글 번역으로 채우므로(mandu-server class_translate.py CLASS_AI_TIMEOUT) 보통 이 안에 답한다.
+const TR_TIMEOUT = 10000;
 let lastT = 0, recent = [], notTeacherShown = false;
 async function sendSegment(text) {
   let t = Date.now(); if (t <= lastT) t = lastT + 1; lastT = t;
@@ -532,13 +543,14 @@ async function sendSegment(text) {
   const context = recent.slice(-2);
   recent.push(text); if (recent.length > 5) recent.shift();
   const line = addLine(text);
-  let why = '';   // 마지막 실패 이유 (자막 글은 넣지 않는다)
+  let why = '', slow = false;   // why: 마지막 실패 이유 (자막 글은 넣지 않는다)
   for (let attempt = 0; attempt < 3; attempt++) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TR_TIMEOUT);
     try {
       const tok = await me.getIdToken();
       const res = await fetch(SERVER + '/api/class/translate', {
         method: 'POST', headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok},
-        body: JSON.stringify({room: classCode, id, text, context})
+        body: JSON.stringify({room: classCode, id, text, context}), signal: ctl.signal
       });
       if (res.ok) { markLine(line, await res.json()); return; }
       const j = await res.json().catch(() => ({}));
@@ -548,14 +560,17 @@ async function sendSegment(text) {
         break;
       }
       if (res.status === 400 || res.status === 409 || res.status === 413) break;
-    } catch (e) { why = e; }
+    } catch (e) {
+      if (ctl.signal.aborted) { why = 'TIMEOUT ' + TR_TIMEOUT / 1000 + '초 — 한국어 먼저 보냄'; slow = true; break; }   // 다시 시도하지 않는다
+      why = e;
+    } finally { clearTimeout(timer); }
     await sleep(1200 * (attempt + 1));
   }
   classReport('번역 요청', why);
-  // 서버가 안 될 때: 한국어만이라도 학생에게 보낸다
+  // 서버가 안 되거나 늦을 때: 한국어만이라도 학생에게 보낸다
   try {
     await classRef.collection('segments').doc(id).set({ko: text, t, err: 1}, {merge: true});
-    markLine(line, {fallback: true});
+    markLine(line, {fallback: true, slow});
   } catch (e) { markLine(line, {failed: true}); classReport('한국어 자막 저장', e); }
 }
 function addLine(text) {
@@ -572,7 +587,7 @@ function addLine(text) {
 function markLine(el, d) {
   const st = el.querySelector('.st');
   if (d.failed) { st.textContent = '⚠ 전송 실패 (인터넷 확인)'; st.classList.add('err'); return; }
-  if (d.fallback) { st.textContent = '⚠ 번역 서버 응답 없음 — 한국어만 전송'; st.classList.add('err'); return; }
+  if (d.fallback) { st.textContent = d.slow ? '⚠ 번역이 ' + TR_TIMEOUT / 1000 + '초 넘게 걸려 한국어 먼저 보냄' : '⚠ 번역 서버 응답 없음 — 한국어만 전송'; st.classList.add('err'); return; }
   if (!d.targets || !d.targets.length) { st.textContent = d.capped ? '⚠ 오늘 번역 한도 초과 — 한국어만 전송' : '✓ 전송 (학생 없음 → 번역 안 함)'; return; }
   st.textContent = '✓ ' + d.targets.map(l => (d.tr && d.tr[l] ? '' : '⚠') + (LANG_NAMES[l] || l)).join(' · ');
   if (d.missing && d.missing.length) st.classList.add('err');
