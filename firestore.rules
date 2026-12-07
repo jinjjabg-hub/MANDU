@@ -367,6 +367,8 @@ service cloud.firestore {
         && c.get('updatedAt', null) is timestamp
         && c.updatedAt > request.time - duration.value(12, 'h');
     }
+    // allowSave = 학생 화면 [자막 저장] 버튼을 보여 줄지 (감사 UX-01, B-7). 없으면 허용. 수업 문서는 교수님만 바꿀 수 있으므로
+    // 이 값도 교수님만 바꾼다. 교수님 뜻을 따르는 표시일 뿐 보안 장치는 아니다(학생 화면의 글자는 언제든 베낄 수 있다).
     match /classes/{code} {
       allow get: if request.auth != null;
       allow list: if false;
@@ -374,14 +376,16 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && code.matches('^[0-9]{6}$')
         && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['owner', 'ownerName', 'title', 'status', 'createdAt', 'updatedAt', 'expireAt'])
+        && request.resource.data.keys().hasOnly(['owner', 'ownerName', 'title', 'status', 'createdAt', 'updatedAt', 'expireAt', 'allowSave'])
         && request.resource.data.status == 'ready'
+        && request.resource.data.get('allowSave', true) is bool
         && request.resource.data.get('title', '') is string && request.resource.data.get('title', '').size() <= 60
         && request.resource.data.get('ownerName', '') is string && request.resource.data.get('ownerName', '').size() <= 60;
       allow update: if request.auth != null && resource.data.owner == request.auth.uid
         && request.resource.data.owner == resource.data.owner
-        && request.resource.data.keys().hasOnly(['owner', 'ownerName', 'title', 'status', 'createdAt', 'updatedAt', 'expireAt'])
+        && request.resource.data.keys().hasOnly(['owner', 'ownerName', 'title', 'status', 'createdAt', 'updatedAt', 'expireAt', 'allowSave'])
         && request.resource.data.status in ['ready', 'live', 'paused', 'ended']
+        && request.resource.data.get('allowSave', true) is bool
         && request.resource.data.get('title', '') is string && request.resource.data.get('title', '').size() <= 60;
       allow delete: if false;
 

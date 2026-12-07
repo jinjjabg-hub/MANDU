@@ -64,6 +64,8 @@ input{font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line)
 .line .st.err{color:var(--live)}
 #interim{color:var(--sub);font-size:18px;min-height:28px;padding:8px 2px;font-style:italic}
 .stats{font-size:13px;color:var(--sub);margin-top:12px;line-height:1.6}
+.opt{display:flex;align-items:center;gap:10px;text-align:left;font-size:15px;min-height:44px;cursor:pointer}
+.opt input{width:22px;height:22px;padding:0;margin:0;flex:none;accent-color:var(--brand)}
 h3{margin:0 0 10px;font-size:16px}
 #qrFull{position:fixed;inset:0;background:#fff;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
 #qrFull .code{font-size:min(16vw,120px)}
@@ -142,6 +144,9 @@ h3{margin:0 0 10px;font-size:16px}
         <h3 style="margin-top:18px;text-align:left">접속한 학생</h3>
         <div class="viewers" id="viewers"><span class="muted">아직 없음 — 학생이 없으면 번역하지 않습니다</span></div>
         <div class="muted" style="font-size:12px;margin-top:6px;text-align:left">한국어(자막만)으로 보는 학생은 번역이 필요 없어서 여기에 나오지 않아요.</div>
+        <h3 style="margin-top:18px;text-align:left">학생 자막 저장</h3>
+        <label class="opt"><input type="checkbox" id="allowSave" checked><span>학생이 받은 자막을 파일로 저장할 수 있게 허용</span></label>
+        <div class="muted" style="font-size:12px;text-align:left">끄면 학생 화면의 [자막 저장] 버튼이 바로 사라져요. 다만 화면의 글자를 베껴 쓰는 것까지 막지는 못해요.</div>
         <div class="stats" id="stats"></div>
       </div>
       <div class="card">
@@ -269,6 +274,7 @@ function notTeacher() {
 // ── 수업 만들기 / 이어하기 ────────────────────────────────
 let classCode = null, classRef = null, mode = 'ready', unsubs = [];
 const LAST_KEY = 'mandu_class_last';
+const SAVE_KEY = 'mandu_class_allow_save';   // 교수님이 마지막으로 고른 '학생 자막 저장 허용' — 다음 수업도 같은 값으로 만든다 (감사 B-7)
 
 async function goHome() {
   if (teachOk === false) { showView(''); notTeacher(); return; }   // 명단에 없는 계정: 안내만
@@ -297,6 +303,7 @@ $('btnCreate').onclick = async () => {
   if (teachOk === false) return notTeacher();
   $('btnCreate').disabled = true;
   const title = $('title').value.trim().slice(0, 60);
+  let saveOff = false; try { saveOff = localStorage.getItem(SAVE_KEY) === '0'; } catch (e) {}
   try {
     for (let i = 0; i < 10; i++) {
       const code = randomCode();
@@ -306,7 +313,8 @@ $('btnCreate').onclick = async () => {
         await ref.set({
           owner: me.uid, ownerName: (me.displayName || '').slice(0, 60), title, status: 'ready',
           createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp(),
-          expireAt: firebase.firestore.Timestamp.fromMillis(Date.now() + 30 * 864e5)
+          expireAt: firebase.firestore.Timestamp.fromMillis(Date.now() + 30 * 864e5),
+          ...(saveOff ? {allowSave: false} : {})
         });
         await openClass(code);
         return;
@@ -324,6 +332,7 @@ async function openClass(code) {
   mode = d.status === 'live' ? 'paused' : (d.status || 'ready');   // 새로 열면 송출은 멈춘 상태로 시작
   if (d.status === 'live') classRef.update({status: 'paused', updatedAt: FV.serverTimestamp()}).catch(e => classReport('상태 변경', e));
   $('classTitle').textContent = d.title || '';
+  $('allowSave').checked = d.allowSave !== false;   // 없으면 허용
   $('codeText').textContent = code;
   const url = location.origin + location.pathname.replace(/teacher\.html.*$/, '') + 'student.html?room=' + code;
   $('joinLink').textContent = url;
@@ -338,6 +347,19 @@ async function openClass(code) {
   watchStats();
 }
 $('btnQrFull').onclick = () => show('qrFull', true);
+// 학생 자막 저장 허용 (감사 UX-01, B-7): 수업 문서 allowSave 한 칸만 바꾼다 → 학생 화면의 [자막 저장] 버튼이 바로 보이거나 숨는다.
+// 교수님 뜻을 따르는 표시일 뿐 보안 장치는 아니다. 못 바꿨으면 스위치를 되돌리고 알린다.
+$('allowSave').onchange = async () => {
+  const on = $('allowSave').checked;
+  try {
+    await classRef.update({allowSave: on});
+    try { localStorage.setItem(SAVE_KEY, on ? '1' : '0'); } catch (e) {}
+  } catch (e) {
+    $('allowSave').checked = !on;
+    classReport('자막 저장 허용 바꾸기', e);
+    alert('바꾸지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
+  }
+};
 $('btnQrClose').onclick = () => show('qrFull', false);
 
 // ── 접속 학생(언어별) · 사용량 ────────────────────────────

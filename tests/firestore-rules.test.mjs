@@ -129,6 +129,14 @@ await no('수업 목록 훑기', getDocs(collection(anon('S1'), 'classes')));
 await ok('교수님이 시작', updateDoc(doc(db('P'), C), { status:'live', updatedAt: serverTimestamp() }));
 await no('학생이 수업 종료시키기', updateDoc(doc(anon('S1'), C), { status:'ended' }));
 await no('교수님이 주인 바꾸기', updateDoc(doc(db('P'), C), { owner:'A' }));
+// 학생 자막 저장 허용(allowSave) — 교수님만 바꾼다 (감사 UX-01, B-7)
+await ok('교수님이 학생 자막 저장 끄기', updateDoc(doc(db('P'), C), { allowSave:false }));
+await ok('교수님이 학생 자막 저장 다시 켜기', updateDoc(doc(db('P'), C), { allowSave:true }));
+await no('학생이 자막 저장 허용 바꾸기', updateDoc(doc(anon('S1'), C), { allowSave:false }));
+await no('다른 가입자가 자막 저장 허용 바꾸기', updateDoc(doc(db('A'), C), { allowSave:false }));
+await no('자막 저장 허용에 참/거짓이 아닌 값', updateDoc(doc(db('P'), C), { allowSave:'no' }));
+await ok('저장 허용을 끈 채로 수업 만들기', setDoc(doc(db('P'), 'classes/482914'), { ...cls, allowSave:false }));
+await no('수업을 만들 때 저장 허용에 글자', setDoc(doc(db('P'), 'classes/482915'), { ...cls, allowSave:'yes' }));
 await ok('교수님 말하는 중 자막', setDoc(doc(db('P'), C + '/live/now'), { text:'오늘은', t: serverTimestamp() }));
 await no('학생이 말하는 중 자막 쓰기', setDoc(doc(anon('S1'), C + '/live/now'), { text:'가짜', t: serverTimestamp() }));
 await ok('학생이 말하는 중 자막 읽기', getDoc(doc(anon('S1'), C + '/live/now')));
