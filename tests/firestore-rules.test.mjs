@@ -133,6 +133,10 @@ await ok('교수님 말하는 중 자막', setDoc(doc(db('P'), C + '/live/now'),
 await no('학생이 말하는 중 자막 쓰기', setDoc(doc(anon('S1'), C + '/live/now'), { text:'가짜', t: serverTimestamp() }));
 await ok('학생이 말하는 중 자막 읽기', getDoc(doc(anon('S1'), C + '/live/now')));
 await ok('교수님 자막(서버 장애 시 한국어만)', setDoc(doc(db('P'), C + '/segments/1700000000000'), { ko:'안녕하세요', tr:{}, t:1700000000000, err:1 }));
+// 서버가 번역하지 못한 이유(why: 언어 → cap/fail)를 남긴 자막에, 늦게 포기한 교수님 화면이 한국어만 덧쓸 수 있어야 한다 (감사 UX-03)
+await seed(C + '/segments/1700000000002', { ko:'안녕하세요', tr:{}, t:1700000000002, engine:'none', why:{ vi:'cap' } });
+await ok('서버가 이유(why)를 남긴 자막에 교수님이 한국어만 덧쓰기', setDoc(doc(db('P'), C + '/segments/1700000000002'), { ko:'안녕하세요', t:1700000000002, err:1 }, { merge:true }));
+await no('자막에 정해지지 않은 칸 넣기', setDoc(doc(db('P'), C + '/segments/1700000000003'), { ko:'안녕하세요', t:1700000000003, bogus:1 }));
 await no('학생이 자막 쓰기', setDoc(doc(anon('S1'), C + '/segments/1700000000001'), { ko:'가짜', tr:{}, t:1 }));
 await ok('학생이 자막 목록 읽기', getDocs(collection(anon('S1'), C + '/segments')));
 await ok('학생 언어 등록(vi)', setDoc(doc(anon('S1'), C + '/languages/vi'), { u:{ S1: serverTimestamp() } }, { merge:true }));
