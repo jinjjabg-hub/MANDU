@@ -141,6 +141,7 @@ h3{margin:0 0 10px;font-size:16px}
         <div style="margin-top:10px"><button class="small-btn" id="btnQrFull">QR 크게 보기 (화면에 띄우기)</button></div>
         <h3 style="margin-top:18px;text-align:left">접속한 학생</h3>
         <div class="viewers" id="viewers"><span class="muted">아직 없음 — 학생이 없으면 번역하지 않습니다</span></div>
+        <div class="muted" style="font-size:12px;margin-top:6px;text-align:left">한국어(자막만)으로 보는 학생은 번역이 필요 없어서 여기에 나오지 않아요.</div>
         <div class="stats" id="stats"></div>
       </div>
       <div class="card">
@@ -638,7 +639,7 @@ function markLine(el, d) {
   const st = el.querySelector('.st');
   if (d.failed) { st.textContent = '⚠ 전송 실패 (인터넷 확인)'; st.classList.add('err'); return; }
   if (d.fallback) { st.textContent = d.slow ? '⚠ 번역이 ' + TR_TIMEOUT / 1000 + '초 넘게 걸려 한국어 먼저 보냄' : '⚠ 번역 서버 응답 없음 — 한국어만 전송'; st.classList.add('err'); return; }
-  if (!d.targets || !d.targets.length) { st.textContent = d.capped ? '⚠ 오늘 번역 한도 초과 — 한국어만 전송' : '✓ 전송 (학생 없음 → 번역 안 함)'; return; }
+  if (!d.targets || !d.targets.length) { st.textContent = d.capped ? '⚠ 오늘 번역 한도 초과 — 한국어만 전송' : '✓ 전송 (번역이 필요한 학생 없음 → 한국어만)'; return; }   // 한국어(자막만) 학생은 있어도 번역할 언어가 아니다(감사 B-10)
   st.textContent = '✓ ' + d.targets.map(l => (d.tr && d.tr[l] ? '' : '⚠') + (LANG_NAMES[l] || l)).join(' · ');
   if (d.missing && d.missing.length) st.classList.add('err');
 }
