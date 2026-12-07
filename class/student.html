@@ -45,6 +45,8 @@ body.noko .seg .ko{display:none}
 #empty{color:var(--sub);text-align:center;margin-top:30vh;font-size:18px;line-height:1.6}
 #toLatest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:var(--brand);color:#05140d;border:0;border-radius:999px;padding:12px 20px;font-weight:700;font-size:16px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
 #endBanner{background:#262b33;padding:14px 16px;text-align:center;font-weight:700;font-size:16px}
+.pp{margin-top:18px;font-size:13px;color:var(--sub);line-height:1.5}
+.pp a{color:var(--sub)}
 </style>
 </head>
 <body>
@@ -63,6 +65,7 @@ body.noko .seg .ko{display:none}
   <h2>🥟 Choose your language</h2>
   <div class="sub">언어를 선택하세요 · 选择语言 · Chọn ngôn ngữ</div>
   <div class="langs" id="langs"></div>
+  <div class="pp" id="ppNote" dir="auto"></div>
 </div>
 
 <!-- 자막 -->
@@ -92,22 +95,22 @@ const LANGS = [
 ];
 // 화면 문구 (짧게) — 없는 언어는 영어
 const T = {
-  en:{wait:'Waiting for the class to start',pause:'Paused',end:'The class has ended',latest:'Latest',nf:'Class not found. Check the code.',notr:'(not translated)'},
-  ja:{wait:'授業の開始を待っています',pause:'一時停止中',end:'授業が終了しました',latest:'最新へ',nf:'授業が見つかりません。コードを確認してください。',notr:'(未翻訳)'},
-  zh:{wait:'等待上课开始',pause:'已暂停',end:'课程已结束',latest:'最新',nf:'找不到课程，请检查代码。',notr:'(未翻译)'},
-  vi:{wait:'Đang chờ lớp học bắt đầu',pause:'Tạm dừng',end:'Lớp học đã kết thúc',latest:'Mới nhất',nf:'Không tìm thấy lớp học. Hãy kiểm tra mã.',notr:'(chưa dịch)'},
-  es:{wait:'Esperando a que empiece la clase',pause:'En pausa',end:'La clase ha terminado',latest:'Lo último',nf:'No se encontró la clase. Revisa el código.',notr:'(sin traducir)'},
-  fr:{wait:'En attente du début du cours',pause:'En pause',end:'Le cours est terminé',latest:'Plus récent',nf:'Cours introuvable. Vérifiez le code.',notr:'(non traduit)'},
-  de:{wait:'Warten auf den Beginn der Vorlesung',pause:'Pausiert',end:'Die Vorlesung ist beendet',latest:'Neueste',nf:'Vorlesung nicht gefunden. Bitte Code prüfen.',notr:'(nicht übersetzt)'},
-  th:{wait:'กำลังรอให้ชั้นเรียนเริ่ม',pause:'หยุดชั่วคราว',end:'ชั้นเรียนจบแล้ว',latest:'ล่าสุด',nf:'ไม่พบชั้นเรียน กรุณาตรวจสอบรหัส',notr:'(ยังไม่แปล)'},
-  mn:{wait:'Хичээл эхлэхийг хүлээж байна',pause:'Түр зогссон',end:'Хичээл дууслаа',latest:'Хамгийн сүүлийн',nf:'Хичээл олдсонгүй. Кодоо шалгана уу.',notr:'(орчуулаагүй)'},
-  hi:{wait:'कक्षा शुरू होने की प्रतीक्षा है',pause:'रुका हुआ',end:'कक्षा समाप्त हो गई है',latest:'नवीनतम',nf:'कक्षा नहीं मिली। कोड जाँचें।',notr:'(अनुवाद नहीं)'},
-  pt:{wait:'Aguardando o início da aula',pause:'Em pausa',end:'A aula terminou',latest:'Mais recente',nf:'Aula não encontrada. Verifique o código.',notr:'(sem tradução)'},
-  ar:{wait:'في انتظار بدء المحاضرة',pause:'متوقف مؤقتًا',end:'انتهت المحاضرة',latest:'الأحدث',nf:'لم يتم العثور على المحاضرة. تحقق من الرمز.',notr:'(غير مترجم)'},
-  id:{wait:'Menunggu kelas dimulai',pause:'Dijeda',end:'Kelas telah selesai',latest:'Terbaru',nf:'Kelas tidak ditemukan. Periksa kodenya.',notr:'(belum diterjemahkan)'},
-  it:{wait:'In attesa che inizi la lezione',pause:'In pausa',end:'La lezione è terminata',latest:'Più recenti',nf:'Lezione non trovata. Controlla il codice.',notr:'(non tradotto)'},
-  da:{wait:'Venter på at undervisningen starter',pause:'På pause',end:'Undervisningen er slut',latest:'Nyeste',nf:'Undervisningen blev ikke fundet. Tjek koden.',notr:'(ikke oversat)'},
-  ru:{wait:'Ожидание начала занятия',pause:'Пауза',end:'Занятие окончено',latest:'К последнему',nf:'Занятие не найдено. Проверьте код.',notr:'(не переведено)'}
+  en:{wait:'Waiting for the class to start',pause:'Paused',end:'The class has ended',latest:'Latest',nf:'Class not found. Check the code.',notr:'(not translated)',pp:'We record only your language, an anonymous ID and when you were last active — no name or email.',ppl:'Privacy policy'},
+  ja:{wait:'授業の開始を待っています',pause:'一時停止中',end:'授業が終了しました',latest:'最新へ',nf:'授業が見つかりません。コードを確認してください。',notr:'(未翻訳)',pp:'記録するのは、選んだ言語・匿名ID・最終接続時刻だけです（名前やメールアドレスは不要）。',ppl:'プライバシーポリシー'},
+  zh:{wait:'等待上课开始',pause:'已暂停',end:'课程已结束',latest:'最新',nf:'找不到课程，请检查代码。',notr:'(未翻译)',pp:'我们只记录你选择的语言、匿名ID和最近在线时间，不收集姓名或邮箱。',ppl:'隐私政策'},
+  vi:{wait:'Đang chờ lớp học bắt đầu',pause:'Tạm dừng',end:'Lớp học đã kết thúc',latest:'Mới nhất',nf:'Không tìm thấy lớp học. Hãy kiểm tra mã.',notr:'(chưa dịch)',pp:'Chúng tôi chỉ ghi lại ngôn ngữ bạn chọn, một mã ẩn danh và thời gian truy cập gần nhất — không cần tên hay email.',ppl:'Chính sách quyền riêng tư'},
+  es:{wait:'Esperando a que empiece la clase',pause:'En pausa',end:'La clase ha terminado',latest:'Lo último',nf:'No se encontró la clase. Revisa el código.',notr:'(sin traducir)',pp:'Solo registramos tu idioma, un ID anónimo y tu última conexión; no pedimos nombre ni correo.',ppl:'Política de privacidad'},
+  fr:{wait:'En attente du début du cours',pause:'En pause',end:'Le cours est terminé',latest:'Plus récent',nf:'Cours introuvable. Vérifiez le code.',notr:'(non traduit)',pp:'Nous enregistrons uniquement votre langue, un identifiant anonyme et votre dernière connexion — ni nom ni e-mail.',ppl:'Politique de confidentialité'},
+  de:{wait:'Warten auf den Beginn der Vorlesung',pause:'Pausiert',end:'Die Vorlesung ist beendet',latest:'Neueste',nf:'Vorlesung nicht gefunden. Bitte Code prüfen.',notr:'(nicht übersetzt)',pp:'Gespeichert werden nur Ihre Sprache, eine anonyme ID und der Zeitpunkt Ihrer letzten Aktivität – kein Name, keine E-Mail.',ppl:'Datenschutzerklärung'},
+  th:{wait:'กำลังรอให้ชั้นเรียนเริ่ม',pause:'หยุดชั่วคราว',end:'ชั้นเรียนจบแล้ว',latest:'ล่าสุด',nf:'ไม่พบชั้นเรียน กรุณาตรวจสอบรหัส',notr:'(ยังไม่แปล)',pp:'เราบันทึกเฉพาะภาษาที่คุณเลือก รหัสนิรนาม และเวลาที่ใช้งานล่าสุด ไม่เก็บชื่อหรืออีเมล',ppl:'นโยบายความเป็นส่วนตัว'},
+  mn:{wait:'Хичээл эхлэхийг хүлээж байна',pause:'Түр зогссон',end:'Хичээл дууслаа',latest:'Хамгийн сүүлийн',nf:'Хичээл олдсонгүй. Кодоо шалгана уу.',notr:'(орчуулаагүй)',pp:'Бид зөвхөн таны сонгосон хэл, нэргүй ID болон хамгийн сүүлд идэвхтэй байсан цагийг бүртгэнэ — нэр, имэйл авахгүй.',ppl:'Нууцлалын бодлого'},
+  hi:{wait:'कक्षा शुरू होने की प्रतीक्षा है',pause:'रुका हुआ',end:'कक्षा समाप्त हो गई है',latest:'नवीनतम',nf:'कक्षा नहीं मिली। कोड जाँचें।',notr:'(अनुवाद नहीं)',pp:'हम केवल आपकी भाषा, एक गुमनाम ID और आपके अंतिम सक्रिय समय को दर्ज करते हैं — नाम या ईमेल नहीं।',ppl:'गोपनीयता नीति'},
+  pt:{wait:'Aguardando o início da aula',pause:'Em pausa',end:'A aula terminou',latest:'Mais recente',nf:'Aula não encontrada. Verifique o código.',notr:'(sem tradução)',pp:'Registramos apenas seu idioma, um ID anônimo e seu último acesso — sem nome nem e-mail.',ppl:'Política de privacidade'},
+  ar:{wait:'في انتظار بدء المحاضرة',pause:'متوقف مؤقتًا',end:'انتهت المحاضرة',latest:'الأحدث',nf:'لم يتم العثور على المحاضرة. تحقق من الرمز.',notr:'(غير مترجم)',pp:'نسجّل فقط لغتك ومعرّفًا مجهول الهوية ووقت آخر نشاط لك — دون اسم أو بريد إلكتروني.',ppl:'سياسة الخصوصية'},
+  id:{wait:'Menunggu kelas dimulai',pause:'Dijeda',end:'Kelas telah selesai',latest:'Terbaru',nf:'Kelas tidak ditemukan. Periksa kodenya.',notr:'(belum diterjemahkan)',pp:'Kami hanya mencatat bahasa Anda, ID anonim, dan waktu terakhir Anda aktif — tanpa nama atau email.',ppl:'Kebijakan privasi'},
+  it:{wait:'In attesa che inizi la lezione',pause:'In pausa',end:'La lezione è terminata',latest:'Più recenti',nf:'Lezione non trovata. Controlla il codice.',notr:'(non tradotto)',pp:'Registriamo solo la tua lingua, un ID anonimo e l’ora dell’ultima attività, senza nome né e-mail.',ppl:'Informativa sulla privacy'},
+  da:{wait:'Venter på at undervisningen starter',pause:'På pause',end:'Undervisningen er slut',latest:'Nyeste',nf:'Undervisningen blev ikke fundet. Tjek koden.',notr:'(ikke oversat)',pp:'Vi gemmer kun dit sprog, et anonymt ID og hvornår du sidst var aktiv – intet navn eller e-mail.',ppl:'Privatlivspolitik'},
+  ru:{wait:'Ожидание начала занятия',pause:'Пауза',end:'Занятие окончено',latest:'К последнему',nf:'Занятие не найдено. Проверьте код.',notr:'(не переведено)',pp:'Мы сохраняем только ваш язык, анонимный ID и время последней активности — без имени и e-mail.',ppl:'Политика конфиденциальности'}
 };
 const tt = k => (T[lang] || T.en)[k] || T.en[k];
 
@@ -179,7 +182,18 @@ function pickLang() {
     };
     box.appendChild(b);
   });
+  ppNote();
   view('vLang');
+}
+// 개인정보 안내(감사 PV-01) — 언어를 아직 안 골랐으면 휴대폰 언어로, 없는 언어는 영어
+function ppNote() {
+  const t = T[lang || (navigator.language || '').slice(0, 2).toLowerCase()] || T.en;
+  const box = $('ppNote');
+  box.textContent = (t.pp || T.en.pp) + ' ';
+  const a = document.createElement('a');
+  a.href = '../privacy.html#class-en'; a.target = '_blank'; a.rel = 'noopener';
+  a.textContent = t.ppl || T.en.ppl;
+  box.appendChild(a);
 }
 $('btnLang').onclick = pickLang;
 
