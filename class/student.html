@@ -27,6 +27,7 @@ h2{font-size:22px;margin:8px 0 4px}
 .langs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .langs button{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 12px;font-size:18px;text-align:left;display:flex;gap:10px;align-items:center}
 .langs button.sel{border-color:var(--brand);background:#17352a}
+.langs button.wide{grid-column:1/-1}   /* 한국어(자막만): 번역 언어들과 따로 맨 위 한 줄 */
 .langs .fl{font-size:24px}
 /* 코드 입력 */
 .codein{font-size:32px;letter-spacing:8px;text-align:center;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%;margin:16px 0 10px}
@@ -100,9 +101,17 @@ const LANGS = [
   ['pt','🇧🇷','Português'],['it','🇮🇹','Italiano'],['da','🇩🇰','Dansk'],['ru','🇷🇺','Русский'],
   ['si','🇱🇰','සිංහල'],['ta','🇱🇰','தமிழ்'],['ne','🇳🇵','नेपाली']
 ];
+// 한국어(자막만) — 번역 없이 교수님 말(한국어 원문)을 그대로 본다. 청각장애 학생·한국 학생용, 번역비 0원 (감사 B-10).
+// 번역할 언어가 아니라서 위 LANGS(번역 언어 = 교수님 화면·서버·보안 규칙 목록과 같아야 함)에 넣지 않고,
+// 접속 표시(beat)도 보내지 않는다 → 이 학생 때문에 교수님 화면의 접속 언어나 번역 글자가 늘지 않는다.
+// (보안 규칙도 'ko' 접속 표시는 거절한다 — 보내면 1분마다 거절 오류가 쌓인다)
+const KO = ['ko','🇰🇷','한국어 (자막만)'];
+const findLang = c => c === KO[0] ? KO : LANGS.find(l => l[0] === c);
 // 화면 문구 (짧게) — 없는 언어는 영어. 아직 언어를 안 고른 학생(코드 입력 화면)에게는 휴대폰 언어로 보인다
 // six·net·cap·fail·conn: 안 되는 이유를 학생의 언어로 알린다(감사 UX-03) — 6자리 안내·인터넷 연결·오늘 번역 한도·번역 실패·연결 끊김 띠
+// ko: 한국어(자막만)을 고른 학생과 한국어 휴대폰
 const T = {
+  ko:{wait:'수업 시작을 기다리고 있어요',pause:'일시정지',end:'수업이 끝났어요',latest:'최신 자막',nf:'수업을 찾을 수 없어요. 코드를 확인해 주세요.',notr:'(번역 안 됨)',pp:'익명 접속 번호, 고른 언어, 마지막 접속 시각만 기록해요. 이름이나 이메일은 받지 않아요.',ppl:'개인정보처리방침',six:'6자리 숫자를 넣어 주세요.',net:'인터넷에 연결되어 있지 않아요. 연결을 확인한 뒤 Join을 다시 눌러 주세요.',cap:'오늘 번역 한도에 도달해 한국어만 나와요.',fail:'이 문장은 번역에 실패했어요.',conn:'연결이 끊겼어요 — 다시 연결 중…'},
   en:{wait:'Waiting for the class to start',pause:'Paused',end:'The class has ended',latest:'Latest',nf:'Class not found. Check the code.',notr:'(not translated)',pp:'We record only your language, an anonymous ID and when you were last active — no name or email.',ppl:'Privacy policy',six:'Please enter the 6-digit code.',net:'No internet connection. Check your connection, then tap Join again.',cap:'Today’s translation limit has been reached, so only Korean is shown.',fail:'This sentence couldn’t be translated.',conn:'Connection lost — reconnecting…'},
   ja:{wait:'授業の開始を待っています',pause:'一時停止中',end:'授業が終了しました',latest:'最新へ',nf:'授業が見つかりません。コードを確認してください。',notr:'(未翻訳)',pp:'記録するのは、選んだ言語・匿名ID・最終接続時刻だけです（名前やメールアドレスは不要）。',ppl:'プライバシーポリシー',six:'6桁の数字を入力してください。',net:'インターネットに接続されていません。接続を確認してから、もう一度「Join」を押してください。',cap:'今日の翻訳の上限に達したため、韓国語のみ表示されます。',fail:'この文は翻訳できませんでした。',conn:'接続が切れました — 再接続しています…'},
   zh:{wait:'等待上课开始',pause:'已暂停',end:'课程已结束',latest:'最新',nf:'找不到课程，请检查代码。',notr:'(未翻译)',pp:'我们只记录你选择的语言、匿名ID和最近在线时间，不收集姓名或邮箱。',ppl:'隐私政策',six:'请输入6位数字。',net:'没有网络连接。请检查网络后，再点一次 Join。',cap:'今天的翻译额度已用完，只显示韩语。',fail:'这句话没能翻译。',conn:'连接已断开 — 正在重新连接…'},
@@ -146,7 +155,7 @@ function view(v) { ['vCode','vLang','vSubs'].forEach(x => show(x, x === v)); }
 
 let code = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '');
 let lang = store.get('mandu_class_lang');
-if (!LANGS.some(l => l[0] === lang)) lang = null;
+if (!findLang(lang)) lang = null;
 let uid = null, classRef = null, status = '', started = false;
 
 // ── 시작 ────────────────────────────────────────────
@@ -198,11 +207,12 @@ async function enter() {
 function pickLang() {
   const box = $('langs');
   box.innerHTML = '';
-  LANGS.forEach(([c, f, n]) => {
+  [KO, ...LANGS].forEach(([c, f, n]) => {
     const b = document.createElement('button');
     b.innerHTML = `<span class="fl">${f}</span><span></span>`;
     b.lastChild.textContent = n;
-    if (c === lang) b.className = 'sel';
+    if (c === KO[0]) { b.lang = 'ko'; b.classList.add('wide'); }
+    if (c === lang) b.classList.add('sel');
     b.onclick = () => {
       const old = lang;
       lang = c; store.set('mandu_class_lang', c);
@@ -220,20 +230,21 @@ function ppNote() {
   const box = $('ppNote');
   box.textContent = (t.pp || T.en.pp) + ' ';
   const a = document.createElement('a');
-  a.href = '../privacy.html#class-en'; a.target = '_blank'; a.rel = 'noopener';
+  a.href = '../privacy.html#' + ((lang || PHONE) === 'ko' ? 'class' : 'class-en'); a.target = '_blank'; a.rel = 'noopener';
   a.textContent = t.ppl || T.en.ppl;
   box.appendChild(a);
 }
 $('btnLang').onclick = pickLang;
 
 // ── 접속 표시 (언어 등록) — 학생 수가 아니라 언어 수만큼만 번역하기 위함 ──
+// 한국어(자막만)은 번역이 필요 없으므로 등록하지 않는다(감사 B-10)
 function beat() {
-  if (!lang || !classRef || status === 'ended') return;
+  if (!lang || lang === KO[0] || !classRef || status === 'ended') return;
   classRef.collection('languages').doc(lang).set({u: {[uid]: FV.serverTimestamp()}}, {merge: true})
     .catch(e => { if (status === 'live') classReport('접속 표시', e); });
 }
 function leave(l) {
-  if (!classRef || !l) return;
+  if (!classRef || !l || l === KO[0]) return;
   classRef.collection('languages').doc(l).update({['u.' + uid]: FV.delete()}).catch(() => {});
 }
 setInterval(beat, 60000);
@@ -245,8 +256,9 @@ let subsOn = false, segs = new Map();
 function openSubs() {
   view('vSubs');
   document.documentElement.lang = lang;
-  const L = LANGS.find(l => l[0] === lang);
+  const L = findLang(lang);
   $('btnLang').textContent = L[1] + ' ' + L[0].toUpperCase();
+  show('btnKo', lang !== KO[0]);   // 한국어(자막만)은 원문이 곧 자막이라 '한국어 원문 켜기/끄기' 버튼이 필요 없다
   $('toLatest').textContent = '↓ ' + tt('latest');
   $('netBanner').textContent = '📶 ' + tt('conn');
   beat();
@@ -309,6 +321,12 @@ function paintSeg(id, d, idx) {
   }
   const tr = (d.tr || {})[lang];
   const main = el.firstChild, ko = el.lastChild;
+  if (lang === KO[0]) {   // 한국어(자막만): 원문을 번역 자리에 크게, 번역 안내·아래 원문 줄 없이 (감사 B-10)
+    main.textContent = d.ko || '';
+    main.classList.remove('koonly');
+    ko.textContent = '';
+    return;
+  }
   main.textContent = tr || d.ko || '';
   main.classList.toggle('koonly', !tr);
   if (!tr) {
