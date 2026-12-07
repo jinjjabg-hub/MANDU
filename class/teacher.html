@@ -70,6 +70,8 @@ h3{margin:0 0 10px;font-size:16px}
 #qrFullBox img,#qrFullBox canvas{width:min(70vh,80vw)!important;height:min(70vh,80vw)!important}
 .small-btn{border:0;background:#eef0f3;border-radius:8px;padding:8px 12px;font-size:14px}
 #privNote{margin:-6px 0 12px}
+#micWarn{font-weight:700}
+#micWarn.bad{background:#fdecea;color:var(--live)}
 #privNote a{color:var(--sub)}
 </style>
 </head>
@@ -114,6 +116,7 @@ h3{margin:0 0 10px;font-size:16px}
   <!-- 수업 화면 -->
   <div id="vRoom" class="hidden">
     <div id="banner" class="ready"><span id="bannerText">대기 중</span><span class="mic" id="micText"></span></div>
+    <div id="micWarn" class="notice hidden" role="alert"></div>
     <div class="muted" id="privNote">시작하면 말소리를 Chrome 음성 인식(Google)이 글자로 바꾸고, 그 글이 번역 서버로 보내져 수업 자막으로 저장됩니다. · <a href="../privacy.html#class" target="_blank" rel="noopener">개인정보처리방침</a></div>
     <div class="controls">
       <button class="btn" id="btnStart">▶ 시작</button>
@@ -341,22 +344,25 @@ async function setStatus(s) {
 }
 
 $('btnStart').onclick = async () => {
+  micReset();
   mode = 'live'; render();
   await setStatus('live');
   await wakeOn();
   startRec(true);
 };
-$('btnPause').onclick = async () => {
+async function pauseNow() {
   mode = 'paused';
   stopRec();               // 듣던 중인 말은 버린다 → 일시정지 이후 말은 학생에게 가지 않는다
   flushShort();            // 일시정지 전에 말한 짧은 조각은 보낸다
   clearLive();
   render();
   await setStatus('paused');
-};
+}
+$('btnPause').onclick = () => { micReset(); pauseNow(); };
 $('btnEnd').onclick = async () => {
   if (mode === 'ended') { location.reload(); return; }
   if (!confirm('수업을 종료할까요? 학생 화면에 "수업이 끝났습니다"가 표시됩니다.')) return;
+  micReset();
   mode = 'ended';
   stopRec(); flushShort(); clearLive(); render();
   await setStatus('ended');
@@ -374,6 +380,52 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // ── 음성 인식 (끊기면 자동 재시작) ─────────────────────────
 let rec = null, recOn = false, lastErr = '', lastAttempt = 0, lastResultAt = 0, restartTimer = null;
 let interim = '';
+// 마이크·인터넷 문제 알리기 (감사 ST-03) — 예전에는 마이크를 쓸 수 없어도 '다시 연결 중'만 끝없이 되풀이돼 수업이 조용히 멈췄다
+//  · audio-capture(마이크 없음·다른 프로그램이 사용 중): 바로 일시정지하고 원인을 보여 준다 → 학생 화면에도 '일시정지'
+//  · 같은 오류로 3번 연속 다시 켜지지 않으면: 자동 재시작을 멈추고(일시정지) 원인을 보여 준다.
+//    no-speech(말이 없음)는 정상이라 세지 않고, network 는 아래처럼 따로 본다. 말을 알아들으면 다시 0부터 센다
+//  · network(인터넷) 오류가 10초 넘게 이어지면 안내만 띄우고 다시 시도는 계속한다 → 말을 알아듣거나 15초 동안 오류가 없으면 안내를 지운다
+const MIC_FAIL_MAX = 3, NET_WARN_MS = 10000, NET_GAP_MS = 15000;
+let failErr = '', failN = 0, netSince = 0, netLast = 0;
+const MIC_WHY = {
+  'audio-capture': '마이크를 찾을 수 없어요. 연결과 다른 프로그램(Zoom 등)을 확인해 주세요.',
+  'aborted': '음성 인식이 자꾸 끊겨요. 다른 탭이나 창에서 만두 클래스나 음성 입력을 쓰고 있지 않은지 확인해 주세요.',
+  'language-not-supported': '이 브라우저는 한국어 음성 인식을 지원하지 않아요. 노트북 Chrome에서 열어 주세요.'
+};
+const PAGE_TITLE = document.title;
+function micWarn(text, bad) {   // 수업 화면 맨 위 안내 — 빈 글이면 숨긴다
+  $('micWarn').textContent = text || '';
+  $('micWarn').classList.toggle('bad', !!bad);
+  show('micWarn', !!text);
+  document.title = text ? '⚠ ' + PAGE_TITLE : PAGE_TITLE;   // 발표 자료 등 다른 화면을 보고 있어도 탭 제목에서 보이게
+}
+function micStop(code) {   // 자동 재시작을 멈추고 일시정지
+  netSince = netLast = 0;
+  pauseNow();
+  micWarn('🎤 ' + (MIC_WHY[code] || '음성 인식이 자꾸 멈춰요. Chrome을 다시 열어 주세요.') + ' 해결한 뒤 [다시 시작]을 눌러 주세요. (' + code + ')', true);
+}
+function micFail(code) {   // 같은 오류가 3번 연속이면 멈춘다 — 멈췄으면 true
+  failN = code === failErr ? failN + 1 : 1; failErr = code;
+  if (failN < MIC_FAIL_MAX) return false;
+  micStop(code);
+  return true;
+}
+function netErr() {
+  const now = Date.now();
+  if (!netSince || now - netLast > NET_GAP_MS) netSince = now;
+  netLast = now;
+  netCheck();
+}
+function netCheck() {
+  if (!netSince) return;
+  const now = Date.now();
+  if (now - netLast > NET_GAP_MS) netClear();   // 한동안 인터넷 오류가 없었다 → 다시 연결됨
+  // 인터넷 오류가 10초 넘게 이어졌을 때만 안내한다(1번만 난 오류로는 띄우지 않는다)
+  else if (netLast - netSince >= NET_WARN_MS && mode === 'live') micWarn('📶 인터넷 연결이 불안정해서 지금은 자막이 나가지 않아요. 연결되면 저절로 이어집니다.');
+}
+function netClear() { if (netSince) { netSince = netLast = 0; micWarn(''); } }
+function micOk() { failErr = ''; failN = 0; netClear(); }   // 말을 알아들었다 = 마이크·인터넷 모두 정상
+function micReset() { lastErr = ''; failErr = ''; failN = 0; netSince = netLast = 0; micWarn(''); }
 
 function startRec(fresh) {
   if (mode !== 'live' || recOn) return;
@@ -382,15 +434,17 @@ function startRec(fresh) {
   const r = new SR();
   r.lang = 'ko-KR'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
   r.onstart = () => { if (r !== rec) return; recOn = true; lastResultAt = Date.now(); setMic('🎤 듣는 중'); };
-  r.onresult = ev => { if (r === rec) onResult(ev); };
+  r.onresult = ev => { if (r === rec) { micOk(); onResult(ev); } };
   r.onerror = ev => {
     if (r !== rec) return;
-    lastErr = ev.error;
-    if (ev.error !== 'no-speech' && ev.error !== 'aborted') classReport('음성 인식', ev.error);
-    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+    const err = lastErr = ev.error;
+    if (err !== 'no-speech' && err !== 'aborted') classReport('음성 인식', err);
+    if (err === 'not-allowed' || err === 'service-not-allowed') {
       mode = 'paused'; render(); setStatus('paused');
       alert('마이크 사용이 허용되지 않았어요. 주소창 왼쪽 자물쇠 → 마이크 → 허용 후 [시작]을 다시 눌러 주세요.');
-    }
+    } else if (err === 'audio-capture') micStop(err);
+    else if (err === 'network') netErr();
+    else if (err !== 'no-speech') micFail(err);
   };
   r.onend = () => {
     if (r !== rec) return;
@@ -402,7 +456,7 @@ function startRec(fresh) {
     lastErr = '';
   };
   rec = r;
-  try { r.start(); } catch (e) { recOn = false; restartTimer = setTimeout(startRec, 600); }
+  try { r.start(); } catch (e) { recOn = false; if (!micFail('start ' + ((e && e.name) || 'error'))) restartTimer = setTimeout(startRec, 600); }
 }
 function stopRec() {
   clearTimeout(restartTimer);
@@ -412,6 +466,7 @@ function stopRec() {
 // 감시: 재시작이 어떤 이유로 안 됐거나, 인식이 멈춘 채 응답이 없으면 다시 켠다
 setInterval(() => {
   if (mode !== 'live') return;
+  netCheck();
   if (!recOn && Date.now() - lastAttempt > 3000) startRec();
   else if (recOn && Date.now() - lastResultAt > 60000) { try { rec.stop(); } catch (e) {} lastResultAt = Date.now(); }
 }, 2000);
