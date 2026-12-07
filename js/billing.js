@@ -2,7 +2,7 @@
 // index.html에서 옮김. 파일 순서가 중요하다: index.html이 불러오는 순서대로 실행된다(CLAUDE.md 참고).
 // ── 사용량 UI 렌더 ──────────────────────────────────────
 function fmtChars(n){
-  const CHAR_UNIT={ko:'자',en:'chars',ja:'字',zh:'字',es:'caracteres',fr:'caractères',de:'Zeichen',vi:'ký tự',th:'ตัวอักษร',mn:'тэмдэгт',hi:'अक्षर',pt:'caracteres',ar:'حرف',id:'karakter',it:'caratteri',da:'tegn',ru:'символов','zh-TW':'字',tr:'karakter',uz:'belgi'};   // (싱할라어·타밀어는 화면 문구가 영어라 여기 없어도 en 을 쓴다)
+  const CHAR_UNIT={ko:'자',en:'chars',ja:'字',zh:'字',es:'caracteres',fr:'caractères',de:'Zeichen',vi:'ký tự',th:'ตัวอักษร',mn:'тэмдэгт',hi:'अक्षर',pt:'caracteres',ar:'حرف',id:'karakter',it:'caratteri',da:'tegn',ru:'символов','zh-TW':'字',tr:'karakter',uz:'belgi'};   // (싱할라어·타밀어·네팔어는 화면 문구가 영어라 여기 없어도 en 을 쓴다)
   const unit=CHAR_UNIT[_uiLang]||CHAR_UNIT.ko;
   if(_uiLang==='ko'){
     if(n>=10000)return (n/10000).toFixed(1).replace('.0','')+'만'+unit;
