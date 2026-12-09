@@ -118,6 +118,22 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 .guest-app-box{display:none;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:320px;background:var(--surface);border:1.5px solid var(--primary);border-radius:16px;padding:14px;}
 .guest-app-txt{font-size:13px;line-height:1.5;color:var(--on-surface);text-align:center;}
 .guest-app-btn{width:100%;padding:12px;background:var(--primary);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;}
+.guest-exit{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;}
+.guest-exit-card{width:100%;max-width:440px;max-height:92vh;overflow:auto;background:var(--background);border-radius:22px 22px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;}
+.guest-exit-card .guest-ref-hint{max-width:none;}
+.guest-exit-title{font-size:18px;font-weight:800;color:var(--on-surface);text-align:center;word-break:break-word;}
+.guest-exit-desc{font-size:14px;line-height:1.55;color:var(--on-surface);text-align:center;}
+.guest-exit-ok .ms{font-size:52px !important;color:var(--primary);}
+.guest-exit-warn{width:100%;background:var(--surface-container,#f1f2fa);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;}
+.guest-exit-warn-row{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.5;color:var(--on-surface);}
+.guest-exit-warn-row .ms{font-size:18px !important;color:var(--error,#d32f2f);flex-shrink:0;}
+.guest-exit-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 14px;border-radius:14px;border:1.5px solid var(--primary);background:var(--surface);color:var(--primary);font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;}
+.guest-exit-btn.primary{background:var(--primary);color:#fff;border-color:var(--primary);}
+.guest-exit-btn-txt{display:flex;flex-direction:column;align-items:center;}
+.guest-exit-btn-sub{font-size:11px;font-weight:500;opacity:.75;}
+.guest-exit-links{display:flex;gap:10px;font-size:13px;color:var(--outline);padding-top:2px;}
+.guest-exit-links span{cursor:pointer;font-weight:600;}
+.guest-exit-dot{cursor:default !important;}
 .guest-login-hint{font-size:12px;color:var(--outline);text-align:center;}
 .guest-login-hint span{color:var(--primary);cursor:pointer;font-weight:600;}
 .is-app #usage-upgrade-btn,.is-app #plan-sheet,.is-app #plan-backdrop{display:none !important;}

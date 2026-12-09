@@ -707,6 +707,21 @@ I18N_PACK("fr",{
 "보내면 내 사전에 저장돼서, 이 문장은 앞으로 고친 번역으로 보여요":"Elle sera enregistrée dans Mon dictionnaire et cette phrase s'affichera désormais avec votre version",
 "건너뛰기":"Passer",
 "보내기":"Envoyer",
-"고마워요. 이 문장은 이제 고친 번역으로 보여요":"Merci ! Cette phrase s'affiche maintenant avec votre version"
+"고마워요. 이 문장은 이제 고친 번역으로 보여요":"Merci ! Cette phrase s'affiche maintenant avec votre version",
+"{name}님과의 대화":"Votre discussion avec {name}",
+"대화를 마칠까요?":"Quitter la discussion ?",
+"가입하지 않으면 이 대화는 시간이 지나면 사라져요":"Sans compte, cette discussion disparaîtra après un certain temps",
+"답장이 와도 알림을 받을 수 없어요":"Vous ne serez pas averti(e) en cas de réponse",
+"Google로 가입하고 대화 저장":"S'inscrire avec Google et garder la discussion",
+"카카오·이메일로 가입":"S'inscrire avec Kakao ou e-mail",
+"지금 대화는 옮겨지지 않아요":"Cette discussion ne sera pas transférée",
+"만두 앱 받기":"Télécharger l'app MANDU",
+"대화로 돌아가기":"Retour à la discussion",
+"그냥 나가기":"Quitter sans enregistrer",
+"가입 완료!":"Inscription terminée !",
+"이 대화는 내 계정에 저장됐어요":"Cette discussion est enregistrée dans votre compte",
+"앱에서 Google로 로그인하면 이 대화를 이어서 볼 수 있어요":"Connectez-vous avec Google dans l'app pour continuer cette discussion",
+"만두 앱에서 이어서 보기":"Continuer dans l'app MANDU",
+"계속하기":"Continuer"
 }
 });

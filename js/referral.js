@@ -230,6 +230,29 @@ async function _appendLoginStats(body){
     '<div style="margin-top:8px;color:var(--outline);font-size:12px;">한 사람이 여러 방법을 연결했으면 각 방법에 모두 세요. "이 방법만·최근"이 0인 방법은 꺼도 지금 쓰는 사람이 로그인 못 하게 되지 않아요. 전화번호·Apple은 Render 환경변수 LOGIN_PROVIDERS 에서 빼면 꺼져요.</div>';
   body.appendChild(sec);
 }
+// 운영자 전용: 손님 → 가입 전환 (서버 /api/admin/funnel, mandu-server server/funnel_stats.py)
+// 손님 대화 끝 화면(js/guest-exit.js)·대화 중 가입 띠의 버튼을 몇 명이 눌렀는지. '사람'은 하루 기준(같은 사람이 이틀 누르면 2명)
+const _FUNNEL_NAMES={exit_shown:'끝 화면이 보임',exit_google:'└ Google로 가입 누름',exit_other:'└ 카카오·이메일 누름',exit_app:'└ 앱 받기 누름',
+  exit_stay:'└ 대화로 돌아가기',exit_leave:'└ 그냥 나가기',banner_shown:'대화 중 가입 띠가 보임',banner_signup:'└ 띠의 가입하기 누름',
+  signup_google:'✅ Google 가입 완료 (대화 그대로)',signup_other:'✅ 카카오·이메일 로그인 완료',done_app:'└ 가입 후 앱 받기 누름'};
+async function _appendFunnelStats(body,days){
+  const r=await _serverGet('/api/admin/funnel?days='+days);
+  if(!r.ok||!body.isConnected)return;
+  const d=r.data,tot=d.total||{},n=function(v){return Math.round(v||0).toLocaleString();};
+  const td='padding:5px 4px;border-bottom:1px solid var(--outline-variant);text-align:right;white-space:nowrap;';
+  const pct=function(a,b){return b?Math.round(a*100/b)+'%':'-';};
+  const u=function(k){return (tot[k]&&tot[k].u)||0;};
+  let rows='<tr style="color:var(--outline);"><td style="'+td+'text-align:left;">버튼</td><td style="'+td+'">사람</td><td style="'+td+'">횟수</td></tr>';
+  (d.events||Object.keys(_FUNNEL_NAMES)).forEach(function(k){const x=tot[k]||{n:0,u:0};
+    rows+='<tr><td style="'+td+'text-align:left;">'+_esc(_FUNNEL_NAMES[k]||k)+'</td><td style="'+td+'">'+n(x.u)+'</td><td style="'+td+'">'+n(x.n)+'</td></tr>';
+  });
+  const sec=document.createElement('div');
+  sec.innerHTML='<div style="font-weight:800;margin:20px 0 4px;">손님 → 가입 전환 (최근 '+d.days+'일)</div>'+
+    '<div style="margin-bottom:6px;">끝 화면을 본 사람 중 Google 가입 완료 <b>'+pct(u('signup_google'),u('exit_shown')+u('banner_shown'))+'</b> · 끝 화면에서 그냥 나감 '+pct(u('exit_leave'),u('exit_shown'))+'</div>'+
+    '<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;">'+rows+'</table></div>'+
+    '<div style="margin-top:8px;color:var(--outline);font-size:12px;">사람 수는 하루 기준이라 같은 사람이 며칠 누르면 여러 번 세요. Google 가입 완료는 끝 화면·가입 띠 어디서 가입했든 합친 숫자예요. 이번 업데이트 이후부터 쌓여요.</div>';
+  body.appendChild(sec);
+}
 // 운영자 전용: 최근 7일 오류 TOP (서버 /api/admin/errors, mandu-server server/error_stats.py)
 async function _appendErrorStats(body){
   const r=await _serverGet('/api/admin/errors?days=7');
@@ -285,10 +308,11 @@ async function openErrorAdmin(){
   ov.style.cssText='position:fixed;inset:0;z-index:9000;background:var(--background);display:flex;flex-direction:column;';
   ov.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--outline-variant);">'+
     '<button class="back-btn" onclick="closeErrorAdmin()"><span class="ms">arrow_back</span></button>'+
-    '<div style="font-size:17px;font-weight:800;flex:1;">오류 보기</div></div>'+
+    '<div style="font-size:17px;font-weight:800;flex:1;">오류·손님 가입 전환</div></div>'+
     '<div id="err-admin-body" style="flex:1;overflow:auto;padding:0 16px 32px;font-size:13px;line-height:1.6;"><div class="discover-spinner"></div></div>';
   document.body.appendChild(ov);
   const body=document.getElementById('err-admin-body');
+  await _appendFunnelStats(body,30);
   await _appendErrorStats(body);
   if(!body.isConnected)return;
   const sp=body.querySelector('.discover-spinner');if(sp)sp.remove();

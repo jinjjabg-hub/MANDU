@@ -707,6 +707,21 @@ I18N_PACK("id",{
 "보내면 내 사전에 저장돼서, 이 문장은 앞으로 고친 번역으로 보여요":"Setelah dikirim, terjemahan ini disimpan di Kamus saya dan mulai sekarang kalimat ini tampil dengan versi Anda",
 "건너뛰기":"Lewati",
 "보내기":"Kirim",
-"고마워요. 이 문장은 이제 고친 번역으로 보여요":"Terima kasih! Kalimat ini sekarang tampil dengan versi Anda"
+"고마워요. 이 문장은 이제 고친 번역으로 보여요":"Terima kasih! Kalimat ini sekarang tampil dengan versi Anda",
+"{name}님과의 대화":"Obrolan Anda dengan {name}",
+"대화를 마칠까요?":"Keluar dari obrolan?",
+"가입하지 않으면 이 대화는 시간이 지나면 사라져요":"Tanpa akun, obrolan ini akan hilang setelah beberapa waktu",
+"답장이 와도 알림을 받을 수 없어요":"Anda tidak akan diberi tahu saat ada balasan",
+"Google로 가입하고 대화 저장":"Daftar dengan Google dan simpan obrolan ini",
+"카카오·이메일로 가입":"Daftar dengan Kakao atau email",
+"지금 대화는 옮겨지지 않아요":"Obrolan ini tidak akan dipindahkan",
+"만두 앱 받기":"Unduh aplikasi MANDU",
+"대화로 돌아가기":"Kembali ke obrolan",
+"그냥 나가기":"Keluar tanpa menyimpan",
+"가입 완료!":"Pendaftaran selesai!",
+"이 대화는 내 계정에 저장됐어요":"Obrolan ini sudah tersimpan di akun Anda",
+"앱에서 Google로 로그인하면 이 대화를 이어서 볼 수 있어요":"Masuk dengan Google di aplikasi untuk melanjutkan obrolan ini",
+"만두 앱에서 이어서 보기":"Lanjutkan di aplikasi MANDU",
+"계속하기":"Lanjutkan"
 }
 });

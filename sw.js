@@ -1,8 +1,8 @@
-const CACHE = 'mandu-v28';
+const CACHE = 'mandu-v29';
 // 앱 화면에 필요한 파일 — index.html이 불러오는 파일(style.css, i18n/core.js 등)을 새로 만들면 여기에도 추가한다
 // (언어 파일 i18n/<언어>.js 는 17개를 모두 미리 받지 않고, 그 기기가 실제로 받은 것만 아래 fetch 에서 저장한다)
 const ASSETS = ['/', '/index.html', '/style.css', '/i18n/core.js',
-  '/js/core.js', '/js/error-report.js', '/js/account.js', '/js/settings.js', '/js/discover.js', '/js/rooms.js', '/js/store.js', '/js/photo-translate.js', '/js/login-extra.js', '/js/chat.js', '/js/translate-base.js', '/js/referral.js', '/js/translate.js', '/js/chat-tools.js', '/js/mydict.js', '/js/ui-lang.js', '/js/billing.js', '/js/open-in-app.js', '/js/send-translate.js', '/js/store-dashboard.js', '/js/store-qr-print.js', '/js/community.js', '/js/app-start.js', '/js/pwa.js', '/js/ready.js',
+  '/js/core.js', '/js/error-report.js', '/js/account.js', '/js/settings.js', '/js/discover.js', '/js/rooms.js', '/js/store.js', '/js/photo-translate.js', '/js/login-extra.js', '/js/chat.js', '/js/translate-base.js', '/js/referral.js', '/js/translate.js', '/js/chat-tools.js', '/js/mydict.js', '/js/ui-lang.js', '/js/billing.js', '/js/open-in-app.js', '/js/send-translate.js', '/js/store-dashboard.js', '/js/store-qr-print.js', '/js/community.js', '/js/guest-exit.js', '/js/app-start.js', '/js/pwa.js', '/js/ready.js',
   '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {
