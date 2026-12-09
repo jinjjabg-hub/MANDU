@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MANDU 만두 — 언어가 달라도 대화는 하나로 | 실시간 번역 메신저</title>
+<meta name="description" content="내가 쓴 말은 상대의 언어로, 상대의 말은 내 언어로. 23개 언어를 자동으로 번역하는 메신저 만두(MANDU). 링크·QR 하나로 가입 없이 대화하고 가게·일터·거래처·가족 대화에 써 보세요.">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#6b38d4">
+<link rel="canonical" href="https://mandu.bizmy.net/home/">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MANDU">
+<meta property="og:title" content="MANDU 만두 — 언어가 달라도 대화는 하나로">
+<meta property="og:description" content="23개 언어 실시간 번역 메신저. 내 말로 쓰면 상대에게는 상대의 언어로 도착해요. 링크·QR 하나로 가입 없이 바로 대화하세요.">
+<meta property="og:url" content="https://mandu.bizmy.net/home/">
+<meta property="og:image" content="https://mandu.bizmy.net/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MANDU 만두 — 언어가 달라도 대화는 하나로">
+<meta name="twitter:description" content="23개 언어 실시간 번역 메신저. 링크·QR 하나로 가입 없이 바로 대화하세요.">
+<meta name="twitter:image" content="https://mandu.bizmy.net/og-image.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script>
+// 앱(플레이스토어 TWA) 안에서 이 페이지를 열었는지 — index.html 과 같은 기준.
+// 앱 안에서는 요금제·스토어 안내(class="no-app")를 숨긴다(구글 플레이 결제 정책).
+(function(){var d=document.documentElement;d.classList.add('js');try{
+  var app=/[?&]src=app\b/.test(location.search)||(document.referrer||'').indexOf('android-app://')===0;
+  if(app)sessionStorage.setItem('mandu_in_app','1');
+  var standaloneAndroid=/Android/i.test(navigator.userAgent)&&window.matchMedia&&matchMedia('(display-mode: standalone)').matches;
+  if(sessionStorage.getItem('mandu_in_app')==='1'||standaloneAndroid)d.classList.add('is-app');
+}catch(e){}})();
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"MANDU","alternateName":"만두","url":"https://mandu.bizmy.net/","applicationCategory":"CommunicationApplication","operatingSystem":"Web, Android","description":"23개 언어를 자동으로 번역하는 실시간 번역 메신저","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}
+</script>
+<style>
+/* ──────────────────────────────────────────────────────────────
+   MANDU 소개 홈페이지 (mandu.bizmy.net/home/)
+   · 빌드 도구 없이 이 파일 하나 + 그림(mandu.webp, ../stickers/)으로 동작한다.
+   · 디자인 기준: Tailwind 간격·글자 크기 체계를 아래 변수로 옮겨 쓴다
+     (간격 4px 단위, 둥근 모서리 12·16·24·32px, 그림자는 검정 대신 보랏빛).
+   · 강조색은 앱과 같은 만두 보라(#6b38d4) 하나. 노랑(#ffc93c)은 반짝이·형광펜에만 조금.
+   · 글꼴: Pretendard(못 받으면 기기의 기본 한글 글꼴).
+   · 만두가 통통 튀는 움직임은 '만두 통통 모션'(앱 아이콘 루프)의 동작을 그대로 옮겼다.
+   ────────────────────────────────────────────────────────────── */
+:root{
+  --brand:#6b38d4;--brand-hover:#5a2bbd;
+  --brand-50:#f6f2ff;--brand-100:#eee7ff;--brand-200:#ddd0fd;--brand-300:#c2a9f8;
+  --night:#170c36;
+  --sun:#ffc93c;
+  --ink:#17141f;--ink-2:#4a4658;--ink-3:#6b667c;
+  --line:#ebe7f2;--bg:#fff;--bg-2:#f8f6fc;--bg-3:#f1edf9;
+  --sh-sm:0 1px 2px rgb(40 20 90/.05),0 2px 8px rgb(40 20 90/.06);
+  --sh-md:0 2px 4px rgb(40 20 90/.04),0 16px 32px -12px rgb(40 20 90/.18);
+  --sh-lg:0 40px 80px -28px rgb(40 20 90/.42),0 16px 32px -16px rgb(40 20 90/.22);
+  --r-xl:24px;--r-2xl:32px;
+  --wrap:1200px;--pad:clamp(20px,5vw,40px);--sec:clamp(88px,11vw,144px);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:light;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;font-family:var(--font);font-size:17px;line-height:1.7;color:var(--ink);background:var(--bg);word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
+img,svg{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:10px}
+.wrap{max-width:var(--wrap);margin-inline:auto;padding-inline:var(--pad)}
+.skip{position:absolute;left:12px;top:-64px;z-index:100;background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;transition:top .2s}
+.skip:focus{top:12px}
+.is-app .no-app{display:none!important}
+.ic{width:24px;height:24px;flex:none}
+
+/* ── 글자 ── */
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--brand);letter-spacing:-.01em}
+.h2{font-size:clamp(30px,2.2vw + 18px,48px);line-height:1.22;font-weight:800;letter-spacing:-.035em;text-wrap:balance}
+.lead{font-size:clamp(17px,.4vw + 15.5px,20px);line-height:1.7;color:var(--ink-2);text-wrap:pretty}
+.sec{padding-block:var(--sec)}
+.sec-hd{max-width:780px;margin:0 auto clamp(48px,6vw,72px);text-align:center;display:grid;gap:16px;justify-items:center}
+
+/* ── 버튼 ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:0;font-weight:700;font-size:16px;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s,background-color .2s,border-color .2s}
+.btn .ic{width:20px;height:20px}
+.btn-lg{min-height:56px;padding:0 28px;font-size:17px}
+.btn-sm{min-height:40px;padding:0 18px;font-size:15px}
+.btn-pri{background:var(--brand);color:#fff;box-shadow:0 10px 24px -10px rgb(107 56 212/.7)}
+.btn-pri:hover{background:var(--brand-hover);transform:translateY(-1px);box-shadow:0 14px 28px -10px rgb(107 56 212/.7)}
+.btn-sub{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh-sm)}
+.btn-sub:hover{border-color:var(--brand-200);transform:translateY(-1px)}
+.btn-sub .ic{color:var(--brand)}
+
+/* ── 위 메뉴 줄 ── */
+.hd{position:sticky;top:0;z-index:50;transition:background-color .25s,box-shadow .25s}
+.hd.on,.hd.open{background:rgb(255 255 255/.86);-webkit-backdrop-filter:saturate(1.8) blur(16px);backdrop-filter:saturate(1.8) blur(16px);box-shadow:0 1px 0 var(--line)}
+.hd-in{display:flex;align-items:center;gap:24px;height:68px}
+.logo{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:.08em;color:var(--brand)}
+.logo img{width:36px;height:auto}
+.nav{display:flex;align-items:center;gap:2px;margin-left:auto}
+.nav a{padding:10px 14px;border-radius:999px;font-size:15px;font-weight:600;color:var(--ink-2);transition:color .15s,background-color .15s}
+.nav a:hover{color:var(--ink);background:var(--bg-3)}
+.menu-btn{display:none;width:44px;height:44px;margin-left:4px;border:0;border-radius:12px;background:transparent;cursor:pointer;place-items:center}
+.menu-btn i{display:block;width:20px;height:2px;border-radius:2px;background:var(--ink);transition:transform .2s}
+.menu-btn i+i{margin-top:5px}
+.menu-btn[aria-expanded=true] i:first-child{transform:translateY(3.5px) rotate(45deg)}
+.menu-btn[aria-expanded=true] i:last-child{transform:translateY(-3.5px) rotate(-45deg)}
+.m-nav{position:absolute;left:12px;right:12px;top:64px;display:grid;padding:10px;border-radius:20px;background:#fff;box-shadow:var(--sh-lg)}
+.m-nav[hidden]{display:none}
+.m-nav a{padding:14px 16px;border-radius:12px;font-weight:700;font-size:17px}
+.m-nav a:hover{background:var(--bg-2)}
+
+/* ── 첫 화면 ── */
+.hero{position:relative;overflow:hidden;padding:clamp(24px,4vw,56px) 0 clamp(64px,8vw,104px);margin-top:-68px;padding-top:calc(68px + clamp(24px,4vw,56px));background:radial-gradient(56% 60% at 82% 30%,#efe7ff 0%,rgb(239 231 255/0) 70%),radial-gradient(36% 42% at 4% 98%,rgb(255 236 179/.5) 0%,rgb(255 236 179/0) 70%),linear-gradient(180deg,#fff 0%,#fbf9ff 100%)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);align-items:center;gap:clamp(32px,5vw,72px)}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:7px 15px 7px 11px;border-radius:999px;background:#fff;border:1px solid var(--brand-100);box-shadow:var(--sh-sm);font-size:14px;font-weight:700;color:var(--brand)}
+.badge .ic{width:16px;height:16px;color:var(--sun)}
+.hero h1{margin-top:22px;font-size:clamp(40px,3.6vw + 22px,72px);line-height:1.14;font-weight:800;letter-spacing:-.045em}
+.hl{color:var(--brand);background:linear-gradient(transparent 64%,rgb(255 201 60/.55) 64%,rgb(255 201 60/.55) 90%,transparent 90%);padding:0 .06em;margin:0 -.06em}
+.hero .lead{margin-top:24px;max-width:33em}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
+.checks{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:28px;font-size:15px;font-weight:600;color:var(--ink-2)}
+.checks li{display:flex;align-items:center;gap:6px}
+.checks .ic{width:18px;height:18px;color:var(--brand)}
+
+/* 휴대폰 두 대: 같은 대화를 사장님은 한국어로, 손님은 일본어로 본다 */
+.stage{position:relative;width:100%;max-width:580px;margin-inline:auto;aspect-ratio:580/696}
+.phone{position:absolute;aspect-ratio:9/19;padding:2.2%;border-radius:15%/7.1%;background:linear-gradient(150deg,#2c2640,#121019);box-shadow:var(--sh-lg),inset 0 0 0 1px rgb(255 255 255/.12);container-type:inline-size}
+.p-ko{width:48%;left:3%;top:11%;z-index:2;transform:rotate(-2.5deg)}
+.p-ja{width:45%;right:0;top:0;transform:rotate(3deg)}
+.scr{position:relative;height:100%;display:flex;flex-direction:column;overflow:hidden;border-radius:11.5cqw;background:#f6f5fb}
+.isl{position:absolute;left:50%;top:3cqw;width:28cqw;height:7.6cqw;margin-left:-14cqw;border-radius:5cqw;background:#0d0b12;z-index:2}
+.sbar{flex:none;height:13cqw;background:#fff}
+.chd{flex:none;display:flex;align-items:center;gap:2.6cqw;padding:1.6cqw 4cqw 3.2cqw;background:#fff;border-bottom:1px solid #eeebf4}
+.chd .bk{width:5.4cqw;height:5.4cqw;color:var(--ink-2)}
+.av{flex:none;display:grid;place-items:center;width:10cqw;height:10cqw;border-radius:50%;font-size:4.4cqw;font-weight:800;color:#fff}
+.av-s{background:linear-gradient(135deg,#ff9cb5,#ee5d86)}
+.av-m{background:var(--brand-50);border:1px solid var(--brand-100)}
+.av-m img{width:72%}
+.who b{display:block;font-size:4.8cqw;line-height:1.25;font-weight:700;color:var(--ink)}
+.who small{display:flex;align-items:center;gap:1cqw;font-size:3.4cqw;line-height:1.35;font-weight:600;color:var(--brand)}
+.who small .ic{width:3.2cqw;height:3.2cqw}
+.msgs{flex:1;display:flex;flex-direction:column;gap:2.8cqw;padding:3.6cqw 3.6cqw 2cqw;overflow:hidden}
+.day{align-self:center;padding:.8cqw 3cqw;border-radius:9cqw;background:rgb(23 20 31/.06);font-size:3.2cqw;font-weight:600;color:var(--ink-3)}
+.m{display:flex;flex-direction:column;max-width:86%}
+.m.in{align-self:flex-start;transform-origin:0 0}
+.m.out{align-self:flex-end;align-items:flex-end;transform-origin:100% 0}
+.b{font-size:4.8cqw;line-height:1.45;padding:2.4cqw 3.6cqw;border-radius:4.8cqw;letter-spacing:-.015em}
+.in .b{background:#fff;color:var(--ink);border-top-left-radius:1.4cqw;box-shadow:0 .4cqw 1.4cqw rgb(40 20 90/.07)}
+.out .b{background:var(--brand);color:#fff;border-top-right-radius:1.4cqw}
+.o{display:flex;gap:1cqw;margin-top:1.1cqw;padding:0 1.2cqw;font-size:3.6cqw;line-height:1.4;font-style:italic;color:#7b7486}
+.o .ic{width:3.3cqw;height:3.3cqw;margin-top:.7cqw;color:var(--brand)}
+.stk{width:24cqw;height:24cqw}
+.cin{flex:none;display:flex;align-items:center;gap:2cqw;margin:0 3.6cqw 4.4cqw;padding:1.5cqw 1.5cqw 1.5cqw 4cqw;border-radius:6cqw;background:#fff;border:1px solid #e6e2ee}
+.cin span{flex:1;font-size:4cqw;color:#9a95a8}
+.cin b{display:grid;place-items:center;width:8.4cqw;height:8.4cqw;border-radius:50%;background:var(--brand);color:#fff}
+.cin .ic{width:4cqw;height:4cqw}
+.chip{position:absolute;z-index:4;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:#fff;box-shadow:var(--sh-md);font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--brand)}
+.chip-ko{left:8%;top:calc(11% - 19px)}
+.chip-ja{right:4%;top:-16px}
+.chip-ja i{background:#ee5d86}
+.spk{position:absolute;z-index:1;width:18px;height:18px;color:var(--sun)}
+
+/* 통통 튀는 만두 — '만두 통통 모션'의 스쿼시 앤 스트레치 */
+.bouncer{position:absolute;z-index:3;aspect-ratio:326/296;pointer-events:none;--h:72%;--dur:1.3s}
+.stage .bouncer{left:50%;bottom:1%;width:22%}
+.bouncer .bd{width:100%;height:100%;transform-origin:50% 100%}
+.bouncer img{width:100%;height:100%;filter:drop-shadow(0 6px 0 rgb(70 30 150/.12))}
+.bouncer .sh{position:absolute;left:6%;right:6%;bottom:-9%;height:14%;border-radius:50%;background:radial-gradient(closest-side,rgb(60 25 130/.3),rgb(60 25 130/0))}
+.bouncer .pf{position:absolute;bottom:-3%;width:12%;aspect-ratio:1;border-radius:50%;background:var(--puff,#e6dcff);opacity:0}
+.bouncer .pf.l{left:-4%;--dx:-160%}.bouncer .pf.r{right:-4%;--dx:160%}
+
+/* 23개 언어 인사말 띠 */
+.hello{border-block:1px solid var(--line);background:#fff;padding:18px 0}
+.hello-mask{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.hello-track{display:flex;width:max-content}
+.hello ul{display:flex;align-items:center;flex:none}
+.hello li{display:flex;align-items:baseline;gap:8px;padding-inline:clamp(18px,2.2vw,30px);font-size:clamp(19px,1vw + 13px,25px);font-weight:700;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.hello li small{font-size:13px;font-weight:600;letter-spacing:0;color:var(--ink-3)}
+.hello li::before{content:"";align-self:center;width:6px;height:6px;margin-right:clamp(18px,2.2vw,30px);margin-left:calc(clamp(18px,2.2vw,30px) * -1);border-radius:50%;background:var(--brand-200)}
+
+/* ── 해결하는 문제: 지금까지 ↔ 만두라면 ── */
+.vs{max-width:1040px;margin-inline:auto;display:grid;gap:14px}
+.vs-head,.vs-row{display:grid;grid-template-columns:1fr 56px 1fr;align-items:stretch}
+.vs-head{align-items:end;margin-bottom:6px}
+.vs-head div{display:flex;align-items:center;gap:10px;padding-left:12px;font-size:18px;font-weight:800;letter-spacing:-.02em}
+.vs-head div:first-child{color:var(--ink-3)}
+.vs-head div:last-child{color:var(--brand)}
+.vs-head img{width:64px;height:64px}
+.vs-b,.vs-a{padding:24px 28px;border-radius:var(--r-xl)}
+.vs-b{background:var(--bg-2)}
+.vs-a{background:#fff;border:1px solid var(--brand-100);box-shadow:var(--sh-md)}
+.vs h3{display:flex;align-items:center;gap:10px;font-size:19px;line-height:1.4;font-weight:700;letter-spacing:-.025em}
+.vs-b h3{color:var(--ink-2)}
+.vs h3 .ic{width:24px;height:24px;padding:4px;border-radius:50%}
+.vs-b h3 .ic{background:#e7e4ee;color:var(--ink-3)}
+.vs-a h3 .ic{background:var(--brand);color:#fff}
+.vs p{margin-top:6px;padding-left:34px;font-size:16px;line-height:1.65}
+.vs-b p{color:var(--ink-3)}
+.vs-a p{color:var(--ink-2)}
+.vs-ar{display:grid;place-items:center;color:var(--brand-300)}
+.vs .lbl{display:none}
+
+/* ── 사용방법 ── */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.step-vis{position:relative;height:260px;display:grid;place-items:center;overflow:hidden;border-radius:var(--r-2xl);background:var(--bg-2);border:1px solid var(--line)}
+.step-no{display:block;margin-top:24px;font-size:14px;font-weight:800;letter-spacing:.04em;color:var(--brand)}
+.step h3{margin-top:4px;font-size:22px;line-height:1.35;font-weight:800;letter-spacing:-.03em}
+.step p{margin-top:8px;font-size:16px;color:var(--ink-2)}
+.ui{position:relative;z-index:1;width:min(78%,250px);padding:16px;border-radius:20px;background:#fff;box-shadow:var(--sh-md)}
+.ui-t{font-size:12px;font-weight:700;color:var(--ink-3);padding:0 6px 8px}
+.ui-lang li{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:12px;font-size:14.5px;font-weight:600;color:var(--ink-2)}
+.ui-lang li.on{background:var(--brand-50);color:var(--brand)}
+.ui-lang .ic{width:18px;height:18px}
+.step-vis.col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.ui-pills{display:flex;gap:6px}
+.ui-pills span{padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink-3)}
+.ui-share{display:grid;justify-items:center;gap:10px;padding:18px 16px 16px}
+.ui-share .qr{width:96px;height:96px;padding:8px;border:3px solid var(--brand-100);border-radius:16px;color:var(--ink)}
+.ui-share b{font-size:15px;font-weight:800;color:var(--brand)}
+.ui-btns{display:flex;gap:6px;width:100%}
+.ui-btns span{flex:1;padding:8px 0;border-radius:10px;background:var(--bg-3);font-size:12.5px;font-weight:700;text-align:center;color:var(--ink-2)}
+.ui-btns span.pri{background:var(--brand);color:#fff}
+.peek{position:absolute;width:84px;height:84px;right:10px;bottom:-6px;transform:rotate(-8deg)}
+.cbx{display:flex;flex-direction:column;gap:10px}
+.cb{max-width:88%;padding:9px 13px;border-radius:16px;font-size:14.5px;line-height:1.45;letter-spacing:-.01em}
+.cb.in{align-self:flex-start;background:var(--bg-3);color:var(--ink);border-top-left-radius:5px}
+.cb.out{align-self:flex-end;background:var(--brand);color:#fff;border-top-right-radius:5px}
+.co{display:flex;gap:4px;align-items:center;margin:-6px 0 0 4px;font-size:12px;font-style:italic;color:#7b7486}
+.co .ic{width:12px;height:12px;color:var(--brand)}
+.typing{display:flex;align-items:center;gap:8px;margin-top:4px;padding:6px 6px 6px 14px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--ink-3)}
+.typing span{flex:1}
+.typing b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff}
+.typing .ic{width:14px;height:14px}
+.extras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:clamp(40px,5vw,64px)}
+.ex{display:flex;gap:14px;align-items:flex-start;padding:20px;border-radius:var(--r-xl);background:#fff;border:1px solid var(--line)}
+.ex .tile-ic{width:44px;height:44px;border-radius:14px;background:var(--brand-50);color:var(--brand);display:grid;place-items:center;flex:none}
+.ex b{display:block;font-size:16px;line-height:1.4;font-weight:700}
+.ex span{display:block;margin-top:2px;font-size:14.5px;line-height:1.55;color:var(--ink-3)}
+
+/* ── 활용 사례 ── */
+.alt{background:var(--bg-2)}
+.uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.use{display:flex;flex-direction:column;padding:26px 28px 26px;border-radius:var(--r-2xl);background:#fff;box-shadow:var(--sh-sm);transition:transform .25s var(--ease),box-shadow .25s}
+.use:hover{transform:translateY(-4px);box-shadow:var(--sh-md)}
+.use img{width:92px;height:92px;margin:-6px 0 10px -8px}
+.use h3{font-size:21px;line-height:1.35;font-weight:800;letter-spacing:-.03em}
+.use p{flex:1;margin-top:8px;font-size:16px;color:var(--ink-2)}
+.tg{align-self:flex-start;margin-top:18px;padding:5px 11px;border-radius:999px;background:var(--brand-50);font-size:13px;font-weight:700;color:var(--brand)}
+
+/* ── 사장님 매장 모드 (어두운 구역) ── */
+.store{position:relative;overflow:hidden;color:#fff;background:radial-gradient(48% 60% at 88% 34%,rgb(124 77 230/.5),rgb(124 77 230/0) 70%),radial-gradient(40% 50% at 0% 100%,rgb(107 56 212/.4),rgb(107 56 212/0) 70%),var(--night)}
+.store .eyebrow{color:var(--sun)}
+.store .lead{color:rgb(255 255 255/.76)}
+.store :focus-visible{outline-color:var(--sun)}
+.store-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:clamp(48px,6vw,96px)}
+.store-copy .h2{margin-top:14px}
+.store-copy .lead{margin-top:18px}
+.feats{display:grid;gap:22px;margin-top:40px}
+.feat{display:flex;gap:16px}
+.feat .tile-ic{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:rgb(255 255 255/.08);border:1px solid rgb(255 255 255/.14);color:var(--sun)}
+.feat b{display:block;font-size:18px;line-height:1.4;font-weight:700}
+.feat p{margin-top:3px;font-size:15.5px;line-height:1.6;color:rgb(255 255 255/.72)}
+.store-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:40px}
+.store-cta .btn-pri{background:#fff;color:var(--brand);box-shadow:none}
+.store-cta .btn-pri:hover{background:var(--brand-50)}
+.store-cta a.txt{font-size:15px;font-weight:600;color:rgb(255 255 255/.8);text-decoration:underline;text-underline-offset:4px}
+.store-cta a.txt:hover{color:#fff}
+.store-note{margin-top:14px;font-size:14px;color:rgb(255 255 255/.6)}
+.store-vis{padding-top:8px}
+.store-vis figure{max-width:500px;margin-inline:auto}
+/* 실제 'A6 테이블 QR 안내판'(js/store-qr-print.js)과 같은 구성 */
+.a6{position:relative;width:64%;aspect-ratio:105/148;margin-left:4%;display:flex;flex-direction:column;overflow:hidden;border-radius:18px;background:#fff;color:#1b1b1f;text-align:center;box-shadow:0 40px 80px -24px rgb(0 0 0/.6);transform:rotate(-3deg);container-type:inline-size}
+.a6-top{background:var(--brand);color:#fff;padding:4.6cqw 0 3.6cqw}
+.a6-top b{display:block;font-size:8.4cqw;line-height:1;font-weight:800;letter-spacing:.06em}
+.a6-top span{display:block;margin-top:1.6cqw;font-size:3.3cqw;font-weight:500;opacity:.9}
+.a6-name{margin-top:4.4cqw;font-size:7.4cqw;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.a6-scan{margin:1.6cqw 9cqw 0;font-size:4.6cqw;line-height:1.25;font-weight:700;color:var(--brand)}
+.a6-qr{width:37cqw;margin:3.4cqw auto 0;padding:2.6cqw;border:.9cqw solid var(--brand);border-radius:4cqw}
+.a6-qr svg{width:100%;height:auto;color:#000}
+.a6-id{margin-top:1.8cqw;font-size:3.4cqw;font-weight:600;color:#46464f}
+.a6-lines{display:grid;gap:.5cqw;margin-top:2cqw;padding:0 6cqw;font-size:2.9cqw;line-height:1.35}
+.a6-bot{margin-top:auto;padding:2.6cqw 0;background:var(--brand);color:#fff;font-size:3.2cqw;font-weight:700}
+.dash{position:relative;width:60%;margin:-15% 0 0 auto;padding:18px 20px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 30px 60px -20px rgb(0 0 0/.55);transform:rotate(2deg)}
+.dash small{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--ink-3)}
+.dash small em{font-style:normal;color:var(--brand)}
+.dash p{margin-top:6px;font-size:15px;line-height:1.5;font-weight:700;letter-spacing:-.02em}
+.dash ul{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+.dash li{padding:3px 9px;border-radius:999px;background:var(--bg-3);font-size:12px;font-weight:600;color:var(--ink-2)}
+.qr-cap{margin-top:22px;text-align:center;font-size:13.5px;color:rgb(255 255 255/.6)}
+
+/* ── 장점 (모자이크 타일) ── */
+.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.tile{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;min-height:250px;padding:32px;border-radius:var(--r-2xl);background:var(--bg-2);border:1px solid var(--line)}
+.tile h3{font-size:22px;line-height:1.35;font-weight:800;letter-spacing:-.03em}
+.tile p{font-size:16px;color:var(--ink-2)}
+.tile .tile-ic{width:48px;height:48px;margin-bottom:6px;border-radius:15px;display:grid;place-items:center;background:#fff;color:var(--brand);box-shadow:var(--sh-sm)}
+.t-wide{grid-column:span 2}
+.t-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:center}
+.big{display:flex;align-items:baseline;gap:6px;color:var(--brand)}
+.big b{font-size:clamp(68px,4vw + 36px,104px);line-height:.9;font-weight:800;letter-spacing:-.05em}
+.big span{font-size:22px;font-weight:800;letter-spacing:-.03em}
+.langs{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:14px}
+.langs li{padding:5px 11px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.grp{display:grid;gap:10px}
+.g-send{justify-self:end;display:grid;justify-items:end;gap:4px;max-width:92%}
+.g-who{font-size:12px;font-weight:700;color:var(--ink-3)}
+.grp li{display:flex;gap:10px;align-items:flex-start}
+.grp .gav{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font-size:13px;font-weight:800;color:#fff}
+.grp li small{display:block;margin-bottom:3px;font-size:12px;font-weight:700;color:var(--ink-3)}
+.grp .cb.in{background:#fff;box-shadow:var(--sh-sm)}
+.mini-guest{display:grid;gap:8px;margin-top:auto;padding:14px;border-radius:18px;background:#fff;box-shadow:var(--sh-sm)}
+.mini-guest .url{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink-3)}
+.mini-guest .url .ic{width:14px;height:14px;color:var(--brand)}
+.mini-guest .row{display:flex;gap:6px}
+.mini-guest .in{flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid var(--brand-200);font-size:14px;font-weight:600}
+.mini-guest .go{padding:9px 14px;border-radius:10px;background:var(--brand);color:#fff;font-size:13.5px;font-weight:700}
+.dicts{display:grid;gap:8px;margin-top:auto;padding-top:14px}
+.dict{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:#fff;box-shadow:var(--sh-sm);font-size:14.5px;font-weight:700}
+.dict .ic{width:18px;height:18px;color:var(--brand)}
+.dict span{color:var(--ink-3);font-weight:500}
+.orig{display:grid;gap:10px;margin-top:auto}
+.devs{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.devs li{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:12px;background:#fff;box-shadow:var(--sh-sm);font-size:13.5px;font-weight:700;color:var(--ink-2)}
+.devs .ic{width:16px;height:16px;color:var(--brand)}
+.t-free{background:var(--brand);border-color:transparent;color:#fff}
+.t-free p{color:rgb(255 255 255/.82)}
+.t-free .free{font-size:clamp(34px,1.6vw + 24px,44px);line-height:1.1;font-weight:800;letter-spacing:-.04em}
+.t-free p:not(.free){max-width:calc(100% - 92px)}
+.t-free img{position:absolute;right:-8px;bottom:-10px;width:128px;height:128px;transform:rotate(-6deg)}
+
+/* ── 자주 묻는 질문 ── */
+.faq{max-width:840px;margin-inline:auto;display:grid;gap:12px}
+.faq details{border-radius:20px;background:#fff;border:1px solid var(--line);transition:box-shadow .2s,border-color .2s}
+.faq details[open]{border-color:var(--brand-100);box-shadow:var(--sh-md)}
+.faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 26px;font-size:18px;line-height:1.45;font-weight:700;letter-spacing:-.02em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary .ic{width:22px;height:22px;color:var(--brand);transition:transform .25s var(--ease)}
+.faq details[open] summary .ic{transform:rotate(45deg)}
+.faq .ans{padding:0 26px 24px;font-size:16.5px;color:var(--ink-2)}
+.faq .ans a{color:var(--brand);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.faq-q{display:flex;align-items:center;justify-content:center;gap:12px}
+.faq-q img{width:72px;height:72px}
+
+/* ── 마지막 권유 ── */
+.final{padding-block:clamp(72px,9vw,120px)}
+.final-card{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.6fr);align-items:center;gap:32px;padding:clamp(48px,7vw,88px) clamp(28px,6vw,80px);border-radius:40px;color:#fff;background:radial-gradient(60% 90% at 100% 0%,#8f63f2 0%,rgb(143 99 242/0) 62%),radial-gradient(50% 80% at 0% 100%,#4a1fa3 0%,rgb(74 31 163/0) 70%),var(--brand)}
+.final-card .h2{color:#fff}
+.final-card .lead{margin-top:16px;color:rgb(255 255 255/.84)}
+.final-card .cta-row{margin-top:32px}
+.btn-white{background:#fff;color:var(--brand)}
+.btn-white:hover{background:var(--brand-50);transform:translateY(-1px)}
+.btn-line{background:transparent;color:#fff;border:1.5px solid rgb(255 255 255/.5)}
+.btn-line:hover{background:rgb(255 255 255/.1);border-color:#fff;transform:translateY(-1px)}
+.final-card :focus-visible{outline-color:var(--sun)}
+.final-stage{position:relative;height:260px}
+.final-stage .bouncer{left:50%;bottom:14%;width:min(100%,210px);transform:translateX(-50%);--h:80%;--dur:1.2s;--puff:#fff}
+.final-stage .bouncer .sh{background:radial-gradient(closest-side,rgb(20 6 60/.42),rgb(20 6 60/0))}
+.final-stage .spk{width:22px;height:22px}
+
+/* ── 맨 아래 ── */
+.ft{padding:48px 0 56px;background:var(--bg-2);border-top:1px solid var(--line);font-size:14px;color:var(--ink-3)}
+.ft-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 32px}
+.ft .logo{font-size:18px}
+.ft .logo img{width:30px}
+.ft-links{display:flex;flex-wrap:wrap;gap:6px 20px;font-weight:600;color:var(--ink-2)}
+.ft-links a:hover{color:var(--brand)}
+.ft-info{margin-top:28px;line-height:1.85}
+.ft-info a{text-decoration:underline;text-underline-offset:3px}
+.ft-copy{margin-top:12px;color:#8d889c}
+
+/* ── 움직임 (움직임 줄이기를 켠 기기에서는 모두 멈춘다) ── */
+@media (prefers-reduced-motion:no-preference){
+  .m{opacity:0;transform:translateY(2.4cqw) scale(.97);animation:msg .55s var(--ease) var(--d,0s) forwards}
+  .bouncer .bd{animation:bounce var(--dur) infinite}
+  .bouncer .sh{animation:shadow var(--dur) infinite}
+  .bouncer .pf{animation:puff var(--dur) infinite}
+  .spk{animation:twinkle 2.4s ease-in-out infinite}
+  .hello-track{animation:marquee 80s linear infinite}
+  .hello:hover .hello-track{animation-play-state:paused}
+  .js [data-reveal]{opacity:0;transform:translateY(24px);transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:calc(var(--i,0) * 90ms)}
+  .js [data-reveal].in{opacity:1;transform:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@keyframes msg{to{opacity:1;transform:none}}
+@keyframes marquee{to{transform:translateX(-50%)}}
+@keyframes twinkle{0%,100%{transform:scale(.45) rotate(0);opacity:.25}50%{transform:scale(1) rotate(45deg);opacity:1}}
+@keyframes bounce{
+  0%{transform:translateY(0) scale(1.2,.8);animation-timing-function:cubic-bezier(.2,.7,.4,1)}
+  12%{transform:translateY(-12%) scale(.88,1.14);animation-timing-function:cubic-bezier(.25,.6,.4,1)}
+  50%{transform:translateY(calc(var(--h) * -1)) scale(1,1);animation-timing-function:cubic-bezier(.6,0,.8,.4)}
+  88%{transform:translateY(-6%) scale(.9,1.12);animation-timing-function:ease-in}
+  100%{transform:translateY(0) scale(1.2,.8)}}
+@keyframes shadow{0%,100%{transform:scale(1.15);opacity:1}50%{transform:scale(.45);opacity:.35}}
+@keyframes puff{0%{opacity:.95;transform:translate(0,0) scale(.6)}18%{opacity:0;transform:translate(var(--dx),-60%) scale(1.4)}100%{opacity:0}}
+
+/* ── 화면 크기별 ── */
+@media (max-width:1023px){
+  .nav{display:none}
+  .menu-btn{display:grid}
+  .hd-in .btn{margin-left:auto}
+  .extras{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:899px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);text-align:center}
+  .hero .lead{margin-inline:auto}
+  .cta-row,.checks{justify-content:center}
+  .stage{max-width:440px;aspect-ratio:100/146}
+  .p-ko{width:62%;left:0;top:6%}
+  .p-ja{width:52%;right:0;top:0}
+  .chip-ko{left:6%;top:calc(6% - 17px)}
+  .chip-ja{right:2%;top:calc(75.2% - 17px)}
+  .stage .bouncer{left:auto;right:4%;bottom:1%;width:24%;--h:56%}
+  .steps{gap:40px}
+  .uses,.bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .t-wide,.t-free{grid-column:span 2}
+  .store-grid,.final-card{grid-template-columns:minmax(0,1fr)}
+  .final-card{text-align:center}
+  .final-card .cta-row{justify-content:center}
+  .final-stage{height:200px;order:-1}
+}
+@media (max-width:759px){
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .step-vis{height:230px}
+  .vs-head{display:none}
+  .vs-row{grid-template-columns:minmax(0,1fr);gap:0;overflow:hidden;border-radius:var(--r-xl);border:1px solid var(--brand-100);box-shadow:var(--sh-md);background:#fff}
+  .vs-ar{display:none}
+  .vs-b,.vs-a{border-radius:0}
+  .vs-a{border:0;box-shadow:none}
+  .vs .lbl{display:block;margin-bottom:8px;font-size:13px;font-weight:800;letter-spacing:.02em}
+  .vs-b .lbl{color:var(--ink-3)}
+  .vs-a .lbl{color:var(--brand)}
+  .vs-b,.vs-a{padding:20px 22px}
+  .vs p{padding-left:0}
+  .uses,.bento{grid-template-columns:minmax(0,1fr)}
+  .t-wide,.t-free{grid-column:auto}
+  .t-split{grid-template-columns:minmax(0,1fr)}
+  .tile{padding:28px 24px;min-height:0}
+  .t-free{min-height:220px}
+  .faq summary{padding:20px 20px;font-size:17px}
+  .a6{width:76%;margin-left:2%}
+  .dash{width:74%;margin-top:-12%}
+  .final-stage{height:170px}
+  .final-stage .bouncer{width:150px}
+  .faq .ans{padding:0 20px 22px}
+}
+@media (max-width:479px){
+  .extras{grid-template-columns:minmax(0,1fr)}
+  .hero .cta-row .btn{width:100%}
+  .final-card .cta-row .btn{width:100%}
+  .chip{font-size:12.5px;padding:7px 12px}
+  .dash{right:0;width:80%}
+}
+</style>
+</head>
+<body>
+<!-- 아이콘 모음(한 번 정의하고 <use>로 불러 쓴다) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.6v14.8a1 1 0 001.5.86l12.3-7.4a1 1 0 000-1.72L8.5 3.74A1 1 0 007 4.6z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path fill="currentColor" d="M3.4 20.4l17.4-7.5a1 1 0 000-1.8L3.4 3.6A1 1 0 002 4.8L4.5 12 2 19.2a1 1 0 001.4 1.2z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5a2 2 0 012-2h2l1.6-2.2h5.8l1.6 2.2h2a2 2 0 012 2v9a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.6"/></g></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></g></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 016.5 3H19v15H6.5A1.5 1.5 0 005 19.5z"/><path d="M5 19.5A1.5 1.5 0 006.5 21H19M9 7.5h6"/></g></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.2a4.2 4.2 0 007 0"/><path d="M9 9.6v.01M15 9.6v.01" stroke-width="2.6"/></g></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM20.5 14v.01M14 20.5h.01M18 18h2.5v2.5H18z"/></g></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 016.5 4h11A2.5 2.5 0 0120 6.5v7a2.5 2.5 0 01-2.5 2.5H10l-4.5 3.5V16h0A1.5 1.5 0 014 14.5z"/><path d="M8.5 9h7M8.5 12h4"/></g></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.7a3.5 3.5 0 010 6.6M18 14.3A6.5 6.5 0 0121.5 20"/></g></symbol>
+    <symbol id="i-bars" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></g></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 006.4 0l3-3a4.5 4.5 0 00-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 00-6.4 0l-3 3a4.5 4.5 0 006.4 6.4l1-1"/></g></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></g></symbol>
+    <symbol id="i-devices" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="13" height="10" rx="1.5"/><path d="M6 18h6M9 14v4"/><rect x="17" y="8" width="4.5" height="10" rx="1.2"/></g></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></g></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></symbol>
+    <symbol id="qr" viewBox="0 0 25 25"><path fill="currentColor" d="M0 0h7v1h-7zM12 0h1v1h-1zM14 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM12 1h1v1h-1zM14 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM14 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM11 3h3v1h-3zM15 3h1v1h-1zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h3v1h-3zM13 4h2v1h-2zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h2v1h-2zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h4v1h-4zM14 7h1v1h-1zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h2v1h-2zM17 8h2v1h-2zM21 8h3v1h-3zM2 9h4v1h-4zM8 9h1v1h-1zM10 9h1v1h-1zM13 9h3v1h-3zM19 9h5v1h-5zM1 10h1v1h-1zM3 10h2v1h-2zM6 10h3v1h-3zM10 10h6v1h-6zM18 10h2v1h-2zM21 10h1v1h-1zM23 10h2v1h-2zM2 11h4v1h-4zM7 11h1v1h-1zM9 11h1v1h-1zM15 11h1v1h-1zM17 11h5v1h-5zM24 11h1v1h-1zM0 12h1v1h-1zM2 12h1v1h-1zM5 12h2v1h-2zM8 12h2v1h-2zM11 12h1v1h-1zM15 12h2v1h-2zM18 12h2v1h-2zM24 12h1v1h-1zM0 13h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM7 13h3v1h-3zM12 13h2v1h-2zM15 13h2v1h-2zM19 13h1v1h-1zM23 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM4 14h4v1h-4zM9 14h2v1h-2zM13 14h3v1h-3zM17 14h1v1h-1zM19 14h3v1h-3zM23 14h2v1h-2zM0 15h1v1h-1zM2 15h1v1h-1zM7 15h1v1h-1zM9 15h2v1h-2zM12 15h1v1h-1zM14 15h2v1h-2zM19 15h1v1h-1zM21 15h2v1h-2zM24 15h1v1h-1zM0 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM12 16h3v1h-3zM16 16h5v1h-5zM22 16h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM0 18h7v1h-7zM12 18h2v1h-2zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM11 19h1v1h-1zM14 19h1v1h-1zM16 19h1v1h-1zM20 19h1v1h-1zM24 19h1v1h-1zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM10 20h11v1h-11zM22 20h1v1h-1zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM9 21h1v1h-1zM12 21h1v1h-1zM15 21h4v1h-4zM23 21h2v1h-2zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM14 22h1v1h-1zM21 22h2v1h-2zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM10 23h2v1h-2zM15 23h6v1h-6zM24 23h1v1h-1zM0 24h7v1h-7zM8 24h2v1h-2zM12 24h1v1h-1zM14 24h1v1h-1zM16 24h3v1h-3zM21 24h1v1h-1zM24 24h1v1h-1z"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#main">본문 바로가기</a>
+
+<header class="hd" id="top">
+  <div class="wrap hd-in">
+    <a class="logo" href="./" aria-label="MANDU 만두 홈페이지 처음으로"><img src="mandu.webp" alt="" width="326" height="296">MANDU</a>
+    <nav class="nav" aria-label="홈페이지 메뉴">
+      <a href="#problem">해결하는 문제</a>
+      <a href="#how">사용방법</a>
+      <a href="#use">활용 사례</a>
+      <a href="#why">장점</a>
+      <a href="#faq">자주 묻는 질문</a>
+      <a class="no-app" href="../pricing.html">요금제</a>
+    </nav>
+    <a class="btn btn-pri btn-sm" href="../">시작하기</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="m-nav" aria-label="메뉴 열기"><span><i></i><i></i></span></button>
+  </div>
+  <nav class="m-nav" id="m-nav" aria-label="홈페이지 메뉴" hidden>
+    <a href="#problem">해결하는 문제</a>
+    <a href="#how">사용방법</a>
+    <a href="#use">활용 사례</a>
+    <a href="#store">사장님 매장 모드</a>
+    <a href="#why">장점</a>
+    <a href="#faq">자주 묻는 질문</a>
+    <a class="no-app" href="../pricing.html">요금제</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<!-- ① 첫 화면 -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="badge"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>23개 언어 실시간 번역 메신저</p>
+      <h1 id="hero-title">언어가 달라도<br>대화는 <span class="hl">하나로</span></h1>
+      <p class="lead">내가 한국어로 쓰면 상대에게는 상대의 언어로, 상대의 답은 나에게 한국어로 도착해요. 번역기 앱을 오갈 필요 없이 대화창 안에서 끝나요.</p>
+      <div class="cta-row">
+        <a class="btn btn-pri btn-lg" href="../">웹에서 바로 시작하기<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-sub btn-lg no-app" href="https://play.google.com/store/apps/details?id=com.tm.mandu" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Google Play에서 받기</a>
+      </div>
+      <ul class="checks">
+        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>설치 없이 브라우저에서</li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>상대는 가입 없이 링크로</li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>매월 5,000자 무료</li>
+      </ul>
+    </div>
+
+    <div class="hero-vis">
+      <div class="stage" role="img" aria-label="같은 대화를 한국인 사장님은 한국어로, 일본인 손님은 일본어로 보는 두 휴대폰 화면 예시">
+        <svg class="spk" style="left:-3%;top:34%" aria-hidden="true"><use href="#i-spark"/></svg>
+        <svg class="spk" style="right:-3%;top:62%;width:24px;height:24px;animation-delay:.8s" aria-hidden="true"><use href="#i-spark"/></svg>
+        <svg class="spk" style="left:84%;bottom:9%;width:13px;height:13px;animation-delay:1.6s" aria-hidden="true"><use href="#i-spark"/></svg>
+
+        <span class="chip chip-ko"><i></i>사장님 화면 · 한국어</span>
+        <span class="chip chip-ja" lang="ja"><i></i>お客様の画面 · 日本語</span>
+
+        <!-- 손님(일본어) 화면 -->
+        <div class="phone p-ja" lang="ja">
+          <div class="scr">
+            <span class="isl"></span><div class="sbar"></div>
+            <div class="chd">
+              <svg class="bk" aria-hidden="true"><use href="#i-back"/></svg>
+              <span class="av av-m"><img src="mandu.webp" alt=""></span>
+              <div class="who"><b lang="ko">만두카페</b><small><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>自動翻訳 ON</small></div>
+            </div>
+            <div class="msgs">
+              <span class="day">今日</span>
+              <div class="m out" style="--d:.6s"><p class="b">こんにちは！今晩2名で予約できますか？</p></div>
+              <div class="m in" style="--d:2.3s"><p class="b">はい、大丈夫です！何時ごろいらっしゃいますか？</p><p class="o" lang="ko"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>네, 가능해요! 몇 시쯤 오세요?</p></div>
+              <div class="m out" style="--d:3.2s"><p class="b">7時ごろ行きます。窓際の席だと嬉しいです 😊</p></div>
+              <div class="m in" style="--d:4.9s"><p class="b">窓際の席をご用意しておきますね！</p><p class="o" lang="ko"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>창가 자리로 준비해 둘게요!</p></div>
+              <div class="m out" style="--d:5.8s"><img class="stk" src="../stickers/mandu-14.webp" alt=""></div>
+            </div>
+            <div class="cin"><span>メッセージを入力</span><b><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></b></div>
+          </div>
+        </div>
+
+        <!-- 사장님(한국어) 화면 -->
+        <div class="phone p-ko">
+          <div class="scr">
+            <span class="isl"></span><div class="sbar"></div>
+            <div class="chd">
+              <svg class="bk" aria-hidden="true"><use href="#i-back"/></svg>
+              <span class="av av-s">S</span>
+              <div class="who"><b>Sakura</b><small><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>자동번역 ON</small></div>
+            </div>
+            <div class="msgs">
+              <span class="day">오늘</span>
+              <div class="m in" style="--d:1s"><p class="b">안녕하세요! 오늘 저녁 2명 예약할 수 있을까요?</p><p class="o" lang="ja"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>こんにちは！今晩2名で予約できますか？</p></div>
+              <div class="m out" style="--d:1.9s"><p class="b">네, 가능해요! 몇 시쯤 오세요?</p></div>
+              <div class="m in" style="--d:3.6s"><p class="b">7시쯤 갈게요. 창가 자리면 좋겠어요 😊</p><p class="o" lang="ja"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>7時ごろ行きます。窓際の席だと嬉しいです 😊</p></div>
+              <div class="m out" style="--d:4.5s"><p class="b">창가 자리로 준비해 둘게요!</p></div>
+              <div class="m in" style="--d:6.1s"><img class="stk" src="../stickers/mandu-14.webp" alt=""></div>
+            </div>
+            <div class="cin"><span>메시지 입력</span><b><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></b></div>
+          </div>
+        </div>
+
+        <div class="bouncer" aria-hidden="true">
+          <span class="sh"></span><span class="pf l"></span><span class="pf r"></span>
+          <div class="bd"><img src="mandu.webp" alt=""></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 23개 언어 인사말 (꾸밈 — 같은 내용이 '장점'·'자주 묻는 질문'에 글로 있다) -->
+<div class="hello" aria-hidden="true">
+  <div class="hello-mask">
+    <div class="hello-track">
+      <ul>
+        <li lang="ko">안녕하세요<small>한국어</small></li><li lang="en">Hello<small lang="ko">영어</small></li><li lang="ja">こんにちは<small lang="ko">일본어</small></li><li lang="zh-CN">你好<small lang="ko">중국어(간체)</small></li><li lang="zh-TW">您好<small lang="ko">중국어(번체)</small></li><li lang="es">Hola<small lang="ko">스페인어</small></li><li lang="fr">Bonjour<small lang="ko">프랑스어</small></li><li lang="de">Hallo<small lang="ko">독일어</small></li><li lang="vi">Xin chào<small lang="ko">베트남어</small></li><li lang="th">สวัสดี<small lang="ko">태국어</small></li><li lang="mn">Сайн байна уу<small lang="ko">몽골어</small></li><li lang="hi">नमस्ते<small lang="ko">힌디어</small></li><li lang="pt">Olá<small lang="ko">포르투갈어</small></li><li lang="ar" dir="rtl">مرحبا<small lang="ko" dir="ltr">아랍어</small></li><li lang="id">Halo<small lang="ko">인도네시아어</small></li><li lang="it">Ciao<small lang="ko">이탈리아어</small></li><li lang="da">Hej<small lang="ko">덴마크어</small></li><li lang="ru">Привет<small lang="ko">러시아어</small></li><li lang="tr">Merhaba<small lang="ko">튀르키예어</small></li><li lang="uz">Salom<small lang="ko">우즈베크어</small></li><li lang="si">ආයුබෝවන්<small lang="ko">싱할라어</small></li><li lang="ta">வணக்கம்<small lang="ko">타밀어</small></li><li lang="ne">नमस्कार<small lang="ko">네팔어</small></li>
+      </ul>
+      <ul>
+        <li lang="ko">안녕하세요<small>한국어</small></li><li lang="en">Hello<small lang="ko">영어</small></li><li lang="ja">こんにちは<small lang="ko">일본어</small></li><li lang="zh-CN">你好<small lang="ko">중국어(간체)</small></li><li lang="zh-TW">您好<small lang="ko">중국어(번체)</small></li><li lang="es">Hola<small lang="ko">스페인어</small></li><li lang="fr">Bonjour<small lang="ko">프랑스어</small></li><li lang="de">Hallo<small lang="ko">독일어</small></li><li lang="vi">Xin chào<small lang="ko">베트남어</small></li><li lang="th">สวัสดี<small lang="ko">태국어</small></li><li lang="mn">Сайн байна уу<small lang="ko">몽골어</small></li><li lang="hi">नमस्ते<small lang="ko">힌디어</small></li><li lang="pt">Olá<small lang="ko">포르투갈어</small></li><li lang="ar" dir="rtl">مرحبا<small lang="ko" dir="ltr">아랍어</small></li><li lang="id">Halo<small lang="ko">인도네시아어</small></li><li lang="it">Ciao<small lang="ko">이탈리아어</small></li><li lang="da">Hej<small lang="ko">덴마크어</small></li><li lang="ru">Привет<small lang="ko">러시아어</small></li><li lang="tr">Merhaba<small lang="ko">튀르키예어</small></li><li lang="uz">Salom<small lang="ko">우즈베크어</small></li><li lang="si">ආයුබෝවන්<small lang="ko">싱할라어</small></li><li lang="ta">வணக்கம்<small lang="ko">타밀어</small></li><li lang="ne">नमस्कार<small lang="ko">네팔어</small></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ② 해결하는 문제 -->
+<section class="sec" id="problem" aria-labelledby="problem-title">
+  <div class="wrap">
+    <header class="sec-hd" data-reveal>
+      <p class="eyebrow">만두가 해결하는 문제</p>
+      <h2 class="h2" id="problem-title">번역기 따로, 메신저 따로<br>이제 오가지 마세요</h2>
+      <p class="lead">외국인과 연락할 때마다 겪던 번거로움, 만두는 대화창 안에서 한 번에 해결해요.</p>
+    </header>
+
+    <div class="vs">
+      <div class="vs-head" aria-hidden="true">
+        <div><img src="../stickers/mandu-16.webp" alt="" width="64" height="64" loading="lazy">지금까지는</div>
+        <span></span>
+        <div><img src="../stickers/mandu-09.webp" alt="" width="64" height="64" loading="lazy">만두와 함께라면</div>
+      </div>
+
+      <div class="vs-row" data-reveal>
+        <div class="vs-b"><span class="lbl">지금까지는</span><h3><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>복사하고, 번역기 열고, 붙여넣고</h3><p>한 마디 보내려고 메신저와 번역기 앱을 몇 번씩 오갔어요.</p></div>
+        <div class="vs-ar" aria-hidden="true"><svg class="ic"><use href="#i-arrow"/></svg></div>
+        <div class="vs-a"><span class="lbl">만두와 함께라면</span><h3><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>쓰고 보내면 끝</h3><p>번역은 만두가 알아서 해요. 상대 화면에는 상대의 언어로 도착해요.</p></div>
+      </div>
+      <div class="vs-row" data-reveal>
+        <div class="vs-b"><span class="lbl">지금까지는</span><h3><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>계산대 앞 손짓·발짓</h3><p>외국인 손님과 번역기 화면을 주고받으며 한참을 서 있었어요.</p></div>
+        <div class="vs-ar" aria-hidden="true"><svg class="ic"><use href="#i-arrow"/></svg></div>
+        <div class="vs-a"><span class="lbl">만두와 함께라면</span><h3><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>QR 한 번이면 대화 시작</h3><p>손님이 QR을 찍으면 손님 휴대폰에서 바로 자기 언어로 물어봐요.</p></div>
+      </div>
+      <div class="vs-row" data-reveal>
+        <div class="vs-b"><span class="lbl">지금까지는</span><h3><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>단체방에선 누군가 소외돼요</h3><p>언어가 셋만 섞여도 공지는 따로따로, 대화는 끊기기 일쑤였어요.</p></div>
+        <div class="vs-ar" aria-hidden="true"><svg class="ic"><use href="#i-arrow"/></svg></div>
+        <div class="vs-a"><span class="lbl">만두와 함께라면</span><h3><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>한 방에서 각자의 언어로</h3><p>같은 메시지를 사람마다 자기 언어로 읽어요.</p></div>
+      </div>
+      <div class="vs-row" data-reveal>
+        <div class="vs-b"><span class="lbl">지금까지는</span><h3><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>설치해 달라는 부탁부터</h3><p>대화 한 번 하려고 상대에게 앱 설치와 회원가입을 부탁해야 했어요.</p></div>
+        <div class="vs-ar" aria-hidden="true"><svg class="ic"><use href="#i-arrow"/></svg></div>
+        <div class="vs-a"><span class="lbl">만두와 함께라면</span><h3><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>링크 하나면 충분해요</h3><p>상대는 가입 없이 이름만 적고 바로 들어와요.</p></div>
+      </div>
+      <div class="vs-row" data-reveal>
+        <div class="vs-b"><span class="lbl">지금까지는</span><h3><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>이름·메뉴가 엉뚱하게 번역돼요</h3><p>가게 이름, 메뉴, 전문 용어가 매번 다르게 번역됐어요.</p></div>
+        <div class="vs-ar" aria-hidden="true"><svg class="ic"><use href="#i-arrow"/></svg></div>
+        <div class="vs-a"><span class="lbl">만두와 함께라면</span><h3><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>내 사전으로 늘 그대로</h3><p>한 번 등록해 두면 언제나 내가 정한 말로 번역돼요.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ③ 사용방법 -->
+<section class="sec alt" id="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <header class="sec-hd" data-reveal>
+      <p class="eyebrow">사용방법</p>
+      <h2 class="h2" id="how-title">시작하는 데 1분이면 충분해요</h2>
+      <p class="lead">어려운 설정은 없어요. 언어를 고르고, 링크를 보내고, 평소처럼 대화하면 돼요.</p>
+    </header>
+
+    <ol class="steps">
+      <li class="step" data-reveal style="--i:0">
+        <div class="step-vis col" aria-hidden="true">
+          <div class="ui-pills"><span>Google</span><span>카카오</span><span>이메일</span></div>
+          <div class="ui ui-lang">
+            <p class="ui-t">내 언어</p>
+            <ul>
+              <li class="on">한국어<svg class="ic"><use href="#i-check"/></svg></li>
+              <li>English</li>
+              <li lang="ja">日本語</li>
+            </ul>
+          </div>
+        </div>
+        <span class="step-no">STEP 1</span>
+        <h3>로그인하고 내 언어 고르기</h3>
+        <p>구글·카카오·이메일 중 편한 방법으로 로그인하고, 번역받을 내 언어를 고르면 준비 끝이에요.</p>
+      </li>
+      <li class="step" data-reveal style="--i:1">
+        <div class="step-vis" aria-hidden="true">
+          <div class="ui ui-share">
+            <svg class="qr" shape-rendering="crispEdges"><use href="#qr"/></svg>
+            <b>@mandu_cafe</b>
+            <div class="ui-btns"><span>링크 복사</span><span class="pri">QR 보기</span></div>
+          </div>
+          <img class="peek" src="../stickers/mandu-10.webp" alt="" loading="lazy">
+        </div>
+        <span class="step-no">STEP 2</span>
+        <h3>내 링크나 QR 보내기</h3>
+        <p>설정의 ‘내 MANDU 링크’를 카카오톡·문자로 보내거나 QR을 보여 주세요. 상대는 앱 설치나 가입 없이 이름만 적고 들어와요.</p>
+      </li>
+      <li class="step" data-reveal style="--i:2">
+        <div class="step-vis" aria-hidden="true">
+          <div class="ui cbx">
+            <p class="cb in">카드로 결제할 수 있나요?</p>
+            <p class="co" lang="en"><svg class="ic"><use href="#i-spark"/></svg>Can I pay by card?</p>
+            <p class="cb out">네, 카드 결제 가능해요!</p>
+            <div class="typing"><span>메시지 입력</span><b><svg class="ic"><use href="#i-send"/></svg></b></div>
+          </div>
+        </div>
+        <span class="step-no">STEP 3</span>
+        <h3>평소처럼 쓰고 보내기</h3>
+        <p>내 말로 쓰면 상대 언어로 번역돼 도착해요. 받은 말풍선 아래에는 원문도 함께 보여요.</p>
+      </li>
+    </ol>
+
+    <ul class="extras">
+      <li class="ex" data-reveal style="--i:0"><span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span><div><b>사진 속 글자 번역</b><span>메뉴판·안내문 사진 속 글자도 버튼 한 번으로 번역해요.</span></div></li>
+      <li class="ex" data-reveal style="--i:1"><span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span><div><b>말로 입력</b><span>마이크를 누르고 말하면 글자로 입력돼요.</span></div></li>
+      <li class="ex" data-reveal style="--i:2"><span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><div><b>내 사전</b><span>이름·메뉴·용어를 등록하면 늘 그대로 번역돼요.</span></div></li>
+      <li class="ex" data-reveal style="--i:3"><span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg></span><div><b>만두 스티커</b><span>번역이 필요 없는 마음은 귀여운 스티커로 전해요.</span></div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ④ 활용 사례 -->
+<section class="sec" id="use" aria-labelledby="use-title">
+  <div class="wrap">
+    <header class="sec-hd" data-reveal>
+      <p class="eyebrow">이럴 때 만두를 쓰세요</p>
+      <h2 class="h2" id="use-title">외국어가 오가는 곳이라면<br>어디서든 통해요</h2>
+      <p class="lead">가게 계산대부터 일터의 단체방, 해외 거래처와의 협의, 가족 단톡방까지.</p>
+    </header>
+    <ul class="uses">
+      <li class="use" data-reveal style="--i:0"><img src="../stickers/mandu-10.webp" alt="" width="92" height="92" loading="lazy"><h3>가게·식당·카페</h3><p>테이블과 계산대에 QR 하나면 돼요. 외국인 손님이 자기 언어로 주문하고 물어봐요.</p><span class="tg">매장 QR</span></li>
+      <li class="use" data-reveal style="--i:1"><img src="../stickers/mandu-06.webp" alt="" width="92" height="92" loading="lazy"><h3>외국인 직원과 일하는 현장</h3><p>작업 공지를 한 번만 올려도 베트남어·네팔어·우즈베크어로 각자 읽어요.</p><span class="tg">단체방</span></li>
+      <li class="use" data-reveal style="--i:2"><img src="../stickers/mandu-21.webp" alt="" width="92" height="92" loading="lazy"><h3>해외 거래처·바이어</h3><p>견적, 납기, 샘플 이야기도 각자 모국어로. PC 브라우저에서도 같은 대화가 이어져요.</p><span class="tg">휴대폰·PC</span></li>
+      <li class="use" data-reveal style="--i:0"><img src="../stickers/mandu-03.webp" alt="" width="92" height="92" loading="lazy"><h3>숙소·병원·관광 안내</h3><p>체크인 안내나 증상 설명처럼 정확해야 하는 말도 손님 언어로 전하고, 원문으로 한 번 더 확인해요.</p><span class="tg">원문 함께 보기</span></li>
+      <li class="use" data-reveal style="--i:1"><img src="../stickers/mandu-01.webp" alt="" width="92" height="92" loading="lazy"><h3>다문화 가족·외국인 친구</h3><p>한국어와 베트남어, 영어가 섞인 가족 단톡방도 모두 편하게 이야기해요.</p><span class="tg">가입 없이 링크로</span></li>
+      <li class="use" data-reveal style="--i:2"><img src="../stickers/mandu-12.webp" alt="" width="92" height="92" loading="lazy"><h3>학교·학원·강의</h3><p>유학생도 부담 없이 질문해요. 강의 방으로 만들면 학생들 번역 글자는 방장이 맡아요.</p><span class="tg">강의 방</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ⑤ 사장님 매장 모드 -->
+<section class="sec store" id="store" aria-labelledby="store-title">
+  <div class="wrap store-grid">
+    <div class="store-copy" data-reveal>
+      <p class="eyebrow">사장님을 위한 매장 모드</p>
+      <h2 class="h2" id="store-title">QR 하나 세워 두면<br>외국인 손님 응대 끝</h2>
+      <p class="lead">통역 직원 없이도 손님 언어로 주문과 문의를 받아요. 손님은 앱 설치나 로그인 없이 QR만 찍으면 돼요.</p>
+      <ul class="feats">
+        <li class="feat"><span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-qr"/></svg></span><div><b>테이블 QR 안내판</b><p>가게 이름과 QR, 여러 언어 안내가 들어간 A6 안내판을 이미지나 PDF로 바로 만들어요.</p></div></li>
+        <li class="feat"><span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span><div><b>자동 인사말 · 부재 중 응답</b><p>손님이 들어오면 손님 언어로 먼저 인사하고, 자리를 비웠을 땐 자동으로 답해요.</p></div></li>
+        <li class="feat"><span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span><div><b>자주 쓰는 답변 · 직원과 함께 응대</b><p>자주 하는 말은 골라서 바로 보내고, 직원 최대 10명이 같은 대화방에서 함께 답해요.</p></div></li>
+        <li class="feat"><span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-bars"/></svg></span><div><b>매장 현황 · 사용량 관리</b><p>번역한 손님 수와 손님 언어, 남은 글자를 한눈에 보고, 손님 1명당 하루 번역량도 정해 둘 수 있어요.</p></div></li>
+      </ul>
+      <div class="store-cta">
+        <a class="btn btn-pri btn-lg" href="../">무료로 시작하기<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="txt" href="mailto:jinjjabg@gmail.com?subject=%5BMANDU%20%EB%8F%84%EC%9E%85%20%EB%AC%B8%EC%9D%98%5D">여러 지점·기관 도입 문의</a>
+      </div>
+      <p class="store-note">로그인한 뒤 설정 → 매장 설정에서 QR 안내판을 만들 수 있어요.</p>
+    </div>
+
+    <div class="store-vis" data-reveal style="--i:1">
+      <figure>
+        <div class="a6" role="img" aria-label="테이블 QR 안내판 예시: 가게 이름 만두카페, QR 코드, 여러 언어 안내">
+          <div class="a6-top"><b>MANDU</b><span>Translation messenger · 번역 메신저</span></div>
+          <p class="a6-name">만두카페</p>
+          <p class="a6-scan" lang="en">Scan to chat with us in your language</p>
+          <div class="a6-qr"><svg viewBox="0 0 25 25" shape-rendering="crispEdges"><use href="#qr"/></svg></div>
+          <p class="a6-id">@mandu_cafe</p>
+          <ul class="a6-lines">
+            <li lang="zh-CN">扫码，用您的语言和我们聊天</li>
+            <li lang="ja">スキャンして、あなたの言語で話しかけてください</li>
+            <li lang="vi">Quét mã để trò chuyện bằng ngôn ngữ của bạn</li>
+            <li lang="th">สแกนเพื่อคุยกับเราเป็นภาษาของคุณ</li>
+            <li lang="es">Escanea y chatea en tu idioma</li>
+            <li>QR을 찍고 편하게 말씀하세요</li>
+          </ul>
+          <p class="a6-bot">No app · No sign-up &nbsp;|&nbsp; 앱 설치·가입 없이</p>
+        </div>
+        <div class="dash" aria-hidden="true">
+          <small>이번 기간 매장 현황<em>예시</em></small>
+          <p>통역 없이 외국인 손님 128명과 7개 언어로 대화했어요</p>
+          <ul><li lang="zh-CN">中文</li><li lang="ja">日本語</li><li lang="en">English</li><li lang="vi">Tiếng Việt</li><li lang="th">ไทย</li><li lang="es">Español</li><li lang="mn">Монгол</li></ul>
+        </div>
+        <figcaption class="qr-cap">안내판 예시 · 휴대폰 카메라로 QR을 찍으면 만두가 열려요</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ⑥ 장점 -->
+<section class="sec" id="why" aria-labelledby="why-title">
+  <div class="wrap">
+    <header class="sec-hd" data-reveal>
+      <p class="eyebrow">만두라서 좋은 점</p>
+      <h2 class="h2" id="why-title">쓰는 사람도, 받는 사람도<br>편한 번역 메신저</h2>
+    </header>
+    <div class="bento">
+      <article class="tile t-wide" data-reveal>
+        <div class="big"><b>23</b><span>개 언어</span></div>
+        <h3>세계 곳곳의 말을 자동으로</h3>
+        <p>영어·일본어·중국어부터 베트남어·태국어·몽골어·네팔어·우즈베크어까지, 받는 사람의 언어로 번역돼요.</p>
+        <ul class="langs" aria-label="번역 언어 23개">
+          <li>한국어</li><li lang="en">English</li><li lang="ja">日本語</li><li lang="zh-CN">简体中文</li><li lang="zh-TW">繁體中文</li><li lang="es">Español</li><li lang="fr">Français</li><li lang="de">Deutsch</li><li lang="vi">Tiếng Việt</li><li lang="th">ภาษาไทย</li><li lang="mn">Монгол</li><li lang="hi">हिन्दी</li><li lang="pt">Português</li><li lang="ar">العربية</li><li lang="id">Bahasa Indonesia</li><li lang="it">Italiano</li><li lang="da">Dansk</li><li lang="ru">Русский</li><li lang="tr">Türkçe</li><li lang="uz">Oʻzbekcha</li><li lang="si">සිංහල</li><li lang="ta">தமிழ்</li><li lang="ne">नेपाली</li>
+        </ul>
+      </article>
+      <article class="tile" data-reveal style="--i:1">
+        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span>
+        <h3>상대는 가입·설치 없이</h3>
+        <p>링크나 QR만 있으면 상대는 이름만 적고 바로 대화해요.</p>
+        <div class="mini-guest" aria-hidden="true">
+          <span class="url"><svg class="ic"><use href="#i-link"/></svg>mandu.bizmy.net</span>
+          <div class="row"><span class="in">Sakura</span><span class="go">대화 시작</span></div>
+        </div>
+      </article>
+
+      <article class="tile" data-reveal>
+        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span>
+        <h3>AI 번역 + 내 사전</h3>
+        <p>앞뒤 대화의 흐름을 살피는 AI 번역이 기본이에요. 자주 쓰는 이름과 용어는 내 사전에 넣어 두세요.</p>
+        <div class="dicts" aria-hidden="true">
+          <p class="dict"><svg class="ic"><use href="#i-edit"/></svg>만두카페 <span>→</span> <span lang="en">Mandu Café</span></p>
+          <p class="dict"><svg class="ic"><use href="#i-edit"/></svg>김치찌개 <span>→</span> <span lang="en">Kimchi stew</span></p>
+        </div>
+      </article>
+      <article class="tile t-wide t-split" data-reveal style="--i:1">
+        <div>
+          <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span>
+          <h3>단체방도 각자의 언어로</h3>
+          <p>한 방에 한국어·베트남어·영어·네팔어 사용자가 함께 있어도, 메시지는 사람마다 자기 언어로 보여요.</p>
+        </div>
+        <div class="grp" role="img" aria-label="한국어 공지 한 개가 베트남어, 영어, 네팔어로 각각 번역돼 보이는 단체방 예시">
+          <div class="g-send"><span class="g-who">반장님 · 한국어</span><p class="cb out">내일은 9시까지 출근해 주세요.</p></div>
+          <ul>
+            <li><span class="gav" style="background:#f59e0b">L</span><div><small>Linh · Tiếng Việt</small><p class="cb in" lang="vi">Ngày mai vui lòng đi làm trước 9 giờ.</p></div></li>
+            <li><span class="gav" style="background:#0ea5e9">S</span><div><small>Sam · English</small><p class="cb in" lang="en">Please be at work by 9 tomorrow.</p></div></li>
+            <li><span class="gav" style="background:#10b981">B</span><div><small>Bikash · नेपाली</small><p class="cb in" lang="ne">भोलि ९ बजेसम्म काममा आउनुहोस्।</p></div></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="tile" data-reveal>
+        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span>
+        <h3>원문도 늘 함께</h3>
+        <p>번역된 말풍선 아래에 원문이 같이 보여서, 중요한 말도 안심하고 확인해요.</p>
+        <div class="orig" aria-hidden="true">
+          <p class="cb in" style="background:#fff;box-shadow:var(--sh-sm)">체크인은 오후 3시부터예요.</p>
+          <p class="co" lang="en"><svg class="ic"><use href="#i-spark"/></svg>Check-in starts at 3 p.m.</p>
+        </div>
+      </article>
+      <article class="tile" data-reveal style="--i:1">
+        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-devices"/></svg></span>
+        <h3>어디서나 이어지는 대화</h3>
+        <p>로그인만 하면 휴대폰과 PC 어디서든 같은 대화가 그대로 이어져요.</p>
+        <ul class="devs">
+          <li><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg>웹 브라우저</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>안드로이드 앱</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>아이폰 홈 화면</li>
+        </ul>
+      </article>
+      <article class="tile t-free" data-reveal style="--i:2">
+        <h3>무료로 시작</h3>
+        <p class="free">매월 5,000자 무료</p>
+        <p>받는 사람은 글자가 차감되지 않아요.<br>필요할 때만 늘려 쓰면 돼요.</p>
+        <img src="../stickers/mandu-17.webp" alt="" width="128" height="128" loading="lazy">
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ⑦ 자주 묻는 질문 -->
+<section class="sec alt" id="faq" aria-labelledby="faq-title">
+  <div class="wrap">
+    <header class="sec-hd" data-reveal>
+      <div class="faq-q" aria-hidden="true"><img src="../stickers/mandu-04.webp" alt="" width="72" height="72" loading="lazy"></div>
+      <h2 class="h2" id="faq-title">자주 묻는 질문</h2>
+    </header>
+    <div class="faq">
+      <details data-reveal>
+        <summary>상대방도 만두를 설치해야 하나요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <div class="ans"><p>아니요. 내 링크나 QR을 받은 사람은 앱을 설치하거나 가입하지 않아도 이름만 적고 바로 대화할 수 있어요. 자주 연락하는 사이라면 가입해서 친구로 추가해 두면 더 편해요.</p></div>
+      </details>
+      <details data-reveal>
+        <summary>번역 글자는 누구 것이 쓰이나요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <div class="ans"><p>메시지를 보낸 사람의 한도에서 쓰이고, 받는 사람은 차감되지 않아요. 매장 QR로 들어온 손님과의 대화는 사장님 한도에서, 강의 방은 방장 한도에서 차감돼요.<span class="no-app"> 자세한 계산 방법은 <a href="../pricing.html">요금제 안내</a>에서 볼 수 있어요.</span></p></div>
+      </details>
+      <details data-reveal>
+        <summary>무료로 얼마나 쓸 수 있나요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <div class="ans"><p>매월 5,000자까지 무료로 번역돼요. 방에 나와 같은 언어를 쓰는 사람만 있으면 번역하지 않으니 차감되지 않고, 이모지만 있거나 2자 이하인 메시지도 차감되지 않아요.</p></div>
+      </details>
+      <details data-reveal>
+        <summary>아이폰이나 PC에서도 쓸 수 있나요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <div class="ans"><p>네. 아이폰은 사파리에서 mandu.bizmy.net을 열고 공유 버튼 → ‘홈 화면에 추가’를 누르면 앱처럼 쓸 수 있어요. PC는 크롬·엣지 같은 브라우저로 접속하면 되고, 안드로이드는 구글 플레이에서도 받을 수 있어요.</p></div>
+      </details>
+      <details data-reveal>
+        <summary>어떤 언어를 지원하나요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <div class="ans"><p>한국어, 영어, 일본어, 중국어(간체·번체), 스페인어, 프랑스어, 독일어, 베트남어, 태국어, 몽골어, 힌디어, 포르투갈어, 아랍어, 인도네시아어, 이탈리아어, 덴마크어, 러시아어, 튀르키예어, 우즈베크어, 싱할라어, 타밀어, 네팔어 — 모두 23개 언어로 번역돼요.</p></div>
+      </details>
+      <details data-reveal>
+        <summary>번역이 어색하면 어떻게 하나요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <div class="ans"><p>받은 말풍선 아래의 원문 줄을 누르면 번역 메뉴가 열려요. 이상한 번역은 바로 알려 주실 수 있어요. 자주 틀리는 이름이나 용어는 ‘내 사전’에 등록해 두면 다음부터 그대로 번역돼요.</p></div>
+      </details>
+      <details data-reveal>
+        <summary>가게나 회사에서 여러 명이 함께 쓸 수 있나요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <div class="ans"><p>네. 매장 설정에서 함께 응대할 직원을 최대 10명까지 정할 수 있어요. 여러 지점이나 병원·호텔·공장·기관처럼 규모가 크다면 <a href="mailto:jinjjabg@gmail.com?subject=%5BMANDU%20%EB%8F%84%EC%9E%85%20%EB%AC%B8%EC%9D%98%5D">도입 문의</a>를 주세요. 사용 규모에 맞춰 따로 안내해 드려요.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ⑧ 마지막 권유 -->
+<section class="final" aria-labelledby="final-title">
+  <div class="wrap">
+    <div class="final-card" data-reveal>
+      <div>
+        <h2 class="h2" id="final-title">다른 언어로 건네는 첫인사,<br>오늘 만두로 시작해 보세요</h2>
+        <p class="lead">설치 없이 브라우저에서 바로 열려요. 매월 5,000자는 무료예요.</p>
+        <div class="cta-row">
+          <a class="btn btn-white btn-lg" href="../">웹에서 바로 시작하기<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-line btn-lg no-app" href="https://play.google.com/store/apps/details?id=com.tm.mandu" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Google Play에서 받기</a>
+        </div>
+      </div>
+      <div class="final-stage" aria-hidden="true">
+        <svg class="spk" style="left:12%;top:10%"><use href="#i-spark"/></svg>
+        <svg class="spk" style="right:8%;top:30%;width:16px;height:16px;animation-delay:.9s"><use href="#i-spark"/></svg>
+        <svg class="spk" style="left:24%;bottom:14%;width:12px;height:12px;animation-delay:1.7s"><use href="#i-spark"/></svg>
+        <div class="bouncer">
+          <span class="sh"></span><span class="pf l"></span><span class="pf r"></span>
+          <div class="bd"><img src="mandu.webp" alt="" loading="lazy"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="ft">
+  <div class="wrap">
+    <div class="ft-top">
+      <a class="logo" href="#top" aria-label="MANDU 만두 — 맨 위로"><img src="mandu.webp" alt="" width="326" height="296" loading="lazy">MANDU</a>
+      <nav class="ft-links" aria-label="바로가기">
+        <a href="../">웹에서 시작하기</a>
+        <a class="no-app" href="../pricing.html">요금제</a>
+        <a href="../terms.html">이용약관</a>
+        <a href="../privacy.html"><b>개인정보처리방침</b></a>
+        <a class="no-app" href="../refund.html">환불정책</a>
+      </nav>
+    </div>
+    <p class="ft-info">티엠링크(T.M Link) · 대표 송승훈 · 사업자등록번호 253-63-00948 · 통신판매업 신고 제2026-부산사상구-0340호<br>
+    부산광역시 사상구 가야대로378번길 1 (주례동, 팍스타운) 1704호 · <a href="tel:010-5334-2544">010-5334-2544</a> · <a href="mailto:jinjjabg@gmail.com">jinjjabg@gmail.com</a></p>
+    <p class="ft-copy">© 2026 T.M Link. MANDU — 언어가 달라도 대화는 하나로.</p>
+  </div>
+</footer>
+
+<script>
+// 홈페이지 움직임: ① 스크롤하면 위 메뉴 줄에 배경 ② 휴대폰 메뉴 열고 닫기 ③ 화면에 들어온 부분을 살짝 떠오르게
+(function(){
+  var hd=document.querySelector('.hd');
+  var onScroll=function(){hd.classList.toggle('on',window.scrollY>8);};
+  onScroll();
+  window.addEventListener('scroll',onScroll,{passive:true});
+
+  var btn=document.querySelector('.menu-btn'),menu=document.getElementById('m-nav');
+  var setMenu=function(open){
+    btn.setAttribute('aria-expanded',String(open));
+    btn.setAttribute('aria-label',open?'메뉴 닫기':'메뉴 열기');
+    menu.hidden=!open;hd.classList.toggle('open',open);
+  };
+  btn.addEventListener('click',function(){setMenu(btn.getAttribute('aria-expanded')!=='true');});
+  menu.addEventListener('click',function(e){if(e.target.closest('a'))setMenu(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){setMenu(false);btn.focus();}});
+  window.addEventListener('resize',function(){if(window.innerWidth>1023)setMenu(false);});
+
+  var els=document.querySelectorAll('[data-reveal]');
+  if(!('IntersectionObserver' in window)){els.forEach(function(el){el.classList.add('in');});return;}
+  var io=new IntersectionObserver(function(list){
+    list.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}});
+  },{rootMargin:'0px 0px -8% 0px',threshold:.12});
+  els.forEach(function(el){io.observe(el);});
+})();
+</script>
+</body>
+</html>
