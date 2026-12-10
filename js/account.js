@@ -510,6 +510,7 @@ auth.onAuthStateChanged(async function(user){
       return;
     }
     isGuest=false;
+    _funnelAfterLogin();   // 손님 끝 화면·가입 띠에서 카카오·이메일로 로그인했으면 한 번 센다 (js/guest-exit.js)
 
     // 이메일·비밀번호 가입자는 이메일 인증을 마쳐야 앱을 쓸 수 있다(남의 이메일로 가입해 그 사람 행세하는 것 방지)
     if(_needsEmailVerify(user)){showVerifyScreen(user);return;}
@@ -776,9 +777,10 @@ async function openGuestRoom(){
 
 // 손님 화면 위쪽 '가입하기' — 예전엔 Google만 됐다. 이제 Google(지금 대화 그대로)·카카오·이메일 중에서 고른다.
 function upgradeToGoogle(){
+  _funnel('banner_signup');
   _modSheet(_L('어떻게 가입할까요?','How would you like to sign up?'),[
     {icon:'account_circle',label:_L('Google로 가입 (지금 대화 그대로)','Sign up with Google (keep this chat)'),fn:_linkGuestGoogle},
-    {icon:'login',label:_L('카카오·이메일로 가입 / 로그인','Sign up or sign in with Kakao or email'),fn:showLoginFromGuest}
+    {icon:'login',label:_L('카카오·이메일로 가입 / 로그인','Sign up or sign in with Kakao or email'),fn:function(){_guestSignupFrom();showLoginFromGuest();}}
   ]);
 }
 function _linkGuestGoogle(){
@@ -792,6 +794,7 @@ function _linkGuestGoogle(){
     .then(function(result){
       currentUser=result.user;isGuest=false;
       showToast(_L('가입 완료! 환영해요','Signed up! Welcome'));hideBanner();
+      _guestSignedUp();   // 가입 완료 화면 — 앱 받기 권하기 + 기록 (js/guest-exit.js)
       // 손님 → 회원 전환: 새 토큰(익명 아님)을 받은 뒤 추천인 자동 기록/입력 안내
       currentUser.getIdToken(true).then(function(){setTimeout(afterNewAccountReferral,1200);}).catch(function(){});
       db.collection('users').doc(currentUser.uid).set({
@@ -827,6 +830,7 @@ function checkGuestUpgrade(){
     const sub=document.querySelector('#upgrade-banner .upgrade-sub');
     if(sub){let ref=null;try{ref=JSON.parse(localStorage.getItem('mandu_ref')||'null');}catch(e){}sub.innerHTML=_guestRefText(ref&&ref.id);}
     document.getElementById('upgrade-banner').style.display='block';
+    _funnel('banner_shown');
   }
 }
 

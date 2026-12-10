@@ -707,6 +707,21 @@ I18N_PACK("vi",{
 "보내면 내 사전에 저장돼서, 이 문장은 앞으로 고친 번역으로 보여요":"Sau khi gửi, bản dịch sẽ được lưu vào Từ điển của tôi và từ nay câu này sẽ hiển thị theo bản bạn đã sửa",
 "건너뛰기":"Bỏ qua",
 "보내기":"Gửi",
-"고마워요. 이 문장은 이제 고친 번역으로 보여요":"Cảm ơn bạn! Câu này giờ sẽ hiển thị theo bản bạn đã sửa"
+"고마워요. 이 문장은 이제 고친 번역으로 보여요":"Cảm ơn bạn! Câu này giờ sẽ hiển thị theo bản bạn đã sửa",
+"{name}님과의 대화":"Cuộc trò chuyện với {name}",
+"대화를 마칠까요?":"Rời cuộc trò chuyện?",
+"가입하지 않으면 이 대화는 시간이 지나면 사라져요":"Nếu không đăng ký, cuộc trò chuyện này sẽ biến mất sau một thời gian",
+"답장이 와도 알림을 받을 수 없어요":"Bạn sẽ không nhận được thông báo khi có trả lời",
+"Google로 가입하고 대화 저장":"Đăng ký bằng Google và lưu cuộc trò chuyện",
+"카카오·이메일로 가입":"Đăng ký bằng Kakao hoặc email",
+"지금 대화는 옮겨지지 않아요":"Cuộc trò chuyện này sẽ không được chuyển sang",
+"만두 앱 받기":"Tải ứng dụng MANDU",
+"대화로 돌아가기":"Quay lại cuộc trò chuyện",
+"그냥 나가기":"Rời đi không lưu",
+"가입 완료!":"Đăng ký thành công!",
+"이 대화는 내 계정에 저장됐어요":"Cuộc trò chuyện này đã được lưu vào tài khoản của bạn",
+"앱에서 Google로 로그인하면 이 대화를 이어서 볼 수 있어요":"Đăng nhập bằng Google trong ứng dụng để tiếp tục cuộc trò chuyện này",
+"만두 앱에서 이어서 보기":"Tiếp tục trong ứng dụng MANDU",
+"계속하기":"Tiếp tục"
 }
 });

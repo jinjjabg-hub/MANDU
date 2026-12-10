@@ -707,6 +707,21 @@ I18N_PACK("tr",{
 "보내면 내 사전에 저장돼서, 이 문장은 앞으로 고친 번역으로 보여요":"Gönderdiğinizde Sözlüğüm'e kaydedilir ve bu cümle artık sizin düzelttiğiniz çeviriyle görünür",
 "건너뛰기":"Geç",
 "보내기":"Gönder",
-"고마워요. 이 문장은 이제 고친 번역으로 보여요":"Teşekkürler! Bu cümle artık sizin çevirinizle görünüyor"
+"고마워요. 이 문장은 이제 고친 번역으로 보여요":"Teşekkürler! Bu cümle artık sizin çevirinizle görünüyor",
+"{name}님과의 대화":"{name} ile sohbetiniz",
+"대화를 마칠까요?":"Sohbetten çıkılsın mı?",
+"가입하지 않으면 이 대화는 시간이 지나면 사라져요":"Hesap olmadan bu sohbet bir süre sonra silinir",
+"답장이 와도 알림을 받을 수 없어요":"Yanıt geldiğinde bildirim almazsınız",
+"Google로 가입하고 대화 저장":"Google ile kaydol ve sohbeti sakla",
+"카카오·이메일로 가입":"Kakao veya e-posta ile kaydol",
+"지금 대화는 옮겨지지 않아요":"Bu sohbet taşınmaz",
+"만두 앱 받기":"MANDU uygulamasını indir",
+"대화로 돌아가기":"Sohbete dön",
+"그냥 나가기":"Kaydetmeden çık",
+"가입 완료!":"Kayıt tamamlandı!",
+"이 대화는 내 계정에 저장됐어요":"Bu sohbet hesabınıza kaydedildi",
+"앱에서 Google로 로그인하면 이 대화를 이어서 볼 수 있어요":"Bu sohbete devam etmek için uygulamada Google ile giriş yapın",
+"만두 앱에서 이어서 보기":"MANDU uygulamasında devam et",
+"계속하기":"Devam et"
 }
 });
