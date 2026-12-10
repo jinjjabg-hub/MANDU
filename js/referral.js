@@ -252,6 +252,20 @@ async function _appendFunnelStats(body,days){
     '<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;">'+rows+'</table></div>'+
     '<div style="margin-top:8px;color:var(--outline);font-size:12px;">사람 수는 하루 기준이라 같은 사람이 며칠 누르면 여러 번 세요. Google 가입 완료는 끝 화면·가입 띠 어디서 가입했든 합친 숫자예요. 이번 업데이트 이후부터 쌓여요.</div>';
   body.appendChild(sec);
+  // 사용방법: 어느 설명이 많이 펼쳐졌는지 (많이 읽힌 항목 = 사람들이 헷갈리는 곳)
+  const HN={help_open:'사용방법 메뉴를 염',help_lang:'내 언어 고르기',help_id:'만두 ID 만들기',help_link:'내 링크·QR 보내기',help_friend:'ID로 친구 찾기',help_group:'그룹 대화 만들기',
+    help_fix:'번역이 이상할 때',help_dict:'내 사전',help_photo:'사진 속 글자 번역',help_store:'매장 모드',help_tableqr:'테이블 QR 인쇄',help_usage:'사용량 보기',help_referral:'추천인 보너스',
+    help_push:'알림이 안 와요',help_install:'홈 화면에 앱 추가',help_ttl:'손님 대화가 사라져요',help_contact:'문의하기'};
+  const hk=(d.helpEvents||[]).filter(function(k){return tot[k]&&k!=='help_open'&&HN[k];}).sort(function(a,b){return tot[b].u-tot[a].u;});
+  const opened=tot.help_open||{n:0,u:0};
+  let hr='';
+  hk.forEach(function(k){hr+='<tr><td style="'+td+'text-align:left;">'+_esc(HN[k])+'</td><td style="'+td+'">'+n(tot[k].u)+'</td><td style="'+td+'">'+n(tot[k].n)+'</td></tr>';});
+  const hs=document.createElement('div');
+  hs.innerHTML='<div style="font-weight:800;margin:20px 0 4px;">사용방법 — 많이 펼친 항목 (최근 '+d.days+'일)</div>'+
+    '<div style="margin-bottom:6px;">메뉴를 연 사람 '+n(opened.u)+'명 · '+n(opened.n)+'번</div>'+
+    (hr?'<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;"><tr style="color:var(--outline);"><td style="'+td+'text-align:left;">항목</td><td style="'+td+'">사람</td><td style="'+td+'">횟수</td></tr>'+hr+'</table></div>':'<div style="color:var(--outline);">아직 기록이 없어요</div>')+
+    '<div style="margin-top:8px;color:var(--outline);font-size:12px;">위쪽 항목일수록 사람들이 설명을 많이 찾은 곳이에요 — 화면 자체를 더 쉽게 고칠 후보예요. 회원 메뉴만 기록돼요(손님 첫 화면은 로그인 전이라 기록 안 됨).</div>';
+  body.appendChild(hs);
 }
 // 운영자 전용: 최근 7일 오류 TOP (서버 /api/admin/errors, mandu-server server/error_stats.py)
 async function _appendErrorStats(body){
