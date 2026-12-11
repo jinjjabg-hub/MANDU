@@ -99,8 +99,8 @@ function openInBrowser(){
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <!-- 화면 문구: 한국어·영어 + 필요한 언어 파일 하나만 받는다(원본 i18n.js → tests/frontend/i18n-build.mjs 가 만듦) -->
-<script src="i18n/core.js?v=7"></script>
-<link rel="stylesheet" href="style.css?v=12">
+<script src="i18n/core.js?v=11"></script>
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="mandu-logo" viewBox="0 0 200 200"><ellipse cx="100" cy="88" rx="72" ry="70" fill="#6b38d4"/>
@@ -340,6 +340,7 @@ function openInBrowser(){
   <button class="guest-start-btn" id="guest-start-btn" onclick="startGuestChat()">바로 대화 시작하기</button>
   <div class="guest-ref-hint" id="guest-ref-hint"></div>
   <div class="guest-login-hint"><span id="guest-have-acc">이미 계정이 있으신가요?</span> <span onclick="showLoginFromGuest()" id="guest-login-lnk">로그인</span></div>
+  <div class="guest-login-hint"><span onclick="openHelp()" data-l="How to use">사용방법</span></div>
 </div>
 
 <div id="main-screen">
@@ -455,6 +456,16 @@ function openInBrowser(){
             <div class="spc-email" id="settings-email">—</div>
           </div>
           <button class="spc-edit" onclick="showProfile()"><span class="ms" style="font-size:16px;">edit</span> EDIT</button>
+        </div>
+      </div>
+      <div class="settings-card help-entry">
+        <div class="settings-row" onclick="openHelp()">
+          <div class="settings-icon-wrap"><span class="ms">help</span></div>
+          <div class="settings-row-info">
+            <div class="settings-row-label" data-l="How to use">사용방법</div>
+            <div class="settings-row-sub" data-l="Start here if you are new">처음이라면 여기서 시작하세요</div>
+          </div>
+          <div class="settings-chevron"><span class="ms">chevron_right</span></div>
         </div>
       </div>
       <div class="settings-section-label" data-i18n="settings_section_connect">내 연결 수단</div>
@@ -615,8 +626,8 @@ function openInBrowser(){
         <div class="settings-row" id="err-admin-row" onclick="openErrorAdmin()" style="display:none;border-top:1px solid var(--outline-variant);">
           <div class="settings-icon-wrap"><span class="ms">bug_report</span></div>
           <div class="settings-row-info">
-            <div class="settings-row-label">오류 보기 (관리자)</div>
-            <div class="settings-row-sub">최근 7일 동안 사용자 휴대폰·서버에서 난 오류</div>
+            <div class="settings-row-label">오류·손님 가입 전환 (관리자)</div>
+            <div class="settings-row-sub">최근 7일 오류 + 손님 끝 화면 버튼을 누른 사람 수</div>
           </div>
           <div class="settings-chevron"><span class="ms">chevron_right</span></div>
         </div>
@@ -1267,26 +1278,29 @@ function openInBrowser(){
 
 <script src="js/core.js?v=8"></script>
 <script src="js/error-report.js?v=2"></script>
-<script src="js/account.js?v=17"></script>
-<script src="js/settings.js?v=9"></script>
+<script src="js/account.js?v=18"></script>
+<script src="js/settings.js?v=10"></script>
 <script src="js/discover.js?v=3"></script>
 <script src="js/rooms.js?v=4"></script>
-<script src="js/store.js?v=6"></script>
+<script src="js/store.js?v=7"></script>
 <script src="js/photo-translate.js?v=2"></script>
 <script src="js/login-extra.js?v=10"></script>
-<script src="js/chat.js?v=18"></script>
+<script src="js/chat.js?v=19"></script>
 <script src="js/translate-base.js?v=3"></script>
-<script src="js/referral.js?v=13"></script>
+<script src="js/referral.js?v=17"></script>
 <script src="js/translate.js?v=13"></script>
-<script src="js/chat-tools.js?v=13"></script>
+<script src="js/chat-tools.js?v=14"></script>
 <script src="js/mydict.js?v=7"></script>
 <script src="js/ui-lang.js?v=8"></script>
-<script src="js/billing.js?v=13"></script>
+<script src="js/billing.js?v=14"></script>
 <script src="js/open-in-app.js?v=1"></script>
 <script src="js/send-translate.js?v=4"></script>
 <script src="js/store-dashboard.js?v=1"></script>
 <script src="js/store-qr-print.js?v=2"></script>
 <script src="js/community.js?v=1"></script>
+<script src="js/guest-exit.js?v=1"></script>
+<script src="js/help.js?v=1"></script>
+<script src="js/voice-auto.js?v=1"></script>
 <script src="js/app-start.js?v=5"></script>
 <script src="js/pwa.js?v=1"></script>
 <script src="js/ready.js?v=1"></script>

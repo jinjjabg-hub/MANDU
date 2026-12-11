@@ -24,7 +24,7 @@ const USAGE_SOURCE_LABELS={
   chat:['채팅 자동 번역','Chat auto-translate'],sent:['내가 보낸 메시지 번역','Messages you sent'],older:['이전 메시지 번역','Older messages'],
   ai_retry:['AI로 다시 번역','AI re-translate'],system:['안내 메시지','System messages'],
   dict_preview:['사전 미리보기','Dictionary preview'],dict_save:['사전 저장','Dictionary save'],
-  image:['사진 번역','Photo'],other:['기타','Other']
+  image:['사진 번역','Photo'],talk:['마주보기 통역','Face-to-face interpreter'],other:['기타','Other']
 };
 async function toggleUsageLog(){
   const panel=document.getElementById('usage-log-panel');

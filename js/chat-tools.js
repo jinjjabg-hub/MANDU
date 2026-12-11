@@ -141,12 +141,14 @@ let _voiceRecognition=null,_isListening=false;
 function toggleVoiceInput(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){showToast(t('voice_input_unsupported'));return;}
-  const input=document.getElementById('msg-input');
-  const micBtn=document.getElementById('mic-btn');
+  // 기본은 '말하면 바로 보내기'(js/voice-auto.js). 듣는 중 띠의 [자동 보내기]를 끄면 아래 예전 방식(입력창에만 넣기)
   if(_isListening){
     if(_voiceRecognition)_voiceRecognition.stop();
     return;
   }
+  if(voiceAutoEnabled()||_va.on){toggleVoiceAuto();return;}
+  const input=document.getElementById('msg-input');
+  const micBtn=document.getElementById('mic-btn');
   _voiceRecognition=new SR();
   _voiceRecognition.lang=_voiceLang();
   _voiceRecognition.interimResults=true;
@@ -155,19 +157,11 @@ function toggleVoiceInput(){
   _voiceRecognition.onstart=function(){
     _isListening=true;
     micBtn.classList.add('listening');
+    voiceBarShow(false);
   };
   _voiceRecognition.onresult=function(e){
-    // 안드로이드 크롬은 조각마다 '지금까지 말한 전체'를 다시 주는 경우가 있다
-    // (예: "안녕" → "안녕하세요" → "안녕하세요 만두"). 그대로 이어 붙이면 같은 말이 쌓인다.
-    // 그래서 새 조각이 앞 내용을 포함하면 바꿔 끼우고, 새 내용일 때만 뒤에 붙인다.
-    let transcript='';
-    for(let i=0;i<e.results.length;i++){
-      const part=(e.results[i][0].transcript||'').trim();
-      if(!part)continue;
-      if(!transcript||part.indexOf(transcript)===0)transcript=part;
-      else if(transcript.slice(-part.length)!==part)transcript+=' '+part;
-    }
-    input.value=baseText+transcript;
+    // 안드로이드 크롬이 조각마다 '지금까지 말한 전체'를 다시 주는 문제는 _voiceMerge(js/voice-auto.js)가 정리한다
+    input.value=baseText+_voiceMerge(e.results);
     autoResize(input);updateCharCounter(input);
   };
   _voiceRecognition.onerror=function(e){
@@ -176,6 +170,7 @@ function toggleVoiceInput(){
   _voiceRecognition.onend=function(){
     _isListening=false;
     micBtn.classList.remove('listening');
+    voiceBarHide();
   };
   try{_voiceRecognition.start();}catch(e){showToast(t('voice_input_error'));}
 }

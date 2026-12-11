@@ -103,7 +103,8 @@ async function joinByInvite(){
 }
 
 function handleBack(){
-  if(isGuest){show('guest-screen');}else{currentTab='chats';showMain();}
+  // 손님은 바로 첫 화면으로 보내지 않고 '대화 끝' 화면(가입·앱 받기)을 먼저 보여 준다 (js/guest-exit.js)
+  if(isGuest){showGuestExit();}else{currentTab='chats';showMain();}
 }
 
 let _roomsSoundReady=false,_roomsSoundReadyAt=0;const _roomLastSoundMs={};

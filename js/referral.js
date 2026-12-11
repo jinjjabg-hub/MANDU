@@ -230,6 +230,55 @@ async function _appendLoginStats(body){
     '<div style="margin-top:8px;color:var(--outline);font-size:12px;">한 사람이 여러 방법을 연결했으면 각 방법에 모두 세요. "이 방법만·최근"이 0인 방법은 꺼도 지금 쓰는 사람이 로그인 못 하게 되지 않아요. 전화번호·Apple은 Render 환경변수 LOGIN_PROVIDERS 에서 빼면 꺼져요.</div>';
   body.appendChild(sec);
 }
+// 운영자 전용: 손님 → 가입 전환 (서버 /api/admin/funnel, mandu-server server/funnel_stats.py)
+// 손님 대화 끝 화면(js/guest-exit.js)·대화 중 가입 띠의 버튼을 몇 명이 눌렀는지. '사람'은 하루 기준(같은 사람이 이틀 누르면 2명)
+const _FUNNEL_NAMES={exit_shown:'끝 화면이 보임',exit_google:'└ Google로 가입 누름',exit_other:'└ 카카오·이메일 누름',exit_app:'└ 앱 받기 누름',
+  exit_stay:'└ 대화로 돌아가기',exit_leave:'└ 그냥 나가기',banner_shown:'대화 중 가입 띠가 보임',banner_signup:'└ 띠의 가입하기 누름',
+  signup_google:'✅ Google 가입 완료 (대화 그대로)',signup_other:'✅ 카카오·이메일 로그인 완료',done_app:'└ 가입 후 앱 받기 누름'};
+async function _appendFunnelStats(body,days){
+  const r=await _serverGet('/api/admin/funnel?days='+days);
+  if(!r.ok||!body.isConnected)return;
+  const d=r.data,tot=d.total||{},n=function(v){return Math.round(v||0).toLocaleString();};
+  const td='padding:5px 4px;border-bottom:1px solid var(--outline-variant);text-align:right;white-space:nowrap;';
+  const pct=function(a,b){return b?Math.round(a*100/b)+'%':'-';};
+  const u=function(k){return (tot[k]&&tot[k].u)||0;};
+  let rows='<tr style="color:var(--outline);"><td style="'+td+'text-align:left;">버튼</td><td style="'+td+'">사람</td><td style="'+td+'">횟수</td></tr>';
+  (d.events||Object.keys(_FUNNEL_NAMES)).forEach(function(k){const x=tot[k]||{n:0,u:0};
+    rows+='<tr><td style="'+td+'text-align:left;">'+_esc(_FUNNEL_NAMES[k]||k)+'</td><td style="'+td+'">'+n(x.u)+'</td><td style="'+td+'">'+n(x.n)+'</td></tr>';
+  });
+  const sec=document.createElement('div');
+  sec.innerHTML='<div style="font-weight:800;margin:20px 0 4px;">손님 → 가입 전환 (최근 '+d.days+'일)</div>'+
+    '<div style="margin-bottom:6px;">끝 화면을 본 사람 중 Google 가입 완료 <b>'+pct(u('signup_google'),u('exit_shown')+u('banner_shown'))+'</b> · 끝 화면에서 그냥 나감 '+pct(u('exit_leave'),u('exit_shown'))+'</div>'+
+    '<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;">'+rows+'</table></div>'+
+    '<div style="margin-top:8px;color:var(--outline);font-size:12px;">사람 수는 하루 기준이라 같은 사람이 며칠 누르면 여러 번 세요. Google 가입 완료는 끝 화면·가입 띠 어디서 가입했든 합친 숫자예요. 이번 업데이트 이후부터 쌓여요.</div>';
+  body.appendChild(sec);
+  // 사용방법: 어느 설명이 많이 펼쳐졌는지 (많이 읽힌 항목 = 사람들이 헷갈리는 곳)
+  const HN={help_open:'사용방법 메뉴를 염',help_lang:'내 언어 고르기',help_id:'만두 ID 만들기',help_link:'내 링크·QR 보내기',help_friend:'ID로 친구 찾기',help_group:'그룹 대화 만들기',
+    help_fix:'번역이 이상할 때',help_dict:'내 사전',help_photo:'사진 속 글자 번역',help_store:'매장 모드',help_tableqr:'테이블 QR 인쇄',help_usage:'사용량 보기',help_referral:'추천인 보너스',
+    help_push:'알림이 안 와요',help_install:'홈 화면에 앱 추가',help_ttl:'손님 대화가 사라져요',help_contact:'문의하기'};
+  const hk=(d.helpEvents||[]).filter(function(k){return tot[k]&&k!=='help_open'&&HN[k];}).sort(function(a,b){return tot[b].u-tot[a].u;});
+  const opened=tot.help_open||{n:0,u:0};
+  let hr='';
+  hk.forEach(function(k){hr+='<tr><td style="'+td+'text-align:left;">'+_esc(HN[k])+'</td><td style="'+td+'">'+n(tot[k].u)+'</td><td style="'+td+'">'+n(tot[k].n)+'</td></tr>';});
+  const hs=document.createElement('div');
+  hs.innerHTML='<div style="font-weight:800;margin:20px 0 4px;">사용방법 — 많이 펼친 항목 (최근 '+d.days+'일)</div>'+
+    '<div style="margin-bottom:6px;">메뉴를 연 사람 '+n(opened.u)+'명 · '+n(opened.n)+'번</div>'+
+    (hr?'<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;"><tr style="color:var(--outline);"><td style="'+td+'text-align:left;">항목</td><td style="'+td+'">사람</td><td style="'+td+'">횟수</td></tr>'+hr+'</table></div>':'<div style="color:var(--outline);">아직 기록이 없어요</div>')+
+    '<div style="margin-top:8px;color:var(--outline);font-size:12px;">위쪽 항목일수록 사람들이 설명을 많이 찾은 곳이에요 — 화면 자체를 더 쉽게 고칠 후보예요. 회원 메뉴만 기록돼요(손님 첫 화면은 로그인 전이라 기록 안 됨).</div>';
+  body.appendChild(hs);
+  // 마주보기 통역(talk/index.html): 음성 인식이 매장에서 실제로 잘 되는지 — 실패가 많으면 '서버 음성 인식(2단계)'을 검토
+  const tk=function(k){return tot[k]||{n:0,u:0};};
+  const ok=tk('talk_voice_ok').n,fail=tk('talk_voice_fail').n,typed=tk('talk_typed').n,trOk=ok+typed;
+  const TN=[['talk_open','통역 화면을 염'],['talk_voice_ok','음성 → 번역 성공'],['talk_voice_fail','음성 인식 실패'],['talk_typed','글자로 입력해 번역'],['talk_tts_none','읽어 줄 목소리 없음(글자만)'],['talk_tr_fail','번역 실패(한도·서버)'],['talk_chat_start','대화방: 말하면 바로 보내기 시작'],['talk_chat_sent','└ 음성으로 보낸 메시지'],['talk_chat_err','└ 마이크·인식 오류로 멈춤']];
+  let tr2='';
+  TN.forEach(function(x){const v=tk(x[0]);tr2+='<tr><td style="'+td+'text-align:left;">'+_esc(x[1])+'</td><td style="'+td+'">'+n(v.u)+'</td><td style="'+td+'">'+n(v.n)+'</td></tr>';});
+  const ts=document.createElement('div');
+  ts.innerHTML='<div style="font-weight:800;margin:20px 0 4px;">마주보기 통역 (최근 '+d.days+'일)</div>'+
+    '<div style="margin-bottom:6px;">음성 인식 실패율 <b>'+pct(fail,ok+fail)+'</b> · 글자 입력 비율 '+pct(typed,trOk)+' · 목소리 없음 '+pct(tk('talk_tts_none').n,trOk)+'</div>'+
+    '<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;"><tr style="color:var(--outline);"><td style="'+td+'text-align:left;">항목</td><td style="'+td+'">사람</td><td style="'+td+'">횟수</td></tr>'+tr2+'</table></div>'+
+    '<div style="margin-top:8px;color:var(--outline);font-size:12px;">음성 인식 실패율이 높거나(예: 20% 이상) 글자 입력이 많으면 폰 음성 인식이 매장에서 잘 안 된다는 뜻이에요 — 서버 음성 인식(유료)으로 바꿀지 판단하는 숫자예요. 번역 글자 수는 사용 내역의 \'마주보기 통역\'으로 따로 쌓여요.</div>';
+  body.appendChild(ts);
+}
 // 운영자 전용: 최근 7일 오류 TOP (서버 /api/admin/errors, mandu-server server/error_stats.py)
 async function _appendErrorStats(body){
   const r=await _serverGet('/api/admin/errors?days=7');
@@ -285,10 +334,11 @@ async function openErrorAdmin(){
   ov.style.cssText='position:fixed;inset:0;z-index:9000;background:var(--background);display:flex;flex-direction:column;';
   ov.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--outline-variant);">'+
     '<button class="back-btn" onclick="closeErrorAdmin()"><span class="ms">arrow_back</span></button>'+
-    '<div style="font-size:17px;font-weight:800;flex:1;">오류 보기</div></div>'+
+    '<div style="font-size:17px;font-weight:800;flex:1;">오류·손님 가입 전환</div></div>'+
     '<div id="err-admin-body" style="flex:1;overflow:auto;padding:0 16px 32px;font-size:13px;line-height:1.6;"><div class="discover-spinner"></div></div>';
   document.body.appendChild(ov);
   const body=document.getElementById('err-admin-body');
+  await _appendFunnelStats(body,30);
   await _appendErrorStats(body);
   if(!body.isConnected)return;
   const sp=body.querySelector('.discover-spinner');if(sp)sp.remove();

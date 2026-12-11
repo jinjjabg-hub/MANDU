@@ -14,6 +14,8 @@ on:
       - 'js/**'
       - 'i18n/**'         # i18n.js 에서 자동으로 만든 언어 파일
       - 'class/**'
+      - 'talk/**'         # 마주보기 통역 화면 (비밀 키 검사)
+      - 'home/**'         # 소개 홈페이지 (비밀 키 검사)
       - 'style.css'
       - 'tests/frontend/**'
       - '.github/workflows/frontend-check.yml'
@@ -25,6 +27,8 @@ on:
       - 'js/**'
       - 'i18n/**'         # i18n.js 에서 자동으로 만든 언어 파일
       - 'class/**'
+      - 'talk/**'         # 마주보기 통역 화면 (비밀 키 검사)
+      - 'home/**'         # 소개 홈페이지 (비밀 키 검사)
       - 'style.css'
       - 'tests/frontend/**'
       - '.github/workflows/frontend-check.yml'

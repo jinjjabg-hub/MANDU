@@ -153,6 +153,7 @@ let _exitPressTime=0;
 let _historyInited=false;
 
 function show(id){
+  if(id!=='chat-screen'&&typeof voiceStopAll==='function')voiceStopAll();   // 대화방을 나가면 음성 듣기 멈춤(js/voice-auto.js)
   SCREENS.forEach(function(s){document.getElementById(s).style.display='none';});
   const el=document.getElementById(id);
   el.style.display='flex';
