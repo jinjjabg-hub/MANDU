@@ -772,13 +772,14 @@ I18N_PACK("de",{
 "마주보기 통역":"Gesprächsdolmetscher",
 "폰 하나를 테이블에 놓고 말로 대화해요. 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱·QR이 필요 없고, 번역은 내 한도에서 차감돼요.":"Legen Sie ein Handy auf den Tisch und sprechen Sie. Jede Person tippt auf ihr Mikrofon und spricht; es wird in der anderen Sprache angezeigt und vorgelesen. Kunden brauchen weder App noch QR, die Übersetzungen zählen zu Ihrem Kontingent.",
 "통역 화면 열기":"Dolmetscher öffnen",
-"듣는 중 · 말을 멈추면 바로 보내요":"Hört zu · wird bei einer Pause gesendet",
 "듣는 중 · 보내기를 눌러 보내요":"Hört zu · zum Senden auf Senden tippen",
 "자동 보내기":"Auto-Senden",
 "멈춤":"Stopp",
 "말이 없어서 듣기를 멈췄어요":"Zuhören beendet – keine Sprache erkannt",
 "자동 보내기를 켰어요. 말을 멈추면 바로 보내요":"Auto-Senden an. Nachrichten werden bei einer Pause gesendet",
 "자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Auto-Senden aus. Ihre Worte landen im Eingabefeld",
-"마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Mikrofon nicht verfügbar. Bitte in den Handy-Einstellungen erlauben"
+"마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Mikrofon nicht verfügbar. Bitte in den Handy-Einstellungen erlauben",
+"내 차례 · 말을 멈추면 바로 보내요":"Sie sind dran · wird bei einer Pause gesendet",
+"상대 차례 · 답이 오면 마이크가 켜져요":"Gegenüber ist dran · Mikrofon geht bei Antwort an"
 }
 });

@@ -721,6 +721,7 @@ function loadMessages(keepLimit){
       snap.docChanges().forEach(function(c){
         if(c.type!=='modified')return;
         const md=c.doc.data();if(md.uid!==currentUser.uid||!md.createdAt||!md.createdAt.toMillis)return;
+        if(typeof voiceAutoMine==='function')voiceAutoMine(md.createdAt.toMillis());   // 차례대로 듣기(js/voice-auto.js)
         const el=container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]');
         if(el){el.dataset.ts=String(md.createdAt.toMillis());_paintReceipt(el);}
       });
@@ -775,15 +776,16 @@ function loadMessages(keepLimit){
           banner.appendChild(btn);
         }
       }else{
-        let gotOthers=false;
+        let gotOthers=false,othersMs=0;
         changes.forEach(function(c){
           const md=Object.assign(c.doc.data(),{_id:c.doc.id});
           renderMsg(md);
-          if(md.uid!==currentUser.uid)gotOthers=true;
+          if(md.uid!==currentUser.uid){gotOthers=true;if(md.createdAt&&md.createdAt.toMillis)othersMs=Math.max(othersMs,md.createdAt.toMillis());}
           if(md.uid&&md.uid!==currentUser.uid&&!isRoomMuted(currentRoomId))playNotificationSound(currentRoomId);
         });
         // 방을 열어 둔 채 받은 메시지도 '읽음'으로 기록한다 (예전엔 방을 다시 열어야만 읽음이 됐다)
         if(gotOthers&&!document.hidden)markRead(currentRoomId);
+        if(gotOthers&&typeof voiceAutoOnOthers==='function')voiceAutoOnOthers(othersMs);   // 말하면 바로 보내기: 상대 메시지가 오면 내 차례(js/voice-auto.js)
       }
       const wasFirst=firstLoad;
       firstLoad=false;

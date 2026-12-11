@@ -2979,27 +2979,8 @@ const L_T_TALK={
 }
 };
 Object.keys(L_T_TALK).forEach(function(k){Object.keys(L_T_TALK[k]).forEach(function(l){L_T[l]=L_T[l]||{};L_T[l][k]=L_T_TALK[k][l];});});
-// 말하면 바로 보내기 (대화방 음성 자동 보내기, js/voice-auto.js)
+// 말하면 바로 보내기·차례대로 듣기 (대화방 음성 자동 보내기, js/voice-auto.js)
 const L_T_VOICE={
-"듣는 중 · 말을 멈추면 바로 보내요": {
-"ja": "聞いています · 話し終えるとすぐ送信",
-"zh": "正在听 · 停顿后自动发送",
-"zh-TW": "正在聽 · 停頓後自動傳送",
-"es": "Escuchando · se envía al hacer una pausa",
-"fr": "J'écoute · envoi dès que vous faites une pause",
-"de": "Hört zu · wird bei einer Pause gesendet",
-"vi": "Đang nghe · ngừng nói là gửi ngay",
-"th": "กำลังฟัง · หยุดพูดแล้วส่งทันที",
-"mn": "Сонсож байна · яриа зогсоход шууд илгээнэ",
-"hi": "सुन रहे हैं · रुकते ही भेज देंगे",
-"pt": "Ouvindo · envia quando você faz uma pausa",
-"ar": "أستمع · يُرسل عند توقفك عن الكلام",
-"id": "Mendengarkan · terkirim saat Anda berhenti bicara",
-"it": "In ascolto · invia quando fai una pausa",
-"da": "Lytter · sendes når du holder pause",
-"ru": "Слушаю · отправлю, когда сделаете паузу",
-"tr": "Dinliyorum · durduğunuzda hemen gönderilir"
-},
 "듣는 중 · 보내기를 눌러 보내요": {
 "ja": "聞いています · 送信ボタンで送信",
 "zh": "正在听 · 点发送按钮发送",
@@ -3132,6 +3113,44 @@ const L_T_VOICE={
 "da": "Mikrofonen kan ikke bruges. Tillad den i telefonens indstillinger",
 "ru": "Микрофон недоступен. Разрешите его в настройках телефона",
 "tr": "Mikrofon kullanılamıyor. Telefon ayarlarından izin verin"
+},
+"내 차례 · 말을 멈추면 바로 보내요": {
+"ja": "あなたの番 · 話し終えるとすぐ送信",
+"zh": "轮到你 · 停顿后自动发送",
+"zh-TW": "輪到你 · 停頓後自動傳送",
+"es": "Tu turno · se envía al hacer una pausa",
+"fr": "À vous · envoi dès que vous faites une pause",
+"de": "Sie sind dran · wird bei einer Pause gesendet",
+"vi": "Đến lượt bạn · ngừng nói là gửi ngay",
+"th": "ตาคุณ · หยุดพูดแล้วส่งทันที",
+"mn": "Таны ээлж · яриа зогсоход шууд илгээнэ",
+"hi": "आपकी बारी · रुकते ही भेज देंगे",
+"pt": "Sua vez · envia quando você faz uma pausa",
+"ar": "دورك · يُرسل عند توقفك عن الكلام",
+"id": "Giliran Anda · terkirim saat Anda berhenti bicara",
+"it": "Tocca a te · invia quando fai una pausa",
+"da": "Din tur · sendes når du holder pause",
+"ru": "Ваша очередь · отправлю, когда сделаете паузу",
+"tr": "Sıra sizde · durduğunuzda hemen gönderilir"
+},
+"상대 차례 · 답이 오면 마이크가 켜져요": {
+"ja": "相手の番 · 返信が来るとマイクがオンになります",
+"zh": "轮到对方 · 对方回复后麦克风会打开",
+"zh-TW": "輪到對方 · 對方回覆後麥克風會開啟",
+"es": "Turno del otro · el micrófono se activa cuando responda",
+"fr": "Au tour de l'autre · le micro s'active à sa réponse",
+"de": "Gegenüber ist dran · Mikrofon geht bei Antwort an",
+"vi": "Lượt người kia · micro sẽ bật khi họ trả lời",
+"th": "ตาอีกฝ่าย · ไมค์จะเปิดเมื่ออีกฝ่ายตอบ",
+"mn": "Нөгөө хүний ээлж · хариу ирэхэд микрофон асна",
+"hi": "उनकी बारी · जवाब आने पर माइक चालू होगा",
+"pt": "Vez do outro · o microfone liga quando responderem",
+"ar": "دور الطرف الآخر · يعمل الميكروفون عند الرد",
+"id": "Giliran lawan bicara · mikrofon menyala saat mereka membalas",
+"it": "Tocca all'altro · il microfono si accende alla risposta",
+"da": "Den andens tur · mikrofonen tænder, når de svarer",
+"ru": "Очередь собеседника · микрофон включится, когда он ответит",
+"tr": "Karşı tarafın sırası · yanıt gelince mikrofon açılır"
 }
 };
 Object.keys(L_T_VOICE).forEach(function(k){Object.keys(L_T_VOICE[k]).forEach(function(l){L_T[l]=L_T[l]||{};L_T[l][k]=L_T_VOICE[k][l];});});

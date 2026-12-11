@@ -157,7 +157,7 @@ function toggleVoiceInput(){
   _voiceRecognition.onstart=function(){
     _isListening=true;
     micBtn.classList.add('listening');
-    voiceBarShow(false);
+    voiceBarShow('manual');
   };
   _voiceRecognition.onresult=function(e){
     // 안드로이드 크롬이 조각마다 '지금까지 말한 전체'를 다시 주는 문제는 _voiceMerge(js/voice-auto.js)가 정리한다
