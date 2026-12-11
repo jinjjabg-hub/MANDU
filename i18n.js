@@ -2918,3 +2918,64 @@ const L_T_HELP={
 "Sohbet kaydedilir, yanıt bildirimleri alırsınız ve uygulamada devam edebilirsiniz."]
 };
 Object.keys(L_T_HELP).forEach(function(l){L_T[l]=L_T[l]||{};L_T_HELP_KO.forEach(function(k,i){L_T[l][k]=L_T_HELP[l][i];});});
+// 마주보기 통역 (매장 설정 버튼 js/store.js, 사용 내역 이름표 js/billing.js) — 통역 화면 talk/index.html 의 문구는 그 파일 안에 있다
+const L_T_TALK={
+"마주보기 통역": {
+"ja": "対面通訳",
+"zh": "面对面口译",
+"zh-TW": "面對面口譯",
+"es": "Intérprete cara a cara",
+"fr": "Interprète face à face",
+"de": "Gesprächsdolmetscher",
+"vi": "Phiên dịch trực tiếp",
+"th": "ล่ามแบบเผชิญหน้า",
+"mn": "Нүүр тулсан орчуулга",
+"hi": "आमने-सामने दुभाषिया",
+"pt": "Intérprete cara a cara",
+"ar": "مترجم وجهاً لوجه",
+"id": "Penerjemah tatap muka",
+"it": "Interprete faccia a faccia",
+"da": "Ansigt-til-ansigt-tolk",
+"ru": "Устный перевод лицом к лицу",
+"tr": "Yüz yüze tercüman"
+},
+"폰 하나를 테이블에 놓고 말로 대화해요. 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱·QR이 필요 없고, 번역은 내 한도에서 차감돼요.": {
+"ja": "スマホ1台をテーブルに置いて話します。それぞれ自分側のマイクを押して話すと、相手の言語に翻訳して表示し、読み上げます。お客様はアプリもQRも不要で、翻訳はあなたの上限から差し引かれます。",
+"zh": "把一部手机放在桌上用说话交流。双方各自按自己这边的麦克风说话，就会翻译成对方的语言显示并朗读。顾客无需应用或二维码，翻译从您的额度中扣除。",
+"zh-TW": "把一支手機放在桌上用說話交流。雙方各自按自己這邊的麥克風說話，就會翻譯成對方的語言顯示並朗讀。顧客不需要應用程式或 QR 碼，翻譯從您的額度中扣除。",
+"es": "Pon un teléfono en la mesa y habla. Cada persona toca su micrófono y habla; se muestra y se lee en voz alta en el idioma del otro. El cliente no necesita app ni QR, y las traducciones usan tu cuota.",
+"fr": "Posez un téléphone sur la table et parlez. Chacun appuie sur son micro et parle ; c'est affiché et lu à voix haute dans la langue de l'autre. Le client n'a besoin ni d'appli ni de QR, et les traductions utilisent votre quota.",
+"de": "Legen Sie ein Handy auf den Tisch und sprechen Sie. Jede Person tippt auf ihr Mikrofon und spricht; es wird in der anderen Sprache angezeigt und vorgelesen. Kunden brauchen weder App noch QR, die Übersetzungen zählen zu Ihrem Kontingent.",
+"vi": "Đặt một điện thoại lên bàn và nói chuyện. Mỗi người nhấn micro phía mình và nói, nội dung sẽ được dịch sang ngôn ngữ của người kia, hiển thị và đọc to. Khách không cần ứng dụng hay QR, bản dịch được trừ vào hạn mức của bạn.",
+"th": "วางโทรศัพท์เครื่องเดียวบนโต๊ะแล้วคุยกัน แต่ละคนแตะไมค์ฝั่งตัวเองแล้วพูด ระบบจะแปลเป็นภาษาของอีกฝ่าย แสดงและอ่านออกเสียง ลูกค้าไม่ต้องใช้แอปหรือ QR และการแปลจะหักจากโควตาของคุณ",
+"mn": "Нэг утсыг ширээн дээр тавиад ярилцана. Хүн бүр өөрийн талын микрофоныг дараад ярихад нөгөө хүний хэл рүү орчуулж харуулаад уншиж өгнө. Үйлчлүүлэгчид апп, QR хэрэггүй бөгөөд орчуулга таны хязгаараас хасагдана.",
+"hi": "एक फ़ोन टेबल पर रखें और बात करें। हर व्यक्ति अपनी तरफ़ का माइक दबाकर बोले, सामने वाले की भाषा में अनुवाद दिखाया और पढ़कर सुनाया जाएगा। ग्राहक को ऐप या QR की ज़रूरत नहीं, अनुवाद आपकी सीमा से कटेगा।",
+"pt": "Coloque um celular na mesa e converse. Cada pessoa toca no seu microfone e fala; aparece e é lido em voz alta no idioma do outro. O cliente não precisa de app nem QR, e as traduções usam sua cota.",
+"ar": "ضع هاتفاً واحداً على الطاولة وتحدثا. يضغط كل شخص على الميكروفون من جهته ويتكلم، فتظهر الترجمة بلغة الآخر وتُقرأ بصوت عالٍ. لا يحتاج العميل إلى تطبيق أو رمز QR، وتُحتسب الترجمة من حصتك.",
+"id": "Letakkan satu ponsel di meja lalu bicara. Masing-masing mengetuk mikrofon di sisinya dan berbicara; hasilnya ditampilkan dan dibacakan dalam bahasa lawan bicara. Pelanggan tidak perlu aplikasi atau QR, dan terjemahan memakai kuota Anda.",
+"it": "Metti un telefono sul tavolo e parlate. Ognuno tocca il proprio microfono e parla; viene mostrato e letto ad alta voce nella lingua dell'altro. Il cliente non ha bisogno di app né di QR e le traduzioni usano la tua quota.",
+"da": "Læg én telefon på bordet og tal sammen. Hver person trykker på sin mikrofon og taler; det vises og læses højt på den andens sprog. Kunden behøver ingen app eller QR, og oversættelser trækkes fra din kvote.",
+"ru": "Положите один телефон на стол и говорите. Каждый нажимает свой микрофон и говорит — перевод на язык собеседника показывается и озвучивается. Клиенту не нужны приложение и QR, перевод списывается с вашего лимита.",
+"tr": "Tek bir telefonu masaya koyun ve konuşun. Herkes kendi tarafındaki mikrofona dokunup konuşur; karşı tarafın dilinde gösterilir ve sesli okunur. Müşterinin uygulamaya veya QR'a ihtiyacı yoktur, çeviriler kotanızdan düşülür."
+},
+"통역 화면 열기": {
+"ja": "通訳画面を開く",
+"zh": "打开口译界面",
+"zh-TW": "開啟口譯畫面",
+"es": "Abrir intérprete",
+"fr": "Ouvrir l'interprète",
+"de": "Dolmetscher öffnen",
+"vi": "Mở màn hình phiên dịch",
+"th": "เปิดหน้าล่าม",
+"mn": "Орчуулгын дэлгэц нээх",
+"hi": "दुभाषिया खोलें",
+"pt": "Abrir intérprete",
+"ar": "فتح المترجم",
+"id": "Buka penerjemah",
+"it": "Apri interprete",
+"da": "Åbn tolk",
+"ru": "Открыть переводчик",
+"tr": "Tercümanı aç"
+}
+};
+Object.keys(L_T_TALK).forEach(function(k){Object.keys(L_T_TALK[k]).forEach(function(l){L_T[l]=L_T[l]||{};L_T[l][k]=L_T_TALK[k][l];});});

@@ -266,6 +266,18 @@ async function _appendFunnelStats(body,days){
     (hr?'<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;"><tr style="color:var(--outline);"><td style="'+td+'text-align:left;">항목</td><td style="'+td+'">사람</td><td style="'+td+'">횟수</td></tr>'+hr+'</table></div>':'<div style="color:var(--outline);">아직 기록이 없어요</div>')+
     '<div style="margin-top:8px;color:var(--outline);font-size:12px;">위쪽 항목일수록 사람들이 설명을 많이 찾은 곳이에요 — 화면 자체를 더 쉽게 고칠 후보예요. 회원 메뉴만 기록돼요(손님 첫 화면은 로그인 전이라 기록 안 됨).</div>';
   body.appendChild(hs);
+  // 마주보기 통역(talk/index.html): 음성 인식이 매장에서 실제로 잘 되는지 — 실패가 많으면 '서버 음성 인식(2단계)'을 검토
+  const tk=function(k){return tot[k]||{n:0,u:0};};
+  const ok=tk('talk_voice_ok').n,fail=tk('talk_voice_fail').n,typed=tk('talk_typed').n,trOk=ok+typed;
+  const TN=[['talk_open','통역 화면을 염'],['talk_voice_ok','음성 → 번역 성공'],['talk_voice_fail','음성 인식 실패'],['talk_typed','글자로 입력해 번역'],['talk_tts_none','읽어 줄 목소리 없음(글자만)'],['talk_tr_fail','번역 실패(한도·서버)']];
+  let tr2='';
+  TN.forEach(function(x){const v=tk(x[0]);tr2+='<tr><td style="'+td+'text-align:left;">'+_esc(x[1])+'</td><td style="'+td+'">'+n(v.u)+'</td><td style="'+td+'">'+n(v.n)+'</td></tr>';});
+  const ts=document.createElement('div');
+  ts.innerHTML='<div style="font-weight:800;margin:20px 0 4px;">마주보기 통역 (최근 '+d.days+'일)</div>'+
+    '<div style="margin-bottom:6px;">음성 인식 실패율 <b>'+pct(fail,ok+fail)+'</b> · 글자 입력 비율 '+pct(typed,trOk)+' · 목소리 없음 '+pct(tk('talk_tts_none').n,trOk)+'</div>'+
+    '<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;"><tr style="color:var(--outline);"><td style="'+td+'text-align:left;">항목</td><td style="'+td+'">사람</td><td style="'+td+'">횟수</td></tr>'+tr2+'</table></div>'+
+    '<div style="margin-top:8px;color:var(--outline);font-size:12px;">음성 인식 실패율이 높거나(예: 20% 이상) 글자 입력이 많으면 폰 음성 인식이 매장에서 잘 안 된다는 뜻이에요 — 서버 음성 인식(유료)으로 바꿀지 판단하는 숫자예요. 번역 글자 수는 사용 내역의 \'마주보기 통역\'으로 따로 쌓여요.</div>';
+  body.appendChild(ts);
 }
 // 운영자 전용: 최근 7일 오류 TOP (서버 /api/admin/errors, mandu-server server/error_stats.py)
 async function _appendErrorStats(body){

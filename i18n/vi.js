@@ -768,6 +768,9 @@ I18N_PACK("vi",{
 "해결되지 않으면 메일로 알려 주세요. 3영업일 이내에 답해 드려요.":"Nếu chưa giải quyết được, hãy gửi email cho chúng tôi. Chúng tôi trả lời trong vòng 3 ngày làm việc.",
 "내가 쓴 말은 상대의 언어로, 상대의 말은 내 언어로 자동 번역돼요.":"Lời bạn viết được tự động dịch sang ngôn ngữ của đối phương, và lời họ viết được dịch sang ngôn ngữ của bạn.",
 "가입하지 않으면 대화방은 일정 기간 뒤 삭제돼요. 가입하면 계속 볼 수 있어요.":"Nếu không đăng ký, phòng chat sẽ bị xóa sau một thời gian. Đăng ký rồi bạn có thể xem mãi.",
-"대화가 저장되고, 답장 알림을 받고, 앱에서 이어서 볼 수 있어요.":"Cuộc trò chuyện được lưu, bạn nhận thông báo khi có trả lời và có thể xem tiếp trong ứng dụng."
+"대화가 저장되고, 답장 알림을 받고, 앱에서 이어서 볼 수 있어요.":"Cuộc trò chuyện được lưu, bạn nhận thông báo khi có trả lời và có thể xem tiếp trong ứng dụng.",
+"마주보기 통역":"Phiên dịch trực tiếp",
+"폰 하나를 테이블에 놓고 말로 대화해요. 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱·QR이 필요 없고, 번역은 내 한도에서 차감돼요.":"Đặt một điện thoại lên bàn và nói chuyện. Mỗi người nhấn micro phía mình và nói, nội dung sẽ được dịch sang ngôn ngữ của người kia, hiển thị và đọc to. Khách không cần ứng dụng hay QR, bản dịch được trừ vào hạn mức của bạn.",
+"통역 화면 열기":"Mở màn hình phiên dịch"
 }
 });

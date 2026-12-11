@@ -1,4 +1,4 @@
-// 만두 클래스 — 화면 오류를 운영자에게 알리기 (감사 ST-01)
+// 만두 클래스·마주보기 통역 — 화면 오류를 운영자에게 알리기 (감사 ST-01)
 // 왜: 실시간 수업은 다시 할 수 없다. 강의실에서 자막이 멈춰도 지금까지는 운영자가 교수님 연락 전까지 몰랐고, 원인을 알 자료도 없었다.
 // 어디로: 1) 만두 서버 /api/errors/report → 운영자 화면 '최근 7일 오류' (메신저 js/error-report.js 와 같은 곳·같은 기준)
 //         2) Sentry(tm-link/mandu-web) — 처리 못 한 코드 오류는 화면의 Sentry Loader 가 알아서 보낸다.
@@ -10,9 +10,11 @@
 //          자막 글은 넘기지 않는다(오류 객체나 'HTTP 503' 같은 짧은 글만).
 (() => {
   const SERVER = 'https://mandu-server.onrender.com';
-  const TEACHER = /teacher\.html$/.test(location.pathname);
-  const PAGE = TEACHER ? '만두 클래스(교수님)' : '만두 클래스(학생)';   // 운영자 화면에 이대로 보인다
-  const TAG = TEACHER ? 'class-teacher' : 'class-student';           // Sentry 에서 거르는 이름
+  // 마주보기 통역(talk/index.html)도 이 파일을 함께 쓴다 — 로그인한 사장님 화면이라 교수님 화면처럼 토큰을 보낸다
+  const TALK = /\/talk\/(index\.html)?$/.test(location.pathname);
+  const TEACHER = TALK || /teacher\.html$/.test(location.pathname);   // TEACHER = 로그인한 사람이 쓰는 화면
+  const PAGE = TALK ? '마주보기 통역' : TEACHER ? '만두 클래스(교수님)' : '만두 클래스(학생)';   // 운영자 화면에 이대로 보인다
+  const TAG = TALK ? 'talk' : TEACHER ? 'class-teacher' : 'class-student';                    // Sentry 에서 거르는 이름
   const OURS = /^https?:\/\/(mandu\.bizmy\.net|jinjjabg-hub\.github\.io|localhost|127\.0\.0\.1)(:\d+)?\//;
   const strip = u => String(u || '').split(/[?#]/)[0];
   const file = u => strip(u).replace(OURS, '');

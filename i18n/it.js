@@ -768,6 +768,9 @@ I18N_PACK("it",{
 "해결되지 않으면 메일로 알려 주세요. 3영업일 이내에 답해 드려요.":"Se non si risolve, scrivici via e-mail. Rispondiamo entro 3 giorni lavorativi.",
 "내가 쓴 말은 상대의 언어로, 상대의 말은 내 언어로 자동 번역돼요.":"Ciò che scrivi viene tradotto automaticamente nella lingua dell'altra persona, e ciò che scrive lei nella tua.",
 "가입하지 않으면 대화방은 일정 기간 뒤 삭제돼요. 가입하면 계속 볼 수 있어요.":"Senza registrazione la stanza viene eliminata dopo un po'. Con la registrazione puoi continuare a vederla.",
-"대화가 저장되고, 답장 알림을 받고, 앱에서 이어서 볼 수 있어요.":"La chat viene salvata, ricevi le notifiche di risposta e puoi continuare nell'app."
+"대화가 저장되고, 답장 알림을 받고, 앱에서 이어서 볼 수 있어요.":"La chat viene salvata, ricevi le notifiche di risposta e puoi continuare nell'app.",
+"마주보기 통역":"Interprete faccia a faccia",
+"폰 하나를 테이블에 놓고 말로 대화해요. 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱·QR이 필요 없고, 번역은 내 한도에서 차감돼요.":"Metti un telefono sul tavolo e parlate. Ognuno tocca il proprio microfono e parla; viene mostrato e letto ad alta voce nella lingua dell'altro. Il cliente non ha bisogno di app né di QR e le traduzioni usano la tua quota.",
+"통역 화면 열기":"Apri interprete"
 }
 });
