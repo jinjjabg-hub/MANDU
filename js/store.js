@@ -129,6 +129,8 @@ async function openQuickReplies(){
     }};
   }));
 }
+// 마주보기 통역(talk/index.html — 별도 화면): 폰 하나로 사장님·손님이 말로 대화. 같은 사이트라 로그인이 그대로 이어진다
+function openTalkMode(){location.href='talk/';}
 // ── 매장 설정 화면 ──
 let _storeDraft=null;
 async function showStoreSettings(){
@@ -149,6 +151,9 @@ async function showStoreSettings(){
         '<button onclick="printQrStand()"><span class="ms">print</span>'+_L('인쇄·PDF','Print / PDF')+'</button>'+
         '<button onclick="copyStoreLink()"><span class="ms">link</span>'+_L('매장 링크 복사','Copy store link')+'</button></div>'+
         '<div class="store-sec-desc" style="margin-top:8px;">'+_L('이 QR·링크는 매장 손님용이에요(직원과 함께 보는 매장 대화방). 친구·지인에게는 프로필의 내 QR을 보여 주세요(1:1 대화).','This QR/link is for store customers (a store chat shared with your staff). For friends, show your own QR in your profile (1:1 chat).')+'</div></div>'+
+      '<div class="store-sec"><div class="store-sec-hd"><span>'+_L('마주보기 통역','Face-to-face interpreter')+'</span></div>'+
+        '<div class="store-sec-desc">'+_L('폰 하나를 테이블에 놓고 말로 대화해요. 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱·QR이 필요 없고, 번역은 내 한도에서 차감돼요.','Put one phone on the table and talk. Each person taps their own mic and speaks; it is shown and read aloud in the other language. Customers need no app or QR, and translations use your quota.')+'</div>'+
+        '<div class="store-qr-btns"><button onclick="openTalkMode()"><span class="ms">record_voice_over</span>'+_L('통역 화면 열기','Open interpreter')+'</button></div></div>'+
       '<div class="store-sec"><div class="store-sec-hd"><span>'+_L('손님 첫 화면 안내','Customer welcome screen')+'</span><div class="toggle" id="store-welcome-toggle"></div></div>'+
         '<div class="store-sec-desc">'+_L('내 QR·링크로 들어온 손님(로그인 없이)이 이름을 적기 전 첫 화면에 보이고, 대화방에 들어가면 안내 메시지로도 올라가요(손님 언어로 번역). 이벤트·메뉴 안내나 앱 설치 안내에 써 보세요.','Shown on the first screen to customers who open your QR or link without signing in, and posted in the chat as a notice when they enter (translated to their language). Use it for events, menus or an app download guide.')+'</div>'+
         '<textarea class="store-ta" id="store-welcome" maxlength="300" placeholder="'+_L('예) 어서오세요! MANDU 앱을 받으면 다음에도 바로 대화할 수 있어요.','e.g. Welcome! Get the MANDU app to chat with us anytime.')+'"></textarea>'+

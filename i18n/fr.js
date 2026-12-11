@@ -768,6 +768,17 @@ I18N_PACK("fr",{
 "해결되지 않으면 메일로 알려 주세요. 3영업일 이내에 답해 드려요.":"Si le problème persiste, écrivez-nous par e-mail. Nous répondons sous 3 jours ouvrés.",
 "내가 쓴 말은 상대의 언어로, 상대의 말은 내 언어로 자동 번역돼요.":"Ce que vous écrivez est traduit automatiquement dans la langue de l'autre, et ce qu'il écrit dans la vôtre.",
 "가입하지 않으면 대화방은 일정 기간 뒤 삭제돼요. 가입하면 계속 볼 수 있어요.":"Sans inscription, le salon est supprimé après un certain temps. Avec un compte, vous pouvez le consulter durablement.",
-"대화가 저장되고, 답장 알림을 받고, 앱에서 이어서 볼 수 있어요.":"La discussion est conservée, vous recevez les notifications de réponse et pouvez continuer dans l'app."
+"대화가 저장되고, 답장 알림을 받고, 앱에서 이어서 볼 수 있어요.":"La discussion est conservée, vous recevez les notifications de réponse et pouvez continuer dans l'app.",
+"마주보기 통역":"Interprète face à face",
+"폰 하나를 테이블에 놓고 말로 대화해요. 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱·QR이 필요 없고, 번역은 내 한도에서 차감돼요.":"Posez un téléphone sur la table et parlez. Chacun appuie sur son micro et parle ; c'est affiché et lu à voix haute dans la langue de l'autre. Le client n'a besoin ni d'appli ni de QR, et les traductions utilisent votre quota.",
+"통역 화면 열기":"Ouvrir l'interprète",
+"듣는 중 · 말을 멈추면 바로 보내요":"J'écoute · envoi dès que vous faites une pause",
+"듣는 중 · 보내기를 눌러 보내요":"J'écoute · appuyez sur envoyer",
+"자동 보내기":"Envoi auto",
+"멈춤":"Arrêter",
+"말이 없어서 듣기를 멈췄어요":"Écoute arrêtée : aucune parole",
+"자동 보내기를 켰어요. 말을 멈추면 바로 보내요":"Envoi auto activé. Le message part dès que vous faites une pause",
+"자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Envoi auto désactivé. Vos paroles vont dans la zone de message",
+"마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Micro indisponible. Autorisez-le dans les réglages du téléphone"
 }
 });

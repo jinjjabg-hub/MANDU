@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>만두 마주보기 통역</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#16181d">
+<link rel="icon" href="../icon-192.png">
+<!-- 오류 알림: 운영자 화면 '최근 7일 오류'(페이지 이름 '마주보기 통역') + Sentry. 설명은 ../class/report.js 맨 위 -->
+<script src="../class/report.js?v=2"></script>
+<script src="https://js.sentry-cdn.com/084ca1d5eaf48630f0854bf98c582e1c.min.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-auth-compat.js"></script>
+<!--
+  마주보기 통역 (1단계 시제품)
+  왜: 매장에서 사장님과 외국인 손님이 폰 하나를 테이블에 놓고 말로 대화하게 하려고. 손님은 앱·로그인·QR이 필요 없다.
+  어떻게: ① 폰의 음성 인식(무료)이 말을 글자로 → ② 만두 서버 /api/translate 가 번역(사장님 플랜 한도에서 차감, 사용 내역 '마주보기 통역')
+          → ③ 상대 쪽 화면에 크게 보여 주고 폰이 소리로 읽어 줌(무료).
+  화면: 아래 절반 = 나(로그인한 사람), 위 절반 = 상대(180도 돌아가 있어 테이블 맞은편에서 바로 읽힘).
+  기록: 음성 인식 성공·실패, 글자 입력, 목소리 없음, 번역 실패 횟수만 모아서 /api/funnel/event 로 보낸다(원문·언어는 안 보냄)
+        → 운영자 화면 '마주보기 통역'. 이 숫자로 '서버 음성 인식(2단계)'으로 바꿀지 정한다.
+-->
+<style>
+:root{--bg:#16181d;--me:#1f8a5b;--you:#2b6cdf;--card:#fff;--ink:#16181d;--sub:#6b7280;--line:#e5e7eb;--bad:#d93025}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans",sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer;border:0}
+.hidden{display:none!important}
+#app{height:100vh;height:100dvh;display:grid;grid-template-rows:1fr auto 1fr}
+.side{display:flex;flex-direction:column;min-height:0;background:var(--card);padding:10px 12px 12px}
+#sideB{transform:rotate(180deg)}
+.hd{display:flex;align-items:center;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;background:#f1f3f5;border-radius:999px;padding:7px 14px;font-size:16px;font-weight:700}
+.chip .arr{font-size:11px;color:var(--sub)}
+.who{margin-left:auto;font-size:12px;color:var(--sub)}
+.log{flex:1;overflow-y:auto;padding:6px 2px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.hint{margin:auto;color:var(--sub);font-size:16px;text-align:center;line-height:1.5;padding:0 12px}
+.msg{max-width:92%;line-height:1.4;word-break:break-word}
+.msg.them{align-self:flex-start;font-size:26px;font-weight:700}
+.msg.me{align-self:flex-end;text-align:right;font-size:16px;color:var(--sub)}
+.msg .sm{display:block;font-size:13px;font-weight:400;color:var(--sub);margin-top:3px}
+.msg.them .sm{font-size:14px}
+.msg .st{color:var(--bad)}
+.msg.wait{opacity:.6}
+.live{min-height:24px;color:var(--sub);font-style:italic;font-size:18px;padding:2px}
+.note{font-size:14px;color:var(--bad);min-height:0;text-align:center}
+.note:empty{display:none}
+.ctl{display:flex;align-items:center;justify-content:center;gap:18px;padding-top:6px}
+.mic{width:76px;height:76px;border-radius:50%;color:#fff;font-size:34px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#sideA .mic{background:var(--me)} #sideB .mic{background:var(--you)}
+.mic.on{background:var(--bad)!important;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,48,37,.5)}100%{box-shadow:0 0 0 18px rgba(217,48,37,0)}}
+.mic:disabled{opacity:.3}
+.miclbl{font-size:13px;color:var(--sub);text-align:center;margin-top:4px;min-height:17px}
+.kbd{width:48px;height:48px;border-radius:50%;background:#f1f3f5;font-size:22px}
+.sp{width:48px}
+.typebox{display:flex;gap:8px;padding-top:8px}
+.typebox input{flex:1;font:inherit;font-size:17px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;min-width:0}
+.typebox button{background:#16181d;color:#fff;border-radius:12px;padding:0 16px;font-size:20px}
+/* 가운데 띠 — 사장님(아래쪽) 기준 */
+.bar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--bg);color:#fff}
+.bar button{background:#2a2e36;color:#fff;border-radius:10px;padding:8px 11px;font-size:14px}
+.bar .t{flex:1;text-align:center;font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 언어 고르기 */
+.pick{position:fixed;inset:0;z-index:20;background:#fff;display:flex;flex-direction:column;padding:16px}
+.pick.flip{transform:rotate(180deg)}
+.pick h2{margin:4px 0 4px;font-size:22px;text-align:center}
+.pick .pm{color:var(--sub);font-size:14px;text-align:center;margin-bottom:10px;line-height:1.5}
+.grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;align-content:start}
+.grid button{background:#f1f3f5;border-radius:12px;padding:14px 8px;font-size:17px;font-weight:600}
+.grid button.sel{background:var(--you);color:#fff}
+.grid button:disabled{opacity:.3}
+.pick .x{margin-top:10px;background:#f1f3f5;border-radius:12px;padding:12px;font-size:16px}
+/* 로그인 */
+.gate{position:fixed;inset:0;z-index:30;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+.gate h2{margin:0;font-size:22px}
+.gate p{margin:0;color:var(--sub);line-height:1.6;max-width:360px}
+.gate .btn{background:var(--me);color:#fff;border-radius:12px;padding:14px 22px;font-size:17px;font-weight:700;width:100%;max-width:320px}
+.gate .btn.g{background:#f1f3f5;color:var(--ink)}
+.gate .err{color:var(--bad);font-size:14px;min-height:20px}
+.toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;background:rgba(22,24,29,.92);color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;max-width:86vw;text-align:center;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 위: 상대(손님) — 180도 돌려서 맞은편에서 읽힌다 -->
+  <section class="side" id="sideB">
+    <div class="hd"><button class="chip" id="chipB"></button></div>
+    <div class="log" id="logB"><div class="hint" id="hintB"></div></div>
+    <div class="live" id="liveB"></div>
+    <div class="note" id="noteB"></div>
+    <div class="ctl"><button class="kbd" id="kbdB" aria-label="keyboard">⌨️</button><div><button class="mic" id="micB" aria-label="mic">🎤</button><div class="miclbl" id="lblB"></div></div><span class="sp"></span></div>
+    <form class="typebox hidden" id="typeB"><input id="inB" maxlength="500" autocomplete="off" enterkeyhint="send"><button>➤</button></form>
+  </section>
+
+  <div class="bar">
+    <button id="btnExit" title="만두 앱으로">← 앱</button>
+    <div class="t" id="barText">마주보기 통역</div>
+    <button id="btnSound" title="소리로 읽어 주기">🔊</button>
+    <button id="btnClear" title="대화 지우기">🗑</button>
+  </div>
+
+  <!-- 아래: 나(로그인한 사장님) -->
+  <section class="side" id="sideA">
+    <div class="hd"><button class="chip" id="chipA"></button><span class="who" id="who"></span></div>
+    <div class="log" id="logA"><div class="hint" id="hintA"></div></div>
+    <div class="live" id="liveA"></div>
+    <div class="note" id="noteA"></div>
+    <div class="ctl"><button class="kbd" id="kbdA" aria-label="keyboard">⌨️</button><div><button class="mic" id="micA" aria-label="mic">🎤</button><div class="miclbl" id="lblA"></div></div><span class="sp"></span></div>
+    <form class="typebox hidden" id="typeA"><input id="inA" maxlength="500" autocomplete="off" enterkeyhint="send"><button>➤</button></form>
+  </section>
+</div>
+
+<div class="pick hidden" id="pick">
+  <h2 id="pickTitle"></h2>
+  <div class="pm" id="pickSub"></div>
+  <div class="grid" id="pickGrid"></div>
+  <button class="x hidden" id="pickClose">✕</button>
+</div>
+
+<div class="gate hidden" id="gate">
+  <h2>🥟 마주보기 통역</h2>
+  <p>폰 하나를 테이블에 놓고, 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요.<br>번역은 내 만두 계정의 번역 한도에서 차감돼요.</p>
+  <button class="btn" id="btnGoogle">Google로 로그인</button>
+  <button class="btn g" id="btnApp">만두 앱에서 로그인하기</button>
+  <p style="font-size:13px">카카오·이메일·전화번호로 가입하셨다면 만두 앱에서 로그인한 뒤 매장 설정의 [마주보기 통역]을 눌러 주세요.</p>
+  <div class="err" id="gateErr"></div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script>
+if (!window.classReport) window.classReport = () => {};   // report.js 를 못 불러와도 화면은 그대로 돈다
+const SERVER = 'https://mandu-server.onrender.com';
+// 메신저와 같은 Firebase 프로젝트 → 같은 브라우저(앱)에서 만두에 로그인돼 있으면 여기서도 그대로 로그인
+firebase.initializeApp({
+  apiKey:"AIzaSyAmebb0FQ4MxywQlMGgm8zrL2Ta97eskbo",
+  authDomain:"mandutok.firebaseapp.com",
+  projectId:"mandutok",
+  storageBucket:"mandutok.firebasestorage.app",
+  messagingSenderId:"1035686595939",
+  appId:"1:1035686595939:web:bea62dd7797325cff41756"
+});
+const auth = firebase.auth();
+const $ = id => document.getElementById(id);
+const MAX_CHARS = 500;
+const CONTEXT_LINES = 4;     // 번역 문맥으로 함께 보내는 직전 문장 수 (AI 번역일 때만 쓰임)
+
+// ── 언어: 만두 앱과 같은 23개. [이름, 국기, 음성 인식·읽어 주기 지역 코드] ──
+const LANGS = {
+  ko:['한국어','🇰🇷','ko-KR'], en:['English','🇺🇸','en-US'], ja:['日本語','🇯🇵','ja-JP'], zh:['中文(简体)','🇨🇳','zh-CN'],
+  'zh-TW':['繁體中文','🇹🇼','zh-TW'], es:['Español','🇪🇸','es-ES'], fr:['Français','🇫🇷','fr-FR'], de:['Deutsch','🇩🇪','de-DE'],
+  vi:['Tiếng Việt','🇻🇳','vi-VN'], th:['ภาษาไทย','🇹🇭','th-TH'], mn:['Монгол','🇲🇳','mn-MN'], hi:['हिन्दी','🇮🇳','hi-IN'],
+  pt:['Português','🇧🇷','pt-BR'], ar:['العربية','🇸🇦','ar-SA'], id:['Indonesia','🇮🇩','id-ID'], it:['Italiano','🇮🇹','it-IT'],
+  da:['Dansk','🇩🇰','da-DK'], ru:['Русский','🇷🇺','ru-RU'], tr:['Türkçe','🇹🇷','tr-TR'], uz:['Oʻzbekcha','🇺🇿','uz-UZ'],
+  si:['සිංහල','🇱🇰','si-LK'], ta:['தமிழ்','🇮🇳','ta-IN'], ne:['नेपाली','🇳🇵','ne-NP']
+};
+const RTL = {ar:1};
+// 화면 문구 — 각 쪽은 그 사람의 언어로 보인다.
+// [눌러서 말하기, 듣는 중, 첫 안내, 글자 입력칸, 안 들림, 음성 인식 불가, 번역 중, 번역 실패, 언어 고르기]
+const S = {
+  ko:['눌러서 말하기','듣는 중… 말씀하세요','버튼을 누르고 말하면 상대방 언어로 번역돼요','글자로 입력','잘 안 들렸어요. 다시 눌러 주세요','음성 인식을 쓸 수 없어요. 글자로 입력해 주세요','번역 중…','번역하지 못했어요. 다시 해 주세요','언어를 고르세요'],
+  en:['Tap to speak','Listening… go ahead',"Tap the button and speak — it will be translated into the other person's language",'Type here',"Couldn't hear you. Please tap again","Voice input isn't available. Please type instead",'Translating…',"Couldn't translate. Please try again",'Choose your language'],
+  ja:['押して話す','聞いています…どうぞ','ボタンを押して話すと、相手の言語に翻訳されます','文字で入力','よく聞こえませんでした。もう一度押してください','音声入力が使えません。文字で入力してください','翻訳中…','翻訳できませんでした。もう一度お試しください','言語を選んでください'],
+  zh:['按下说话','正在听…请说','按下按钮说话，会翻译成对方的语言','打字输入','没听清，请再按一次','无法使用语音输入，请打字','翻译中…','翻译失败，请重试','请选择语言'],
+  'zh-TW':['按下說話','正在聽…請說','按下按鈕說話，會翻譯成對方的語言','打字輸入','沒聽清楚，請再按一次','無法使用語音輸入，請打字','翻譯中…','翻譯失敗，請再試一次','請選擇語言'],
+  es:['Toca para hablar','Escuchando… habla','Toca el botón y habla: se traducirá al idioma de la otra persona','Escribe aquí','No te he oído. Toca otra vez','La voz no está disponible. Escribe, por favor','Traduciendo…','No se pudo traducir. Inténtalo de nuevo','Elige tu idioma'],
+  fr:['Appuyez pour parler',"J'écoute… parlez","Appuyez sur le bouton et parlez : ce sera traduit dans la langue de l'autre personne",'Écrivez ici',"Je n'ai pas entendu. Appuyez à nouveau","La saisie vocale n'est pas disponible. Veuillez écrire",'Traduction…','Traduction impossible. Réessayez','Choisissez votre langue'],
+  de:['Tippen und sprechen','Ich höre zu… bitte sprechen','Tippen Sie auf den Knopf und sprechen Sie – es wird in die Sprache Ihres Gegenübers übersetzt','Hier tippen','Nicht verstanden. Bitte noch einmal tippen','Spracheingabe nicht verfügbar. Bitte tippen','Wird übersetzt…','Übersetzung fehlgeschlagen. Bitte erneut versuchen','Sprache wählen'],
+  vi:['Nhấn để nói','Đang nghe… mời bạn nói','Nhấn nút và nói, câu nói sẽ được dịch sang ngôn ngữ của người kia','Nhập chữ tại đây','Không nghe rõ. Vui lòng nhấn lại','Không dùng được giọng nói. Vui lòng nhập chữ','Đang dịch…','Không dịch được. Vui lòng thử lại','Chọn ngôn ngữ của bạn'],
+  th:['แตะเพื่อพูด','กำลังฟัง… พูดได้เลย','แตะปุ่มแล้วพูด ระบบจะแปลเป็นภาษาของอีกฝ่าย','พิมพ์ที่นี่','ไม่ได้ยิน กรุณาแตะอีกครั้ง','ใช้เสียงไม่ได้ กรุณาพิมพ์แทน','กำลังแปล…','แปลไม่สำเร็จ กรุณาลองอีกครั้ง','เลือกภาษาของคุณ'],
+  mn:['Дарж ярина уу','Сонсож байна… ярина уу','Товчийг дараад ярихад нөгөө хүний хэл рүү орчуулагдана','Энд бичнэ үү','Сайн сонсогдсонгүй. Дахин дарна уу','Дуугаар оруулах боломжгүй. Бичнэ үү','Орчуулж байна…','Орчуулж чадсангүй. Дахин оролдоно уу','Хэлээ сонгоно уу'],
+  hi:['बोलने के लिए दबाएँ','सुन रहे हैं… बोलिए','बटन दबाकर बोलें, सामने वाले की भाषा में अनुवाद होगा','यहाँ टाइप करें','सुनाई नहीं दिया। फिर से दबाएँ','आवाज़ से इनपुट उपलब्ध नहीं है। कृपया टाइप करें','अनुवाद हो रहा है…','अनुवाद नहीं हो सका। फिर से कोशिश करें','अपनी भाषा चुनें'],
+  pt:['Toque para falar','Ouvindo… pode falar','Toque no botão e fale — será traduzido para o idioma da outra pessoa','Digite aqui','Não deu para ouvir. Toque de novo','A voz não está disponível. Digite, por favor','Traduzindo…','Não foi possível traduzir. Tente de novo','Escolha seu idioma'],
+  ar:['اضغط للتحدث','أستمع… تفضل بالكلام','اضغط الزر وتكلم، وستتم الترجمة إلى لغة الشخص الآخر','اكتب هنا','لم أسمع جيداً. اضغط مرة أخرى','الإدخال الصوتي غير متاح. يرجى الكتابة','جارٍ الترجمة…','تعذرت الترجمة. حاول مرة أخرى','اختر لغتك'],
+  id:['Ketuk untuk bicara','Mendengarkan… silakan bicara','Ketuk tombol lalu bicara, akan diterjemahkan ke bahasa lawan bicara','Ketik di sini','Tidak terdengar. Ketuk lagi','Input suara tidak tersedia. Silakan ketik','Menerjemahkan…','Gagal menerjemahkan. Coba lagi','Pilih bahasa Anda'],
+  it:['Tocca per parlare','Ascolto… parla pure',"Tocca il pulsante e parla: verrà tradotto nella lingua dell'altra persona",'Scrivi qui','Non ho sentito. Tocca di nuovo','La voce non è disponibile. Scrivi, per favore','Traduzione…','Impossibile tradurre. Riprova','Scegli la tua lingua'],
+  da:['Tryk for at tale','Lytter… tal nu','Tryk på knappen og tal – det bliver oversat til den andens sprog','Skriv her','Kunne ikke høre dig. Tryk igen','Taleinput er ikke tilgængeligt. Skriv venligst','Oversætter…','Kunne ikke oversætte. Prøv igen','Vælg dit sprog'],
+  ru:['Нажмите и говорите','Слушаю… говорите','Нажмите кнопку и говорите — перевод будет на язык собеседника','Введите текст','Не расслышал. Нажмите ещё раз','Голосовой ввод недоступен. Введите текст','Перевожу…','Не удалось перевести. Попробуйте ещё раз','Выберите язык'],
+  tr:['Konuşmak için dokunun','Dinliyorum… konuşun','Düğmeye dokunup konuşun, karşı tarafın diline çevrilecek','Buraya yazın','Duyamadım. Tekrar dokunun','Sesli giriş kullanılamıyor. Lütfen yazın','Çevriliyor…','Çevrilemedi. Tekrar deneyin','Dilinizi seçin'],
+  uz:['Gapirish uchun bosing','Tinglayapman… gapiring','Tugmani bosib gapiring, gapingiz suhbatdosh tiliga tarjima qilinadi','Shu yerga yozing','Eshitilmadi. Yana bosing','Ovozli kiritish mavjud emas. Yozib kiriting','Tarjima qilinmoqda…','Tarjima qilib boʻlmadi. Qayta urinib koʻring','Tilingizni tanlang'],
+  si:['කතා කිරීමට ඔබන්න','අහගෙන ඉන්නවා… කතා කරන්න','බොත්තම ඔබා කතා කරන්න, අනෙක් පුද්ගලයාගේ භාෂාවට පරිවර්තනය වේ','මෙහි ටයිප් කරන්න','හරියට ඇසුණේ නැහැ. නැවත ඔබන්න','හඬ ආදානය භාවිත කළ නොහැක. කරුණාකර ටයිප් කරන්න','පරිවර්තනය කරමින්…','පරිවර්තනය කළ නොහැකි විය. නැවත උත්සාහ කරන්න','ඔබේ භාෂාව තෝරන්න'],
+  ta:['பேச அழுத்தவும்','கேட்கிறேன்… பேசுங்கள்','பொத்தானை அழுத்திப் பேசுங்கள், மற்றவரின் மொழியில் மொழிபெயர்க்கப்படும்','இங்கே தட்டச்சு செய்யவும்','சரியாகக் கேட்கவில்லை. மீண்டும் அழுத்தவும்','குரல் உள்ளீடு கிடைக்கவில்லை. தட்டச்சு செய்யவும்','மொழிபெயர்க்கிறது…','மொழிபெயர்க்க முடியவில்லை. மீண்டும் முயலவும்','உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்'],
+  ne:['बोल्न थिच्नुहोस्','सुन्दैछु… बोल्नुहोस्','बटन थिचेर बोल्नुहोस्, अर्को व्यक्तिको भाषामा अनुवाद हुन्छ','यहाँ टाइप गर्नुहोस्','राम्रोसँग सुनिएन। फेरि थिच्नुहोस्','आवाज इनपुट उपलब्ध छैन। कृपया टाइप गर्नुहोस्','अनुवाद हुँदैछ…','अनुवाद गर्न सकिएन। फेरि प्रयास गर्नुहोस्','आफ्नो भाषा छान्नुहोस्']
+};
+const K = {tap:0, listen:1, hint:2, type:3, retry:4, nomic:5, wait:6, fail:7, pick:8};
+const tx = (lang, key) => (S[lang] || S.en)[K[key]];
+
+// ── 상태 ──
+const saved = (() => { try { return JSON.parse(localStorage.getItem('talk_langs') || '{}'); } catch (e) { return {}; } })();
+const side = {
+  A: {lang: LANGS[saved.A] ? saved.A : 'ko', other: 'B'},
+  B: {lang: LANGS[saved.B] ? saved.B : 'en', other: 'A'}
+};
+if (side.A.lang === side.B.lang) side.B.lang = side.A.lang === 'en' ? 'ko' : 'en';
+let soundOn = localStorage.getItem('talk_sound') !== '0';
+let rec = null, recSide = null;   // 지금 듣고 있는 음성 인식과 그 쪽
+const ctxLines = [];              // 번역 문맥용 직전 원문
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function saveLangs() { try { localStorage.setItem('talk_langs', JSON.stringify({A: side.A.lang, B: side.B.lang})); } catch (e) {} }
+function toast(msg, ms) {
+  const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), ms || 3500);
+}
+function note(s, msg) { $('note' + s).textContent = msg || ''; }
+
+// ── 사용 기록(운영자 화면 '마주보기 통역') — 모아서 보낸다. 원문·언어는 보내지 않는다 ──
+const stat = {};
+let lastToken = null;
+function count(ev) { stat[ev] = (stat[ev] || 0) + 1; if (Object.values(stat).reduce((a, b) => a + b, 0) >= 10) flushStats(); }
+function sendStat(ev, n) {
+  if (!lastToken) return;
+  fetch(SERVER + '/api/funnel/event', {method: 'POST', keepalive: true,
+    headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + lastToken},
+    body: JSON.stringify({ev, n})}).catch(() => {});
+}
+function flushStats() {
+  Object.keys(stat).forEach(ev => { let n = stat[ev]; delete stat[ev]; while (n > 0) { sendStat(ev, Math.min(n, 50)); n -= 50; } });
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushStats(); });
+
+// ── 화면 그리기 ──
+function paintSide(s) {
+  const L = side[s].lang, dir = RTL[L] ? 'rtl' : 'ltr';
+  $('chip' + s).innerHTML = '';
+  $('chip' + s).append(LANGS[L][1] + ' ' + LANGS[L][0] + ' ');
+  const arr = document.createElement('span'); arr.className = 'arr'; arr.textContent = '▼'; $('chip' + s).append(arr);
+  const hint = $('hint' + s); if (hint) { hint.textContent = tx(L, 'hint'); hint.dir = dir; }
+  $('in' + s).placeholder = tx(L, 'type'); $('in' + s).dir = dir;
+  $('log' + s).dir = dir;
+  $('lbl' + s).textContent = recSide === s ? tx(L, 'listen') : (SR ? tx(L, 'tap') : '');
+  if (!SR) { $('mic' + s).disabled = true; $('type' + s).classList.remove('hidden'); note(s, tx(L, 'nomic')); }
+}
+function paintAll() {
+  paintSide('A'); paintSide('B');
+  $('barText').textContent = LANGS[side.A.lang][0] + ' ⇄ ' + LANGS[side.B.lang][0];
+  $('btnSound').textContent = soundOn ? '🔊' : '🔇';
+}
+// 한 쪽 대화 목록에 한 줄 넣기. kind: 'me'(내가 한 말) | 'them'(상대 말의 번역)
+function addLine(s, kind, big, small) {
+  const log = $('log' + s);
+  const hint = $('hint' + s); if (hint) hint.remove();
+  const el = document.createElement('div'); el.className = 'msg ' + kind;
+  const b = document.createElement('span'); b.textContent = big; el.append(b);
+  const sm = document.createElement('span'); sm.className = 'sm'; if (small) sm.textContent = small; el.append(sm);
+  log.append(el); log.scrollTop = log.scrollHeight;
+  return {el, big: b, small: sm};
+}
+
+// ── 읽어 주기 (폰의 기본 기능, 무료) ──
+let voices = [];
+function loadVoices() { try { voices = speechSynthesis.getVoices() || []; } catch (e) { voices = []; } }
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function findVoice(lang) {
+  const loc = LANGS[lang][2].toLowerCase(), pre = loc.split('-')[0];
+  const norm = v => (v.lang || '').replace('_', '-').toLowerCase();
+  return voices.find(v => norm(v) === loc) || voices.find(v => norm(v).split('-')[0] === pre) || null;
+}
+// 돌려주는 값: 읽었으면 true, 그 언어 목소리가 없으면 false
+function speak(text, lang) {
+  if (!soundOn || !('speechSynthesis' in window)) return true;
+  const v = findVoice(lang);
+  if (voices.length && !v) return false;   // 목소리 목록은 있는데 그 언어가 없음 → 글자만
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = LANGS[lang][2]; if (v) u.voice = v; u.rate = 0.95;
+    speechSynthesis.speak(u);
+  } catch (e) { return false; }
+  return true;
+}
+
+// ── 번역 (만두 서버 — 내 플랜 한도에서 차감) ──
+async function getToken() {
+  const u = auth.currentUser; if (!u) throw Object.assign(new Error('no user'), {status: 401});
+  lastToken = await u.getIdToken();
+  return lastToken;
+}
+async function translate(text, src, target) {
+  const body = JSON.stringify({text, target, src, engine: 'ai', source: 'talk', context: ctxLines.slice(-CONTEXT_LINES)});
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let res;
+    try {
+      res = await fetch(SERVER + '/api/translate', {method: 'POST',
+        headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + await getToken()}, body});
+    } catch (e) {
+      if (attempt === 0) { await new Promise(r => setTimeout(r, 2500)); continue; }   // 서버가 잠에서 깨는 중일 수 있다
+      throw Object.assign(new Error('network'), {status: 0});
+    }
+    if (res.ok) return (await res.json()).translated;
+    if (res.status === 503 && attempt === 0) { await new Promise(r => setTimeout(r, 2500)); continue; }
+    let detail = null; try { detail = (await res.json()).detail; } catch (e) {}
+    throw Object.assign(new Error('HTTP ' + res.status), {status: res.status, detail});
+  }
+}
+function explain(err) {   // 사장님(아래쪽)에게만 이유를 알려 준다
+  const st = err && err.status, code = err && err.detail && err.detail.code;
+  if (st === 402) return '이번 달 번역 한도를 다 썼어요. 만두 앱 > 설정 > 사용량에서 요금제를 확인해 주세요.';
+  if (st === 401) return '로그인이 풀렸어요. 다시 로그인해 주세요.';
+  if (st === 429 && code === 'DAILY_CAP') return '오늘 서버 번역량이 많아 잠시 쉬고 있어요. 조금 뒤 다시 해 주세요.';
+  if (st === 429) return '너무 빨리 보내고 있어요. 잠시 뒤 다시 해 주세요.';
+  if (st === 0) return '인터넷 연결을 확인해 주세요.';
+  return '번역 서버에 문제가 있어요. 잠시 뒤 다시 해 주세요.';
+}
+
+// 한 사람이 한 말을 처리: 내 쪽에 원문, 상대 쪽에 번역 + 읽어 주기
+async function handle(s, text, how) {
+  text = (text || '').trim().slice(0, MAX_CHARS);
+  if (!text) return;
+  const me = side[s], o = me.other, them = side[o];
+  note(s, ''); note(o, '');
+  const mine = addLine(s, 'me', text, tx(me.lang, 'wait'));
+  const theirs = addLine(o, 'them', tx(them.lang, 'wait'), ''); theirs.el.classList.add('wait');
+  try {
+    const out = await translate(text, me.lang, them.lang);
+    ctxLines.push(text); if (ctxLines.length > 20) ctxLines.shift();
+    mine.small.textContent = out;
+    theirs.big.textContent = out; theirs.small.textContent = text; theirs.el.classList.remove('wait');
+    $('log' + o).scrollTop = $('log' + o).scrollHeight;
+    count(how === 'voice' ? 'talk_voice_ok' : 'talk_typed');
+    if (!speak(out, them.lang)) count('talk_tts_none');
+  } catch (e) {
+    count('talk_tr_fail');
+    mine.small.textContent = ''; const st = document.createElement('span'); st.className = 'st'; st.textContent = tx(me.lang, 'fail'); mine.small.append(st);
+    theirs.el.remove();
+    toast(explain(e), 5000);
+    if (!e || ![402, 429, 0].includes(e.status)) classReport('번역 요청', e);
+    if (e && e.status === 401) showGate();
+  }
+}
+
+// ── 음성 인식 (폰·브라우저 기본 기능) ──
+function stopListening() { if (rec) { try { rec.stop(); } catch (e) {} } }
+function listen(s) {
+  if (!SR) return;
+  if (rec) { const was = recSide; stopListening(); if (was === s) return; }   // 같은 버튼을 다시 누르면 멈춤
+  try { speechSynthesis.cancel(); } catch (e) {}   // 폰이 읽어 주는 소리가 다시 인식되지 않게
+  const L = side[s].lang;
+  const r = new SR();
+  r.lang = LANGS[L][2]; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  let finalText = '', lastSeen = '', lastErr = null;   // lastSeen: 일부 폰은 확정(isFinal) 없이 끝나서 마지막 중간 결과를 기억
+  r.onresult = e => {
+    let interim = ''; finalText = '';
+    for (let i = 0; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript; else interim += e.results[i][0].transcript;
+    }
+    lastSeen = finalText + interim;
+    $('live' + s).textContent = lastSeen;
+  };
+  r.onerror = e => { lastErr = e.error; };
+  r.onend = () => {
+    rec = null; recSide = null;
+    $('mic' + s).classList.remove('on'); $('live' + s).textContent = ''; paintSide(s);
+    const text = (finalText || lastSeen).trim();
+    if (text) { handle(s, text, 'voice'); return; }
+    if (lastErr === 'aborted') return;
+    count('talk_voice_fail');
+    if (lastErr === 'not-allowed' || lastErr === 'service-not-allowed') {
+      note(s, tx(L, 'nomic')); $('type' + s).classList.remove('hidden');
+      if (s === 'A') toast('마이크 사용이 막혀 있어요. 브라우저(앱) 설정에서 마이크를 허용해 주세요.', 5000);
+    } else if (lastErr === 'network') {
+      note(s, tx(L, 'nomic')); toast('음성 인식에 인터넷이 필요해요. 연결을 확인해 주세요.');
+    } else if (lastErr === 'language-not-supported') {
+      note(s, tx(L, 'nomic')); $('type' + s).classList.remove('hidden');
+    } else {
+      note(s, tx(L, 'retry'));
+    }
+  };
+  try { r.start(); } catch (e) { classReport('음성 인식 시작', e); return; }
+  rec = r; recSide = s;
+  note(s, ''); $('mic' + s).classList.add('on'); paintSide(s);
+}
+
+// ── 언어 고르기 ──
+function openPick(s, first) {
+  const L = side[s].lang, otherLang = side[side[s].other].lang;
+  $('pick').classList.toggle('flip', s === 'B' && !first);
+  $('pickTitle').textContent = first ? '상대방 언어를 고르세요' : tx(L, 'pick');
+  $('pickSub').textContent = first ? 'Choose your language · 选择语言 · 言語を選んでください · Chọn ngôn ngữ' : '';
+  const g = $('pickGrid'); g.innerHTML = '';
+  Object.keys(LANGS).forEach(code => {
+    const b = document.createElement('button');
+    b.textContent = LANGS[code][1] + ' ' + LANGS[code][0];
+    if (code === L) b.className = 'sel';
+    if (code === otherLang) b.disabled = true;   // 두 쪽이 같은 언어면 번역할 필요가 없다
+    b.onclick = () => { stopListening(); side[s].lang = code; saveLangs(); paintAll(); $('pick').classList.add('hidden'); };
+    g.append(b);
+  });
+  $('pickClose').classList.toggle('hidden', !!first);
+  $('pick').classList.remove('hidden');
+}
+
+// ── 로그인 ──
+function showGate() { $('gate').classList.remove('hidden'); }
+$('btnGoogle').onclick = async () => {
+  $('gateErr').textContent = '';
+  try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
+  catch (e) {
+    if (e && e.code === 'auth/popup-blocked') { try { await auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider()); return; } catch (e2) {} }
+    if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') {
+      $('gateErr').textContent = '로그인하지 못했어요. 만두 앱에서 로그인한 뒤 다시 열어 주세요.';
+      classReport('Google 로그인', e);
+    }
+  }
+};
+$('btnApp').onclick = () => { location.href = '../'; };
+
+let started = false;
+auth.onAuthStateChanged(u => {
+  if (!u || u.isAnonymous) { showGate(); return; }
+  $('gate').classList.add('hidden');
+  $('who').textContent = u.displayName || u.email || '';
+  u.getIdToken().then(t => { lastToken = t; if (!started) { started = true; sendStat('talk_open', 1); } }).catch(() => {});
+  if (!sessionStorage.getItem('talk_picked')) { openPick('B', true); sessionStorage.setItem('talk_picked', '1'); }
+});
+
+// ── 버튼 ──
+['A', 'B'].forEach(s => {
+  $('mic' + s).onclick = () => listen(s);
+  $('kbd' + s).onclick = () => { const f = $('type' + s); f.classList.toggle('hidden'); if (!f.classList.contains('hidden')) $('in' + s).focus(); };
+  $('chip' + s).onclick = () => openPick(s, false);
+  $('type' + s).onsubmit = e => { e.preventDefault(); const v = $('in' + s).value; $('in' + s).value = ''; handle(s, v, 'typed'); };
+});
+$('pickClose').onclick = () => $('pick').classList.add('hidden');
+$('btnSound').onclick = () => {
+  soundOn = !soundOn; localStorage.setItem('talk_sound', soundOn ? '1' : '0');
+  if (!soundOn) { try { speechSynthesis.cancel(); } catch (e) {} }
+  paintAll(); toast(soundOn ? '번역을 소리로 읽어 줘요' : '소리 없이 글자만 보여 줘요', 1800);
+};
+$('btnClear').onclick = () => {
+  if (!confirm('대화 내용을 지울까요? (다음 손님을 위해)')) return;
+  stopListening(); ctxLines.length = 0;
+  ['A', 'B'].forEach(s => {
+    const log = $('log' + s); log.innerHTML = '';
+    const h = document.createElement('div'); h.className = 'hint'; h.id = 'hint' + s; log.append(h); note(s, '');
+  });
+  paintAll(); openPick('B', true);
+};
+$('btnExit').onclick = () => { flushStats(); location.href = '../'; };
+
+// 화면이 켜진 채로 있게 (테이블에 놓고 쓰므로) — 지원하는 폰만
+async function keepAwake() { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+keepAwake();
+fetch(SERVER + '/api/ping', {cache: 'no-store'}).catch(() => {});   // 서버 미리 깨우기 (첫 번역이 늦지 않게)
+paintAll();
+</script>
+</body>
+</html>

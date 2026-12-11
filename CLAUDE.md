@@ -35,13 +35,15 @@
 | `js/community.js` | 번역 고치기 제안: "번역이 이상해요"에서 더 나은 번역을 받아 내 사전에 저장·말풍선 바로 교체·서버 신고에 `suggestion`·`roomKind` 함께 보냄. 맨 위 `COMMUNITY_PUBLIC` 스위치(꺼져 있으면 관리자만 보임) |
 | `js/guest-exit.js` | 손님 **대화 끝 화면**: 손님이 대화방에서 뒤로가기를 누르면 'Google로 가입하고 대화 저장'·카카오·이메일·앱 받기(안드로이드)·돌아가기·나가기, Google 가입 뒤 '앱에서 이어서 보기'. 버튼 누른 기록(`_funnel`)을 서버 `/api/funnel/event`로 보낸다 → 운영자 화면 '오류·손님 가입 전환' |
 | `js/help.js` | **사용방법(도움말)**: 설정 맨 위 '사용방법' 메뉴(회원 6개 카테고리·항목 16개, 항목마다 설명 + '바로 가기')와 손님 첫 화면 '사용방법' 링크(손님용 3개). 항목을 펼친 횟수를 서버에 기록(`help_*`). 글은 `_L`, 17개 언어는 `i18n.js`의 `L_T_HELP`(한국어 문구가 키). 항목을 더하면 서버 `FUNNEL_HELP_ITEMS`에도 id 추가 |
+| `js/voice-auto.js` | **말하면 바로 보내기**: 대화방 🎤를 누르면 말이 끊길 때마다 그 문장을 바로 보내고(`sendMessage`, 보낼 때 번역 그대로) 다시 듣는다. 🎤 다시 누름·대화방 나감(`show`)·앱 숨김·말 없이 4번이면 멈춤. 듣는 동안 입력창 위 띠의 [자동 보내기] 스위치(끄면 `js/chat-tools.js`의 예전 방식: 입력창에만 넣기, 기기에 `mandu_voice_auto`로 저장). 시작·보낸 수·오류를 모아 `/api/funnel/event`(`talk_chat_*`) |
 | `js/app-start.js` | 약관·환불·해지 안내, 서버 깨우기, **앱 시작 코드**(페이지를 열면 바로 실행), 서비스 워커 등록 |
 | `js/pwa.js` | 앱 설치 유도 배너 |
 | `js/ready.js` | **맨 마지막 파일.** `whenAllLoaded`로 미뤄 둔 일(로그인 상태 처리 등)을 실행 |
 | `sw.js` | 오프라인 캐시(서비스 워커) |
 | `firestore.rules` | Firestore 보안 규칙 (테스트: `tests/firestore-rules.test.mjs`) |
 | `class/` | 만두 클래스(수업 실시간 자막) — 별도 화면 |
-| `class/report.js` | 만두 클래스 두 화면(교수님·학생)의 오류 알림: 서버 '최근 7일 오류' + Sentry. 각 화면 `<head>` 맨 위에서 불러오고(바로 뒤 Sentry Loader), 화면 코드는 `classReport('어디서', 오류)`로 알린다(자막 글은 넘기지 않는다) |
+| `class/report.js` | 만두 클래스 두 화면(교수님·학생)과 마주보기 통역(`talk/`)의 오류 알림: 서버 '최근 7일 오류' + Sentry. 각 화면 `<head>` 맨 위에서 불러오고(바로 뒤 Sentry Loader), 화면 코드는 `classReport('어디서', 오류)`로 알린다(자막 글은 넘기지 않는다) |
+| `talk/index.html` | **마주보기 통역**(별도 화면, 매장 설정의 [통역 화면 열기]로 들어감): 폰 하나를 테이블에 놓고 아래(나)·위(상대, 180도 돌림) 각자 마이크를 눌러 말하면 → 폰 음성 인식 → 서버 `/api/translate`(`source:'talk'`, 내 한도 차감) → 상대 쪽에 크게 표시 + 폰이 읽어 줌. 상대 쪽 문구 23개 언어는 파일 안 `S`에 있다(`i18n.js` 아님). 음성 인식 성공·실패 등 횟수를 모아 `/api/funnel/event`(`talk_*`)로 보냄 → 운영자 화면 '마주보기 통역'. 오류 알림은 `../class/report.js`를 같이 쓴다. 앱 코드와 따로라 `sw.js`·`?v=` 규칙은 해당 없음 |
 | `pricing.html`·`privacy.html`·`terms.html`·`refund.html` | 요금·약관 페이지 |
 | `home/` | 소개 홈페이지(mandu.bizmy.net/home/): 해결하는 문제·사용방법·활용 사례·매장 모드·장점·자주 묻는 질문. `home/index.html` 한 파일(디자인·움직임 포함) + 캐릭터 그림 `home/mandu.webp`. 앱 코드와 따로라 `sw.js`·`?v=` 규칙은 해당 없음. 앱(TWA) 안에서 열면 요금제·환불·Google Play 링크(`class="no-app"`)를 숨긴다 |
 
@@ -85,7 +87,7 @@
 
 ## 자동 검사
 
-화면 코드(`*.html`·`js/`·`i18n.js`·`i18n/`·`class/`·`home/`·`style.css`·`sw.js`)가 바뀐 PR마다 `.github/workflows/frontend-check.yml`이 돈다.
+화면 코드(`*.html`·`js/`·`i18n.js`·`i18n/`·`class/`·`talk/`·`home/`·`style.css`·`sw.js`)가 바뀐 PR마다 `.github/workflows/frontend-check.yml`이 돈다.
 - 정적 검사 `tests/frontend/check.mjs`: 파일 목록·순서, `sw.js` 캐시 목록, `?v=` 표시, 문법, 없는 함수·변수, 화면 버튼이 부르는 함수, 불러오는 순서 문제, 사람이 입력한 값(이름·메시지 등)을 `_esc()` 없이 `innerHTML`로 넣는 곳,
   비밀 키(Firebase 웹 설정 키 말고 다른 구글 API 키·AI 키 등)가 파일에 들어간 곳과 화면 코드가 구글 번역·사진 API를 직접 부르는 곳 — **이 저장소는 공개라 키는 서버(Render 환경변수)에만 둔다**
   `i18n/` 파일이 원본 `i18n.js`와 같은지(`i18n-build.mjs`를 안 돌렸는지)
