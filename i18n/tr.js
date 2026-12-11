@@ -771,6 +771,14 @@ I18N_PACK("tr",{
 "대화가 저장되고, 답장 알림을 받고, 앱에서 이어서 볼 수 있어요.":"Sohbet kaydedilir, yanıt bildirimleri alırsınız ve uygulamada devam edebilirsiniz.",
 "마주보기 통역":"Yüz yüze tercüman",
 "폰 하나를 테이블에 놓고 말로 대화해요. 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱·QR이 필요 없고, 번역은 내 한도에서 차감돼요.":"Tek bir telefonu masaya koyun ve konuşun. Herkes kendi tarafındaki mikrofona dokunup konuşur; karşı tarafın dilinde gösterilir ve sesli okunur. Müşterinin uygulamaya veya QR'a ihtiyacı yoktur, çeviriler kotanızdan düşülür.",
-"통역 화면 열기":"Tercümanı aç"
+"통역 화면 열기":"Tercümanı aç",
+"듣는 중 · 말을 멈추면 바로 보내요":"Dinliyorum · durduğunuzda hemen gönderilir",
+"듣는 중 · 보내기를 눌러 보내요":"Dinliyorum · göndermek için gönder'e dokunun",
+"자동 보내기":"Otomatik gönder",
+"멈춤":"Durdur",
+"말이 없어서 듣기를 멈췄어요":"Konuşma olmadığı için dinleme durduruldu",
+"자동 보내기를 켰어요. 말을 멈추면 바로 보내요":"Otomatik gönderme açık. Durduğunuzda mesaj gönderilir",
+"자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Otomatik gönderme kapalı. Söyledikleriniz mesaj kutusuna yazılır",
+"마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Mikrofon kullanılamıyor. Telefon ayarlarından izin verin"
 }
 });

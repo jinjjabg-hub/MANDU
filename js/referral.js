@@ -269,7 +269,7 @@ async function _appendFunnelStats(body,days){
   // 마주보기 통역(talk/index.html): 음성 인식이 매장에서 실제로 잘 되는지 — 실패가 많으면 '서버 음성 인식(2단계)'을 검토
   const tk=function(k){return tot[k]||{n:0,u:0};};
   const ok=tk('talk_voice_ok').n,fail=tk('talk_voice_fail').n,typed=tk('talk_typed').n,trOk=ok+typed;
-  const TN=[['talk_open','통역 화면을 염'],['talk_voice_ok','음성 → 번역 성공'],['talk_voice_fail','음성 인식 실패'],['talk_typed','글자로 입력해 번역'],['talk_tts_none','읽어 줄 목소리 없음(글자만)'],['talk_tr_fail','번역 실패(한도·서버)']];
+  const TN=[['talk_open','통역 화면을 염'],['talk_voice_ok','음성 → 번역 성공'],['talk_voice_fail','음성 인식 실패'],['talk_typed','글자로 입력해 번역'],['talk_tts_none','읽어 줄 목소리 없음(글자만)'],['talk_tr_fail','번역 실패(한도·서버)'],['talk_chat_start','대화방: 말하면 바로 보내기 시작'],['talk_chat_sent','└ 음성으로 보낸 메시지'],['talk_chat_err','└ 마이크·인식 오류로 멈춤']];
   let tr2='';
   TN.forEach(function(x){const v=tk(x[0]);tr2+='<tr><td style="'+td+'text-align:left;">'+_esc(x[1])+'</td><td style="'+td+'">'+n(v.u)+'</td><td style="'+td+'">'+n(v.n)+'</td></tr>';});
   const ts=document.createElement('div');

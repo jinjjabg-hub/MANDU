@@ -771,6 +771,14 @@ I18N_PACK("es",{
 "대화가 저장되고, 답장 알림을 받고, 앱에서 이어서 볼 수 있어요.":"El chat se guarda, recibes avisos de respuesta y puedes continuar en la app.",
 "마주보기 통역":"Intérprete cara a cara",
 "폰 하나를 테이블에 놓고 말로 대화해요. 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱·QR이 필요 없고, 번역은 내 한도에서 차감돼요.":"Pon un teléfono en la mesa y habla. Cada persona toca su micrófono y habla; se muestra y se lee en voz alta en el idioma del otro. El cliente no necesita app ni QR, y las traducciones usan tu cuota.",
-"통역 화면 열기":"Abrir intérprete"
+"통역 화면 열기":"Abrir intérprete",
+"듣는 중 · 말을 멈추면 바로 보내요":"Escuchando · se envía al hacer una pausa",
+"듣는 중 · 보내기를 눌러 보내요":"Escuchando · toca enviar para enviar",
+"자동 보내기":"Envío automático",
+"멈춤":"Parar",
+"말이 없어서 듣기를 멈췄어요":"Dejé de escuchar porque no hablabas",
+"자동 보내기를 켰어요. 말을 멈추면 바로 보내요":"Envío automático activado. Se envía al hacer una pausa",
+"자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Envío automático desactivado. Lo que digas irá al cuadro de mensaje",
+"마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"No se puede usar el micrófono. Permítelo en los ajustes del teléfono"
 }
 });
