@@ -1,13 +1,21 @@
-// ── 말하면 바로 보내기 (대화방 음성 자동 보내기) ──
+// ── 말하면 바로 보내기 (대화방 음성 자동 보내기) + 차례대로 듣기 ──
 // 왜: 음성 입력 → 보내기 버튼 → 다시 마이크… 를 매번 누르는 게 귀찮았다. 만두 클래스처럼
-//     말을 하다 멈추면 그 문장을 바로 보내고, 이어서 자동으로 다시 듣는다. 상대도 똑같이 하면 손을 안 대고 대화가 이어진다.
-// 어떻게: 폰 음성 인식(문장 1개씩, continuous=false)이 말이 끊겨 끝나면 → sendMessage()(보낼 때 번역 그대로) → 0.15초 뒤 다시 듣기.
-//   - 🎤 를 다시 누르거나, 대화방이 바뀌거나, 앱이 화면에서 사라지거나, 말 없이 4번(약 20~30초) 지나면 멈춘다.
+//     말을 하다 멈추면 그 문장을 바로 보낸다.
+// 차례대로 듣기: 처음엔 두 폰이 계속 듣게 했더니, 마주 앉으면 내 말이 상대 폰에도 들려 '상대 메시지'로 보내졌다.
+//   그래서 한 번에 한 폰만 듣는다 — 내가 말해 보내지면 내 마이크는 꺼지고(상대 차례),
+//   상대 메시지가 오면 내 마이크가 자동으로 켜진다(내 차례). 구글 번역 대화 모드·통역기와 같은 방식.
+// 흐름: 🎤 한 번 → 내 차례(듣기) → 문장 보냄 → 상대 차례(마이크 꺼짐) → 상대 메시지 도착(js/chat.js → voiceAutoOnOthers) → 내 차례 …
+//   - 상대 차례에 🎤 를 누르면 바로 내 차례(연달아 말하기). 내 차례에 🎤 를 누르거나 [멈춤]이면 완전히 끔.
+//   - 내 차례에 말 없이 4번(약 20~30초) → 상대 차례로. 5분 동안 아무 일 없으면 · 대화방을 나가면 · 앱이 숨으면 완전히 끔.
 //   - 듣는 동안 입력창 위 띠에 [자동 보내기] 스위치 — 끄면 예전처럼 입력창에만 넣고 보내기는 직접(js/chat-tools.js toggleVoiceInput).
 //     설정은 이 기기에 저장(mandu_voice_auto, 기본 켜짐).
 // 기록: 시작·보낸 문장 수·오류만 모아서 서버 /api/funnel/event(talk_chat_*)로 → 운영자 화면 '마주보기 통역' 표. 말한 내용은 안 보낸다.
 const VOICE_AUTO_SILENT_MAX=4;   // 아무 말 없이 이만큼 연속으로 끝나면 멈춘다
-const _va={on:false,rec:null,room:null,silent:0,queue:Promise.resolve(),stat:{}};
+const VOICE_AUTO_IDLE_MS=5*60*1000;   // 이만큼 아무 일(말·메시지)이 없으면 완전히 끈다
+const VOICE_AUTO_TURN_DELAY=700;      // 상대 메시지가 오고 이만큼 뒤에 듣기 시작(알림음이 잡히지 않게)
+// on: 켜져 있음(내 차례든 상대 차례든) · listening: 지금 내 차례(마이크 켜짐)
+// myTs: 내 마지막 메시지가 서버에 저장된 시각(ms) — 두 폰이 같은 말을 동시에 보냈을 때 누가 들을지 가리는 데 쓴다
+const _va={on:false,listening:false,rec:null,room:null,silent:0,idle:null,myTs:0,queue:Promise.resolve(),stat:{}};
 
 function voiceAutoEnabled(){try{return localStorage.getItem('mandu_voice_auto')!=='0';}catch(e){return true;}}
 function _voiceAutoSetEnabled(on){try{localStorage.setItem('mandu_voice_auto',on?'1':'0');}catch(e){}}
@@ -25,8 +33,8 @@ function _voiceMerge(results){
 }
 
 // ── 듣는 동안 입력창 위에 보이는 띠 ──
-// auto: true = 자동 보내기 중, false = 예전 방식(입력창에만 넣기) 듣는 중
-function voiceBarShow(auto){
+// mode: 'listen' = 내 차례(자동 보내기) · 'wait' = 상대 차례(마이크 꺼짐) · 'manual' = 예전 방식(입력창에만 넣기) 듣는 중
+function voiceBarShow(mode){
   let bar=document.getElementById('voice-auto-bar');
   if(!bar){
     const area=document.querySelector('#chat-screen .chat-input-area')||document.querySelector('.chat-input-area');
@@ -34,10 +42,14 @@ function voiceBarShow(auto){
     bar=document.createElement('div');bar.id='voice-auto-bar';bar.className='voice-auto-bar';
     area.parentNode.insertBefore(bar,area);
   }
+  const auto=mode!=='manual';
+  bar.classList.toggle('wait',mode==='wait');
   bar.innerHTML='<span class="vab-dot"></span><span class="vab-t"></span>'+
     '<button class="vab-sw'+(auto?' on':'')+'" onclick="voiceAutoSwitch()"><span class="ms">'+(auto?'toggle_on':'toggle_off')+'</span><span class="vab-sw-t"></span></button>'+
     '<button class="vab-stop" onclick="voiceStopAll()"></button>';
-  bar.querySelector('.vab-t').textContent=auto?_L('듣는 중 · 말을 멈추면 바로 보내요','Listening · sends when you pause'):_L('듣는 중 · 보내기를 눌러 보내요','Listening · tap send to send');
+  bar.querySelector('.vab-t').textContent=mode==='listen'?_L('내 차례 · 말을 멈추면 바로 보내요','Your turn · sends when you pause')
+    :mode==='wait'?_L('상대 차례 · 답이 오면 마이크가 켜져요','Their turn · mic turns on when they reply')
+    :_L('듣는 중 · 보내기를 눌러 보내요','Listening · tap send to send');
   bar.querySelector('.vab-sw-t').textContent=_L('자동 보내기','Auto-send');
   bar.querySelector('.vab-stop').textContent=_L('멈춤','Stop');
   bar.style.display='flex';
@@ -74,31 +86,72 @@ function _vaFlush(){
 }
 
 // ── 켜기·끄기 ──
-function toggleVoiceAuto(){if(_va.on)voiceAutoStop();else voiceAutoStart();}
+// 🎤: 꺼져 있으면 켬(내 차례) · 상대 차례면 바로 내 차례 · 내 차례면 완전히 끔
+function toggleVoiceAuto(){
+  if(!_va.on)voiceAutoStart();
+  else if(_va.listening)voiceAutoStop();
+  else _vaListenTurn();
+}
 function voiceAutoStart(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){showToast(t('voice_input_unsupported'));return;}
   if(!currentRoomId||!currentUser)return;
-  _va.on=true;_va.room=currentRoomId;_va.silent=0;
+  _va.on=true;_va.room=currentRoomId;
   _vaCount('talk_chat_start');
-  const mic=document.getElementById('mic-btn');if(mic)mic.classList.add('listening');
-  voiceBarShow(true);
-  _vaListenOnce();
+  _vaListenTurn();
 }
 function voiceAutoStop(){
   if(!_va.on)return;
   _va.on=false;
+  _vaMicOff();
+  clearTimeout(_va.idle);
+  voiceBarHide();
+  _vaFlush();
+}
+// 5분 동안 아무 일이 없으면 완전히 끈다 (켜 둔 걸 잊어도 나중에 마이크가 갑자기 켜지지 않게)
+function _vaTouch(){
+  clearTimeout(_va.idle);
+  _va.idle=setTimeout(function(){if(_va.on){voiceAutoStop();showToast(_L('말이 없어서 듣기를 멈췄어요','Stopped listening (no speech)'));}},VOICE_AUTO_IDLE_MS);
+}
+function _vaMicOff(){
+  _va.listening=false;
   const r=_va.rec;_va.rec=null;
   if(r){try{r.abort();}catch(e){}}
   const mic=document.getElementById('mic-btn');if(mic)mic.classList.remove('listening');
   const input=document.getElementById('msg-input');if(input&&input.dataset.vaLive==='1'){input.value='';input.dataset.vaLive='';autoResize(input);}
-  voiceBarHide();
-  _vaFlush();
+}
+// 내 차례: 마이크 켜고 듣기
+function _vaListenTurn(){
+  if(!_va.on)return;
+  _va.listening=true;_va.silent=0;_vaTouch();
+  const mic=document.getElementById('mic-btn');if(mic)mic.classList.add('listening');
+  voiceBarShow('listen');
+  _vaListenOnce();
+}
+// 상대 차례: 마이크 끄고 상대 메시지를 기다림 (마주 앉았을 때 내 폰이 상대 말을 주워 담지 않게)
+function _vaWaitTurn(){
+  if(!_va.on)return;
+  _vaMicOff();
+  voiceBarShow('wait');
+}
+// 내 메시지가 서버에 저장되면(js/chat.js) 그 시각을 기억
+function voiceAutoMine(ms){if(ms>_va.myTs)_va.myTs=ms;}
+// 상대 메시지가 오면(js/chat.js 메시지 받는 곳) — 상대 차례였으면 내 차례로. ms = 그 메시지가 서버에 저장된 시각
+// 두 사람이 동시에 🎤 를 켜 둬서 같은 말이 두 폰에서 거의 동시에 보내졌다면(메아리), 내 마지막 메시지보다 '늦게' 저장된
+// 상대 메시지일 때만 내 차례로 넘어간다 → 두 폰 중 한 폰만 듣게 되어 메아리가 이어지지 않는다
+function voiceAutoOnOthers(ms){
+  if(!_va.on||_va.listening||currentRoomId!==_va.room)return;
+  _vaTouch();
+  setTimeout(function(){
+    if(!_va.on||_va.listening||currentRoomId!==_va.room||document.visibilityState==='hidden')return;
+    if(ms&&_va.myTs&&ms<=_va.myTs)return;   // 내 메시지보다 먼저 저장된 상대 메시지 = 동시에 보내진 것 → 상대가 듣는다
+    _vaListenTurn();
+  },VOICE_AUTO_TURN_DELAY);   // 그사이 내 메시지 저장 시각도 들어온다
 }
 
 // 한 문장 듣기 — 끝나면(말이 끊기면) 보내고 다시 듣는다
 function _vaListenOnce(){
-  if(!_va.on)return;
+  if(!_va.on||!_va.listening)return;
   const scr=document.getElementById('chat-screen');
   if(currentRoomId!==_va.room||document.visibilityState==='hidden'||(scr&&scr.style.display==='none')){voiceAutoStop();return;}
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -108,25 +161,26 @@ function _vaListenOnce(){
   let text='',err=null;
   r.onresult=function(e){
     text=_voiceMerge(e.results);
-    if(input&&_va.on){input.value=text;input.dataset.vaLive='1';autoResize(input);}   // 말하는 동안 입력창에 보여 준다
+    if(input&&_va.listening){input.value=text;input.dataset.vaLive='1';autoResize(input);}   // 말하는 동안 입력창에 보여 준다
   };
   r.onerror=function(e){err=e.error;};
   r.onend=function(){
     if(_va.rec!==r)return;   // 이미 멈췄거나 새로 시작함
     _va.rec=null;
     if(input&&input.dataset.vaLive==='1'){input.value='';input.dataset.vaLive='';autoResize(input);}
-    if(!_va.on)return;
+    if(!_va.on||!_va.listening)return;
     text=(text||'').trim();
     if(text){
-      _va.silent=0;
       _vaSend(text);
+      _vaWaitTurn();   // 보냈으면 상대 차례 — 상대 메시지가 오면 다시 켜진다
+      return;
     }else if(err==='not-allowed'||err==='service-not-allowed'||err==='audio-capture'){
       _vaCount('talk_chat_err');voiceAutoStop();
       showToast(_L('마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요','Can\'t use the microphone. Allow it in your phone settings.'));return;
     }else if(err==='network'||err==='language-not-supported'){
       _vaCount('talk_chat_err');voiceAutoStop();showToast(t('voice_input_error'));return;
     }else if(++_va.silent>=VOICE_AUTO_SILENT_MAX){
-      voiceAutoStop();showToast(_L('말이 없어서 듣기를 멈췄어요','Stopped listening (no speech)'));return;
+      _vaWaitTurn();return;   // 내 차례에 한동안 말이 없으면 마이크를 끄고 상대를 기다린다
     }
     setTimeout(_vaListenOnce,150);
   };
@@ -147,7 +201,7 @@ function _vaSend(text){
       input.dataset.vaLive='';input.value=p;
       const done=sendMessage();
       input.value=typed;autoResize(input);
-      _vaCount('talk_chat_sent');
+      _vaCount('talk_chat_sent');_vaTouch();
       return done;
     }).catch(function(e){console.warn('자동 보내기 실패:',e);_vaCount('talk_chat_err');});
   });

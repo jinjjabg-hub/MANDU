@@ -583,6 +583,7 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 .voice-auto-bar button{border:none;background:none;color:var(--on-surface);font:inherit;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:3px;padding:4px 6px;border-radius:8px;white-space:nowrap;}
 .voice-auto-bar .vab-sw .ms{font-size:22px !important;color:var(--outline);}
 .voice-auto-bar .vab-sw.on .ms{color:#1f8a5b;}
+.voice-auto-bar.wait .vab-dot{background:var(--outline);animation:none;}
 .voice-auto-bar .vab-stop{background:var(--surface);border:1px solid var(--outline-variant);}
 
 /* 보낼 때 번역 (js/send-translate.js) */

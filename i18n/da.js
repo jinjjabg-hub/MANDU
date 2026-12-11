@@ -772,13 +772,14 @@ I18N_PACK("da",{
 "마주보기 통역":"Ansigt-til-ansigt-tolk",
 "폰 하나를 테이블에 놓고 말로 대화해요. 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱·QR이 필요 없고, 번역은 내 한도에서 차감돼요.":"Læg én telefon på bordet og tal sammen. Hver person trykker på sin mikrofon og taler; det vises og læses højt på den andens sprog. Kunden behøver ingen app eller QR, og oversættelser trækkes fra din kvote.",
 "통역 화면 열기":"Åbn tolk",
-"듣는 중 · 말을 멈추면 바로 보내요":"Lytter · sendes når du holder pause",
 "듣는 중 · 보내기를 눌러 보내요":"Lytter · tryk send for at sende",
 "자동 보내기":"Auto-send",
 "멈춤":"Stop",
 "말이 없어서 듣기를 멈췄어요":"Stoppede med at lytte – ingen tale",
 "자동 보내기를 켰어요. 말을 멈추면 바로 보내요":"Auto-send slået til. Beskeder sendes, når du holder pause",
 "자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Auto-send slået fra. Det, du siger, kommer i beskedfeltet",
-"마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Mikrofonen kan ikke bruges. Tillad den i telefonens indstillinger"
+"마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Mikrofonen kan ikke bruges. Tillad den i telefonens indstillinger",
+"내 차례 · 말을 멈추면 바로 보내요":"Din tur · sendes når du holder pause",
+"상대 차례 · 답이 오면 마이크가 켜져요":"Den andens tur · mikrofonen tænder, når de svarer"
 }
 });
