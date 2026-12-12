@@ -75,6 +75,21 @@ h3{margin:0 0 10px;font-size:16px}
 #micWarn{font-weight:700}
 #micWarn.bad{background:#fdecea;color:var(--live)}
 #privNote a{color:var(--sub)}
+/* 자막 내려받기 (감사 PV-02, B-9) — 한글 낱말 중간에서 줄이 바뀌지 않게(keep-all) */
+#pastBox,#endNote,#dlBox{word-break:keep-all;overflow-wrap:anywhere}
+.past{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}
+.past .pt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.past .pt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.past .small-btn{flex:none;min-height:40px}
+#endNote{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#endNote span{flex:1;min-width:220px}
+#dlBox{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+#dlBox .dlcard{background:#fff;border-radius:16px;padding:20px;max-width:440px;width:100%;max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#dlBox h3{margin:0}
+#dlBtns{display:flex;flex-direction:column;gap:8px}
+#dlBtns .btn{width:100%;font-size:16px;padding:12px 16px;text-align:left}
+#dlBtns .btn.ghost{background:#eef0f3}
+#dlBtns .muted{margin-top:6px}
 </style>
 </head>
 <body>
@@ -122,18 +137,25 @@ h3{margin:0 0 10px;font-size:16px}
       </div>
       <div class="muted">수업을 만들면 학생용 QR 코드가 나옵니다. 수업 중에는 <b>[시작]·[일시정지]·[종료]</b>만 누르시면 됩니다. 말씀하시면 문장 단위로 자동으로 끊겨 학생들 언어로 번역됩니다.</div>
     </div>
+    <!-- 지난 수업 자막 내려받기 (감사 PV-02, B-9) — 자막은 7일 뒤 서버가 자동으로 지운다 -->
+    <div id="pastBox" class="hidden">
+      <h3 style="margin:22px 0 6px">지난 수업 자막</h3>
+      <div class="muted" style="font-size:13px;margin-bottom:6px">자막은 수업이 끝나고 <b>7일</b>이 지나면 자동으로 지워져요. 필요한 자막은 그 전에 내려받아 두세요.</div>
+      <div id="pastList"></div>
+    </div>
   </div>
 
   <!-- 수업 화면 -->
   <div id="vRoom" class="hidden">
     <div id="banner" class="ready"><span id="bannerText">대기 중</span><span class="mic" id="micText"></span></div>
     <div id="micWarn" class="notice hidden" role="alert"></div>
-    <div class="muted" id="privNote">시작하면 말소리를 Chrome 음성 인식(Google)이 글자로 바꾸고, 그 글이 번역 서버로 보내져 수업 자막으로 저장됩니다. · <a href="../privacy.html#class" target="_blank" rel="noopener">개인정보처리방침</a></div>
+    <div class="muted" id="privNote">시작하면 말소리를 Chrome 음성 인식(Google)이 글자로 바꾸고, 그 글이 번역 서버로 보내져 수업 자막으로 저장됩니다(7일 뒤 자동 삭제). · <a href="../privacy.html#class" target="_blank" rel="noopener">개인정보처리방침</a></div>
     <div class="controls">
       <button class="btn" id="btnStart">▶ 시작</button>
       <button class="btn" id="btnPause">⏸ 일시정지</button>
       <button class="btn" id="btnEnd">■ 종료</button>
     </div>
+    <div id="endNote" class="notice hidden" role="status"><span>수업이 끝났어요. 자막은 <b>7일 동안</b> 보관된 뒤 자동으로 지워져요. 필요하면 지금 내려받아 두세요.</span><button class="btn" id="btnDlEnd">⬇ 자막 내려받기</button></div>
     <div class="grid">
       <div class="card codebox">
         <div class="muted" id="classTitle"></div>
@@ -150,7 +172,10 @@ h3{margin:0 0 10px;font-size:16px}
         <div class="stats" id="stats"></div>
       </div>
       <div class="card">
-        <h3>최근 자막 (한국어) <span class="muted" style="font-weight:400">— 인식이 제대로 되는지 확인하세요</span></h3>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+          <h3 style="margin:0;flex:1">최근 자막 (한국어) <span class="muted" style="font-weight:400">— 인식이 제대로 되는지 확인하세요</span></h3>
+          <button class="small-btn" id="btnDl">⬇ 자막 내려받기</button>
+        </div>
         <div class="lines" id="lines"></div>
         <div id="interim"></div>
       </div>
@@ -163,6 +188,16 @@ h3{margin:0 0 10px;font-size:16px}
   <div id="qrFullBox"></div>
   <div class="code" id="qrFullCode"></div>
   <button class="btn ghost" id="btnQrClose">닫기</button>
+</div>
+
+<div id="dlBox" class="hidden" role="dialog" aria-modal="true" aria-labelledby="dlTitle">
+  <div class="dlcard">
+    <h3 id="dlTitle">자막 내려받기</h3>
+    <div class="muted" id="dlInfo"></div>
+    <div id="dlBtns"></div>
+    <div class="muted" style="font-size:12px">글 파일(.txt)로 저장돼요. 메모장·한글·워드에서 열 수 있어요.</div>
+    <button class="btn ghost" id="btnDlClose">닫기</button>
+  </div>
 </div>
 
 <script>
@@ -280,6 +315,7 @@ async function goHome() {
   if (teachOk === false) { showView(''); notTeacher(); return; }   // 명단에 없는 계정: 안내만
   showView('vHome');
   show('resumeBox', false);
+  loadPast();
   let last = null;
   try { last = localStorage.getItem(LAST_KEY); } catch (e) {}
   if (!last) return;
@@ -313,6 +349,8 @@ $('btnCreate').onclick = async () => {
         await ref.set({
           owner: me.uid, ownerName: (me.displayName || '').slice(0, 60), title, status: 'ready',
           createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp(),
+          // 지울 날짜(보안 규칙상 꼭 넣는다). 실제 삭제는 서버가 마지막 변경 7일 뒤 자막 등 하위 문서까지 한다(감사 B-9, mandu-server
+          // server/retention.py). 이 날짜는 콘솔의 자동 만료(TTL)를 켰을 때를 위한 예비 — TTL 은 하위 문서를 남기므로 서버보다 늦게 둔다
           expireAt: firebase.firestore.Timestamp.fromMillis(Date.now() + 30 * 864e5),
           ...(saveOff ? {allowSave: false} : {})
         });
@@ -410,6 +448,7 @@ function render() {
   $('btnEnd').disabled = mode === 'ended';
   $('btnStart').textContent = mode === 'paused' ? '▶ 다시 시작' : '▶ 시작';
   if (mode !== 'live') $('micText').textContent = '';
+  show('endNote', mode === 'ended');
   if (mode === 'ended') {
     $('btnEnd').textContent = '새 수업 만들기';
     $('btnEnd').disabled = false;
@@ -665,6 +704,151 @@ function markLine(el, d) {
   st.textContent = '✓ ' + d.targets.map(l => (d.tr && d.tr[l] ? '' : '⚠') + (LANG_NAMES[l] || l)).join(' · ');
   if (d.missing && d.missing.length) st.classList.add('err');
 }
+
+// ── 자막 내려받기 (감사 PV-02, B-9) ─────────────────────────────
+// 왜: 수업 자막은 7일 동안만 보관하고, 서버(mandu-server server/retention.py)가 마지막으로 시작·일시정지·종료한 때부터
+//     7일이 지나면 자동으로 지운다. 대신 교수님이 그 전에 수업 화면이나 '지난 수업 자막' 목록에서 글 파일(.txt)로 내려받는다.
+//     · 한국어 + 모든 번역(한 파일) · 한국어만 · 학생 언어 하나 + 한국어(학생 화면 [자막 저장] 파일과 같은 모양 — 학생에게 보내기 좋다)
+// 지울 때 = updatedAt + 7일. 서버가 6시간마다 지우므로 '쯤'이라고 쓴다(만든 지 7일 넘게 이어서 쓴 수업은 7일 지난 자막부터 지운다).
+const KEEP_DAYS = 7;
+const LANG_KO = {en:'영어',ja:'일본어',zh:'중국어',es:'스페인어',fr:'프랑스어',de:'독일어',vi:'베트남어',th:'태국어',mn:'몽골어',hi:'힌디어',pt:'포르투갈어',ar:'아랍어',id:'인도네시아어',it:'이탈리아어',da:'덴마크어',ru:'러시아어',si:'싱할라어',ta:'타밀어',ne:'네팔어'};
+// 번역이 없는 문장 표시 — 학생 화면(student.html T.notr)과 같은 말. 없는 언어는 영어
+const NOTR = {en:'(not translated)',ja:'(未翻訳)',zh:'(未翻译)',vi:'(chưa dịch)',es:'(sin traducir)',fr:'(non traduit)',de:'(nicht übersetzt)',th:'(ยังไม่แปล)',mn:'(орчуулаагүй)',hi:'(अनुवाद नहीं)',pt:'(sem tradução)',ar:'(غير مترجم)',id:'(belum diterjemahkan)',it:'(non tradotto)',da:'(ikke oversat)',ru:'(не переведено)'};
+const STATUS_KO = {ready:'시작 안 함', live:'끝나지 않음', paused:'끝나지 않음', ended:'끝남'};
+const BOM = String.fromCharCode(0xFEFF);   // 맨 앞 표시: 윈도 메모장에서도 한글·외국어가 깨지지 않게
+const pad2 = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+const hms = d => pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+const tsMs = v => (v && v.toMillis) ? v.toMillis() : 0;
+const mdKo = ms => { const d = new Date(ms); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; };
+const whenKo = ms => { const d = new Date(ms), h = d.getHours(); return mdKo(ms) + ' ' + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + pad2(d.getMinutes()); };
+function deleteText(updatedMs) {
+  if (!updatedMs) return '';
+  const at = updatedMs + KEEP_DAYS * 864e5;
+  return at <= Date.now() ? '곧 자동 삭제' : mdKo(at) + '쯤 자동 삭제';
+}
+
+// 지난 수업 목록 — 내 수업만(보안 규칙도 owner 로 거른 목록만 허용). 7일 지난 수업은 서버가 지우므로 목록이 길어지지 않는다
+async function loadPast() {
+  const who = me;
+  if (!who) return;
+  let snap;
+  try { snap = await db.collection('classes').where('owner', '==', who.uid).get(); }
+  catch (e) { classReport('지난 수업 목록', e); show('pastBox', false); return; }
+  if (me !== who) return;
+  const rows = snap.docs.map(d => ({code: d.id, d: d.data() || {}}))
+    .sort((a, b) => tsMs(b.d.createdAt) - tsMs(a.d.createdAt)).slice(0, 30);
+  const box = $('pastList');
+  box.innerHTML = '';
+  rows.forEach(({code, d}) => {
+    const row = document.createElement('div'); row.className = 'past';
+    const pt = document.createElement('div'); pt.className = 'pt';
+    const name = document.createElement('b'); name.textContent = d.title || '제목 없음';
+    const info = document.createElement('span'); info.className = 'muted';
+    info.textContent = [tsMs(d.createdAt) ? whenKo(tsMs(d.createdAt)) : '', '코드 ' + code, STATUS_KO[d.status] || ''].filter(Boolean).join(' · ');
+    const del = document.createElement('span'); del.className = 'muted'; del.textContent = deleteText(tsMs(d.updatedAt));
+    pt.append(name, info, del);
+    const btn = document.createElement('button'); btn.className = 'small-btn'; btn.textContent = '⬇ 내려받기';
+    btn.onclick = () => openDownload(code);
+    row.append(pt, btn);
+    box.appendChild(row);
+  });
+  show('pastBox', rows.length > 0);
+}
+
+// 자막 파일 글 — pick: 'all'(한국어 + 모든 번역) / 'ko'(한국어만) / 언어 코드(그 언어 + 한국어, 학생 [자막 저장]과 같은 모양)
+function usedLangs(list) {
+  const n = {};
+  list.forEach(d => Object.keys(d.tr || {}).forEach(l => { if (LANG_NAMES[l] && d.tr[l]) n[l] = (n[l] || 0) + 1; }));
+  return Object.keys(n).sort((a, b) => n[b] - n[a] || (a < b ? -1 : 1));   // 많이 번역된 언어부터
+}
+const segDay = d => typeof d.t === 'number' ? ymd(new Date(d.t)) : '';
+function dlText(title, list, pick, nl) {
+  const first = segDay(list[0] || {}) || ymd(new Date());
+  const langs = pick === 'all' ? usedLangs(list) : [];
+  const what = pick === 'all' ? '한국어 + ' + langs.map(l => LANG_NAMES[l]).join(', ')
+    : pick === 'ko' ? '한국어' : (LANG_NAMES[pick] || pick);
+  const out = ['MANDU Class' + (title ? ' · ' + title : ''), first + ' · ' + what, ''];
+  let day = first;
+  list.forEach(d => {
+    const dd = segDay(d);
+    if (dd && dd !== day) { out.push('── ' + dd + ' ──', ''); day = dd; }   // 여러 날 이어서 쓴 수업
+    out.push(typeof d.t === 'number' ? '[' + hms(new Date(d.t)) + ']' : '[--:--:--]');
+    if (pick === 'all') {
+      out.push(d.ko || '');
+      langs.forEach(l => { const v = (d.tr || {})[l]; if (v) out.push('[' + LANG_NAMES[l] + '] ' + v); });
+    } else if (pick === 'ko') {
+      out.push(d.ko || '');
+    } else {
+      out.push((d.tr || {})[pick] || NOTR[pick] || NOTR.en);   // 번역 → 한국어 원문
+      out.push(d.ko || '');
+    }
+    out.push('');
+  });
+  return out.join(nl);
+}
+// 파일 이름: 수업이름_날짜_종류.txt — 파일 이름에 못 쓰는 글자·보이지 않는 글자는 빼고 40자까지
+function dlName(title, list, pick) {
+  const t = (title || '').replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').replace(/^[.\s]+/, '').trim();
+  const tag = pick === 'all' ? '전체' : pick === 'ko' ? '한국어' : (LANG_KO[pick] || pick);
+  return (Array.from(t).slice(0, 40).join('').trim() || 'MANDU Class') + '_' + (segDay(list[0] || {}) || ymd(new Date())) + '_' + tag + '.txt';
+}
+function saveTxt(name, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([BOM + text], {type: 'text/plain;charset=utf-8'}));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+
+// 내려받기 창: 수업 문서(제목·지울 때)와 자막 전체를 읽어 고를 수 있는 파일을 보여 준다
+let dlSeq = 0;
+async function openDownload(code) {
+  const my = ++dlSeq;
+  $('dlInfo').textContent = '자막을 불러오는 중…';
+  $('dlBtns').innerHTML = '';
+  show('dlBox', true);
+  $('btnDlClose').focus();
+  let c, list;
+  try {
+    const ref = db.collection('classes').doc(code);
+    c = (await ref.get()).data();
+    list = c ? (await ref.collection('segments').orderBy('t').get()).docs.map(x => x.data()) : [];
+  } catch (e) {
+    if (my !== dlSeq) return;
+    classReport('자막 내려받기', e);
+    $('dlInfo').textContent = '자막을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+    return;
+  }
+  if (my !== dlSeq) return;   // 그사이 창을 닫았거나 다른 수업을 눌렀다
+  if (!c) { $('dlInfo').textContent = '이 수업은 이미 지워졌어요. (자막은 7일 동안만 보관돼요)'; return; }
+  const title = c.title || '';
+  if (!list.length) { $('dlInfo').textContent = (title || '제목 없음') + ' · 아직 저장된 자막이 없어요.'; return; }
+  const del = deleteText(tsMs(c.updatedAt));
+  $('dlInfo').textContent = [title || '제목 없음', segDay(list[0]), '문장 ' + list.length + '개', del].filter(Boolean).join(' · ');
+  const langs = usedLangs(list);
+  const add = (label, pick, ghost) => {
+    const b = document.createElement('button');
+    b.className = 'btn' + (ghost ? ' ghost' : '');
+    b.textContent = label;
+    b.onclick = () => saveTxt(dlName(title, list, pick), dlText(title, list, pick, '\r\n'));
+    $('dlBtns').appendChild(b);
+  };
+  if (langs.length) add('⬇ 한국어 + 모든 번역 (한 파일)', 'all');
+  add('⬇ 한국어만', 'ko', langs.length > 0);
+  if (langs.length) {
+    const hint = document.createElement('div');
+    hint.className = 'muted'; hint.textContent = '학생에게 보낼 때 — 학생 언어 + 한국어';
+    $('dlBtns').appendChild(hint);
+    langs.forEach(l => add('⬇ ' + (LANG_KO[l] || l) + ' (' + LANG_NAMES[l] + ') + 한국어', l, true));
+  }
+}
+function closeDownload() { dlSeq++; show('dlBox', false); }
+$('btnDl').onclick = () => { if (classCode) openDownload(classCode); };
+$('btnDlEnd').onclick = () => { if (classCode) openDownload(classCode); };
+$('btnDlClose').onclick = closeDownload;
+$('dlBox').onclick = e => { if (e.target === $('dlBox')) closeDownload(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dlBox').classList.contains('hidden')) closeDownload(); });
 </script>
 </body>
 </html>

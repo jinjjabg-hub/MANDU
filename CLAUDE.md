@@ -41,7 +41,7 @@
 | `js/ready.js` | **맨 마지막 파일.** `whenAllLoaded`로 미뤄 둔 일(로그인 상태 처리 등)을 실행 |
 | `sw.js` | 오프라인 캐시(서비스 워커) |
 | `firestore.rules` | Firestore 보안 규칙 (테스트: `tests/firestore-rules.test.mjs`) |
-| `class/` | 만두 클래스(수업 실시간 자막) — 별도 화면 |
+| `class/` | 만두 클래스(수업 실시간 자막) — 별도 화면. 자막은 **7일 보관** 뒤 서버(`mandu-server` `server/retention.py`)가 자동 삭제 → 교수님 화면에서 그 전에 내려받기(수업 화면·'지난 수업 자막' 목록). 보관 기간을 바꾸면 서버 `CLASS_KEEP_DAYS`·교수님 화면 `KEEP_DAYS`·`privacy.html` 4-1을 함께 |
 | `class/report.js` | 만두 클래스 두 화면(교수님·학생)과 마주보기 통역(`talk/`)의 오류 알림: 서버 '최근 7일 오류' + Sentry. 각 화면 `<head>` 맨 위에서 불러오고(바로 뒤 Sentry Loader), 화면 코드는 `classReport('어디서', 오류)`로 알린다(자막 글은 넘기지 않는다) |
 | `talk/index.html` | **마주보기 통역**(별도 화면, 매장 설정의 [통역 화면 열기]로 들어감): 폰 하나를 테이블에 놓고 아래(나)·위(상대, 180도 돌림) 각자 마이크를 눌러 말하면 → 폰 음성 인식 → 서버 `/api/translate`(`source:'talk'`, 내 한도 차감) → 상대 쪽에 크게 표시 + 폰이 읽어 줌. 상대 쪽 문구 23개 언어는 파일 안 `S`에 있다(`i18n.js` 아님). 음성 인식 성공·실패 등 횟수를 모아 `/api/funnel/event`(`talk_*`)로 보냄 → 운영자 화면 '마주보기 통역'. 오류 알림은 `../class/report.js`를 같이 쓴다. 앱 코드와 따로라 `sw.js`·`?v=` 규칙은 해당 없음 |
 | `pricing.html`·`privacy.html`·`terms.html`·`refund.html` | 요금·약관 페이지 |
