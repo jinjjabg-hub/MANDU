@@ -480,6 +480,25 @@ async function autoCreateManduid(user){
   throw new Error('autoCreateManduid: no available ID');
 }
 
+// ── 가입 환영 메일 ─────────────────────────────────────────
+// 서버(mandu-server server/welcome_mail.py)가 새 계정(가입 3일 안)·인증된 이메일에게 계정당 1번 보낸다:
+// 시작 방법 + "요금제·결제는 웹에서, 같은 계정이면 앱에도 적용". 앱 안에서는 결제를 안내할 수 없어서(구글 플레이 정책) 이메일로 알린다.
+// 이 기기에서 서버가 ok 라고 답하면 표시를 남겨, 로그인할 때마다 서버를 부르지 않는다.
+function _welcomeMailOnce(user){
+  try{
+    if(!user||user.isAnonymous||!user.email||!user.emailVerified)return;
+    const k='mandu_welcome_'+user.uid;
+    if(localStorage.getItem(k))return;
+    const made=Date.parse((user.metadata&&user.metadata.creationTime)||'');
+    if(made&&Date.now()-made>3*864e5){localStorage.setItem(k,'old');return;}
+    user.getIdToken().then(function(tk){
+      return fetch(SERVER_URL+'/api/mail/welcome',{method:'POST',headers:{'Authorization':'Bearer '+tk}});
+    }).then(function(r){return r.json();}).then(function(d){
+      if(d&&d.ok)localStorage.setItem(k,'1');
+    }).catch(function(){});
+  }catch(e){}
+}
+
 // ── 인증 상태 변경 ────────────────────────────────────────
 whenAllLoaded(function(){   // 모든 js/ 파일을 불러온 뒤 등록 (CLAUDE.md "불러오는 순서")
 auth.onAuthStateChanged(async function(user){
@@ -530,6 +549,8 @@ auth.onAuthStateChanged(async function(user){
       uid:user.uid,displayName:user.displayName||'',photoURL:user.photoURL||'',
       email:user.email||'',lastSeen:firebase.firestore.FieldValue.serverTimestamp()
     },{merge:true});
+
+    _welcomeMailOnce(user);   // 가입 환영 메일(새 계정만, 기기마다 1번) — 기다리지 않는다
 
     // 만두 ID 확인 — 서버에서 직접 읽기 (캐시 무시)
     const userDoc=await db.collection('users').doc(user.uid).get({source:'server'});

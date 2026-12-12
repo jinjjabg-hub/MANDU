@@ -13,7 +13,7 @@
 | `i18n/` | `i18n.js`에서 **자동으로 만든** 파일(직접 고치지 않는다): `core.js`(한국어·영어 + 함수, `index.html`이 불러옴)와 `<언어>.js` 17개(그 기기에 필요한 언어만 받는다). 만들기: `cd tests/frontend && node i18n-build.mjs` |
 | `js/core.js` | `whenAllLoaded` 장치, 앱 초기화(Firebase 설정), 공통 상태 변수, 주소(URL) 값 읽기, 온보딩, 테마, 아이콘 스타일, 내 링크·QR |
 | `js/error-report.js` | 화면 오류를 서버(`/api/errors/report`)로 알리기 — 운영자 화면 "최근 7일 오류"에서 본다. `core.js` 바로 뒤 |
-| `js/account.js` | 만두 ID, 푸시 알림 준비, 이메일 로그인·가입·인증, 회원 탈퇴, 개인정보처리방침, ID 자동 생성, 로그인 상태 처리(`onAuthStateChanged`), 공개 명함, 손님 언어(`_guestLang`) |
+| `js/account.js` | 만두 ID, 푸시 알림 준비, 이메일 로그인·가입·인증, 가입 환영 메일 요청(`_welcomeMailOnce` → 서버 `/api/mail/welcome`), 회원 탈퇴, 개인정보처리방침, ID 자동 생성, 로그인 상태 처리(`onAuthStateChanged`), 공개 명함, 손님 언어(`_guestLang`) |
 | `js/settings.js` | 카드북 연결 동의, ID 검색 허용, 로그인 후 화면 갱신, 언어 저장, 화면 전환(`show`·`switchTab`) |
 | `js/discover.js` | 탐색(Discover) 탭 |
 | `js/rooms.js` | 신고·차단, 대화방 숨기기, 게스트 방 자동 삭제, 방별 알림, 메시지 메뉴 |
