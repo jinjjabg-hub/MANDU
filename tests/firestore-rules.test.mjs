@@ -1,5 +1,5 @@
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp, increment, arrayUnion, query, where, getDocs, deleteField, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp, increment, arrayUnion, query, where, orderBy, getDocs, deleteField, deleteDoc } from 'firebase/firestore';
 import { readFileSync } from 'fs';
 
 const env = await initializeTestEnvironment({ projectId: 'mandu-test',
@@ -117,7 +117,8 @@ await ok('가입 손님 매장 방(store_)', setDoc(doc(db('B'), 'rooms/store_B_
 console.log('== 만두 클래스 (classes/)');
 const anon = (uid) => env.authenticatedContext(uid, { firebase:{ sign_in_provider:'anonymous' } }).firestore();
 const C = 'classes/482913';
-const cls = { owner:'P', ownerName:'김교수', title:'운영체제', status:'ready', createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+const cls = { owner:'P', ownerName:'김교수', title:'운영체제', status:'ready', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  expireAt: new Date(Date.now() + 30 * 864e5) };
 await no('익명 손님이 수업 만들기', setDoc(doc(anon('S1'), 'classes/111111'), { ...cls, owner:'S1' }));
 await no('남 이름으로 수업 만들기', setDoc(doc(db('A'), 'classes/222222'), cls));
 await no('6자리가 아닌 코드', setDoc(doc(db('P'), 'classes/abc'), cls));
@@ -137,6 +138,25 @@ await no('다른 가입자가 자막 저장 허용 바꾸기', updateDoc(doc(db(
 await no('자막 저장 허용에 참/거짓이 아닌 값', updateDoc(doc(db('P'), C), { allowSave:'no' }));
 await ok('저장 허용을 끈 채로 수업 만들기', setDoc(doc(db('P'), 'classes/482914'), { ...cls, allowSave:false }));
 await no('수업을 만들 때 저장 허용에 글자', setDoc(doc(db('P'), 'classes/482915'), { ...cls, allowSave:'yes' }));
+// 자막 보관 7일(감사 PV-02, B-9): 서버가 마지막 변경 시각(updatedAt)부터 7일 뒤 지운다 →
+// 시각은 서버 시각만, 지울 날짜(expireAt)는 반드시 넣고, 나중에 시각·지울 날짜를 꾸며 자동 삭제를 피하지 못한다
+const future = new Date(Date.now() + 365 * 864e5);
+const { expireAt: _noExpire, ...clsNoExpire } = cls;
+await no('지울 날짜(expireAt) 없이 수업 만들기', setDoc(doc(db('P'), 'classes/482916'), clsNoExpire));
+await no('지울 날짜에 글자', setDoc(doc(db('P'), 'classes/482916'), { ...cls, expireAt:'never' }));
+await no('만든 시각을 기기 시계로(서버 시각 아님)', setDoc(doc(db('P'), 'classes/482916'), { ...cls, createdAt: new Date() }));
+await no('바꾼 시각을 미래로 꾸며 만들기', setDoc(doc(db('P'), 'classes/482916'), { ...cls, updatedAt: future }));
+await no('시각 없이 수업 만들기', setDoc(doc(db('P'), 'classes/482916'), { owner:'P', title:'x', status:'ready', expireAt: future }));
+await no('바꾼 시각을 미래로 꾸미기(자동 삭제 피하기)', updateDoc(doc(db('P'), C), { status:'live', updatedAt: future }));
+await no('바꾼 시각 지우기', updateDoc(doc(db('P'), C), { updatedAt: deleteField() }));
+await no('지울 날짜 늦추기', updateDoc(doc(db('P'), C), { expireAt: future }));
+await no('지울 날짜 지우기', updateDoc(doc(db('P'), C), { expireAt: deleteField() }));
+await no('만든 시각 바꾸기', updateDoc(doc(db('P'), C), { createdAt: new Date() }));
+await ok('교수님이 내 수업 목록 보기(지난 수업 내려받기)', getDocs(query(collection(db('P'), 'classes'), where('owner', '==', 'P'))));
+await no('남의 수업 목록 보기', getDocs(query(collection(db('A'), 'classes'), where('owner', '==', 'P'))));
+await no('학생(익명)이 교수님 수업 목록 보기', getDocs(query(collection(anon('S1'), 'classes'), where('owner', '==', 'P'))));
+await no('주인 조건 없이 수업 목록 보기(가입자)', getDocs(collection(db('P'), 'classes')));
+await no('로그인 없이 수업 목록 보기', getDocs(query(collection(env.unauthenticatedContext().firestore(), 'classes'), where('owner', '==', 'P'))));
 await ok('교수님 말하는 중 자막', setDoc(doc(db('P'), C + '/live/now'), { text:'오늘은', t: serverTimestamp() }));
 await no('학생이 말하는 중 자막 쓰기', setDoc(doc(anon('S1'), C + '/live/now'), { text:'가짜', t: serverTimestamp() }));
 await ok('학생이 말하는 중 자막 읽기', getDoc(doc(anon('S1'), C + '/live/now')));
@@ -174,6 +194,8 @@ await no('끝난 수업 말하는 중 자막 읽기', getDoc(doc(anon('S1'), C +
 await no('끝난 수업 접속 언어 읽기', getDoc(doc(anon('S1'), C + '/languages/vi')));
 await no('끝난 수업에 언어 등록', setDoc(doc(anon('S3'), C + '/languages/vi'), { u:{ S3: serverTimestamp() } }, { merge:true }));
 await ok('교수님은 끝난 수업 자막도 읽기', getDocs(collection(db('P'), C + '/segments')));
+await ok('교수님이 끝난 수업 자막을 말한 순서대로 읽기(내려받기)', getDocs(query(collection(db('P'), C + '/segments'), orderBy('t'))));
+await no('다른 가입자가 끝난 수업 자막 읽기', getDocs(query(collection(db('A'), C + '/segments'), orderBy('t'))));
 const OLD = 'classes/771234';
 await seed(OLD, { owner:'P', ownerName:'김교수', title:'지난 수업', status:'paused', updatedAt: new Date(Date.now() - 13 * 3600e3) });
 await seed(OLD + '/segments/1', { ko:'지난 내용', tr:{}, t:1 });
