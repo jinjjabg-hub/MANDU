@@ -246,6 +246,19 @@ button{font:inherit;color:inherit}
 
 /* ── 활용 사례 ── */
 .alt{background:var(--bg-2)}
+/* 사장님 시작 안내(#start) — 결제 이야기가 있어 앱 안에서는 통째로 숨긴다(.no-app, 구글 플레이 결제 정책) */
+.os{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:os}
+.os li{position:relative;padding:24px 22px;border-radius:var(--r-xl);background:#fff;border:1px solid var(--line);box-shadow:var(--sh-sm)}
+.os .no{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;font-size:15px}
+.os h3{margin-top:14px;font-size:18px;line-height:1.4;font-weight:700;letter-spacing:-.02em}
+.os p{margin-top:6px;font-size:15px;line-height:1.6;color:var(--ink-3)}
+.os .opt{margin-left:6px;font-size:13px;font-weight:600;color:var(--ink-3)}
+.os a.os-go{display:inline-flex;align-items:center;gap:4px;margin-top:10px;font-size:15px;font-weight:700;color:var(--brand)}
+.os a.os-go .ic{width:18px;height:18px}
+.os-cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:clamp(32px,4vw,48px)}
+.os-note{margin-top:14px;text-align:center;font-size:14px;color:var(--ink-3)}
+@media (max-width:1023px){.os{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:479px){.os{grid-template-columns:minmax(0,1fr)}}
 .uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .use{display:flex;flex-direction:column;padding:26px 28px 26px;border-radius:var(--r-2xl);background:#fff;box-shadow:var(--sh-sm);transition:transform .25s var(--ease),box-shadow .25s}
 .use:hover{transform:translateY(-4px);box-shadow:var(--sh-md)}
@@ -497,6 +510,7 @@ button{font:inherit;color:inherit}
       <a href="#problem">해결하는 문제</a>
       <a href="#how">사용방법</a>
       <a href="#use">활용 사례</a>
+      <a class="no-app" href="#start">사장님 시작</a>
       <a href="#why">장점</a>
       <a href="#faq">자주 묻는 질문</a>
       <a class="no-app" href="../pricing.html">요금제</a>
@@ -509,6 +523,7 @@ button{font:inherit;color:inherit}
     <a href="#how">사용방법</a>
     <a href="#use">활용 사례</a>
     <a href="#store">사장님 매장 모드</a>
+    <a class="no-app" href="#start">사장님 시작 안내</a>
     <a href="#why">장점</a>
     <a href="#faq">자주 묻는 질문</a>
     <a class="no-app" href="../pricing.html">요금제</a>
@@ -782,6 +797,28 @@ button{font:inherit;color:inherit}
         <figcaption class="qr-cap">안내판 예시 · 휴대폰 카메라로 QR을 찍으면 만두가 열려요</figcaption>
       </figure>
     </div>
+  </div>
+</section>
+
+<!-- ⑤-1 사장님 시작 안내: 웹에서 가입·결제 → 매장 설정 → 앱은 나중에. 결제 안내가 있어 앱 안에서는 숨긴다(no-app) -->
+<section class="sec alt no-app" id="start" aria-labelledby="start-title">
+  <div class="wrap">
+    <header class="sec-hd" data-reveal>
+      <p class="eyebrow">사장님 시작 안내</p>
+      <h2 class="h2" id="start-title">웹에서 가입하고<br>앱은 나중에 받으세요</h2>
+      <p class="lead">요금제 결제는 웹에서 할 수 있어요. 같은 계정으로 로그인하면 앱에도 그대로 적용돼요.</p>
+    </header>
+    <ol class="os">
+      <li data-reveal style="--i:0"><span class="no">1</span><h3>웹에서 가입하기</h3><p>PC나 휴대폰 브라우저에서 구글·카카오·이메일로 가입해요. 매달 5,000자는 무료예요.</p><a class="os-go" href="../">가입하러 가기<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+      <li data-reveal style="--i:1"><span class="no">2</span><h3>요금제 고르기</h3><p>무료로 먼저 써 보고, 손님이 많아지면 요금제를 골라 웹에서 결제해요.</p><a class="os-go" href="../pricing.html">요금제 보기<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+      <li data-reveal style="--i:2"><span class="no">3</span><h3>매장 설정 · QR 안내판</h3><p>설정 → 매장 설정에서 가게 이름을 정하고, 테이블 QR 안내판을 인쇄해 세워 두세요.</p></li>
+      <li data-reveal style="--i:3"><span class="no">4</span><h3>앱 설치<span class="opt">선택</span></h3><p>손님 메시지 알림을 잘 받으려면 앱을 설치하고 같은 계정으로 로그인하세요. 결제한 요금제가 그대로 이어져요.</p><a class="os-go" href="https://play.google.com/store/apps/details?id=com.tm.mandu" target="_blank" rel="noopener">Google Play<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+    </ol>
+    <div class="os-cta" data-reveal>
+      <a class="btn btn-pri btn-lg" href="../">웹에서 무료로 시작하기<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-sub btn-lg" href="../pricing.html">요금제 보기</a>
+    </div>
+    <p class="os-note">앱 안에서는 결제할 수 없어요. 결제와 요금제 변경은 웹에서 해 주세요.</p>
   </div>
 </section>
 
