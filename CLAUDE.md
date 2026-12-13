@@ -90,7 +90,9 @@
 화면 코드(`*.html`·`js/`·`i18n.js`·`i18n/`·`class/`·`talk/`·`home/`·`style.css`·`sw.js`)가 바뀐 PR마다 `.github/workflows/frontend-check.yml`이 돈다.
 - 정적 검사 `tests/frontend/check.mjs`: 파일 목록·순서, `sw.js` 캐시 목록, `?v=` 표시, 문법, 없는 함수·변수, 화면 버튼이 부르는 함수, 불러오는 순서 문제, 사람이 입력한 값(이름·메시지 등)을 `_esc()` 없이 `innerHTML`로 넣는 곳,
   비밀 키(Firebase 웹 설정 키 말고 다른 구글 API 키·AI 키 등)가 파일에 들어간 곳과 화면 코드가 구글 번역·사진 API를 직접 부르는 곳 — **이 저장소는 공개라 키는 서버(Render 환경변수)에만 둔다**
-  `i18n/` 파일이 원본 `i18n.js`와 같은지(`i18n-build.mjs`를 안 돌렸는지)
+  `i18n/` 파일이 원본 `i18n.js`와 같은지(`i18n-build.mjs`를 안 돌렸는지),
+  번역 언어 목록이 곳마다 같은지 — `index.html`의 언어 선택 상자 5곳(`#my-lang`·`#pe-lang`·`#pe-ui-lang`·`#dict-from`·`#dict-to`), `i18n.js`의 `detectBrowserLang`, 링크 미리보기·소개 홈페이지의 "N개 언어".
+  **번역 언어를 더하거나 뺄 때**는 이 곳들과 화면 문구가 없는 언어의 대신 쓸 화면 언어(`js/ui-lang.js` `UI_LANG_FALLBACK`, `i18n.js` `_i18nStart`), 서버 목록(`mandu-server`의 `server/rooms.py` `JOIN_LANGS`, `server/translate_engine.py` `LANG_NAMES`)도 함께 고친다
 - 타입 검사 `npx tsc -p tsconfig.json`(tests/frontend): 오타 난 함수·속성 이름, 잘못된 값 종류(예: 숫자에 글자 함수).
   밖에서 불러오는 라이브러리나 `index.html` 안의 함수를 새로 쓰면 `tests/frontend/types/globals.d.ts`에 한 줄 알려 준다.
 - 브라우저 검사 `tests/frontend/smoke.mjs`: 첫 화면(온보딩·로그인·손님 링크·영어)이 오류 없이 뜨는지, 일본어·태국어 휴대폰은 그 언어 파일 하나만 받아 처음부터 그 언어로 뜨는지, 화면 언어를 바꾸면 받아서 적용하는지
