@@ -1010,16 +1010,17 @@ async function confirmAddMember(){
 // \uC608\uC804\uC5D4 \uB098\uBA38\uC9C0\uB97C \uC804\uBD80 'en'\uC73C\uB85C \uBD10\uC11C, \uC601\uC5B4 \uC124\uC815 \uC0AC\uC6A9\uC790\uAC00 \uBC1B\uC740 \uC2A4\uD398\uC778\uC5B4\u00B7\uBABD\uACE8\uC5B4 \uB4F1\uC774 \uBC88\uC5ED\uB418\uC9C0 \uC54A\uC558\uC74C.
 const EN_STOPWORDS=/\b(the|is|are|was|you|your|and|to|of|in|it|this|that|what|for|with|have|has|do|does|can|will|would|we|my|me|not|be|please|thanks|thank|hello|hi|ok|okay|yes|how|when|where|why|let|see|good|meet|time)\b/i;
 // 글자 수가 가장 많은 문자 체계로 언어를 정한다.
+// (크메르·미얀마 문자도 센다 — 안 세면 캄보디아어 메시지에 'OK' 같은 영어 낱말 하나만 섞여도 영어로 보고 번역을 건너뛴다)
 // (예전엔 한글이 한 글자만 섞여도 'ko'로 봐서, 영어 문장 속에 한국어 이름·인용이 있으면 번역을 건너뛰었다)
 const _LANG_SCRIPTS=[['ko',/[\uAC00-\uD7A3\u3131-\u318E]/g],['kana',/[\u3040-\u30FF]/g],['han',/[\u4E00-\u9FFF]/g],
-  ['th',/[\u0E00-\u0E7F]/g],['ar',/[\u0600-\u06FF]/g],['hi',/[\u0900-\u097F]/g],['si',/[\u0D80-\u0DFF]/g],['ta',/[\u0B80-\u0BFF]/g],['cyr',/[\u0400-\u04FF]/g],['latin',/[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/g]];
+  ['th',/[\u0E00-\u0E7F]/g],['ar',/[\u0600-\u06FF]/g],['hi',/[\u0900-\u097F]/g],['si',/[\u0D80-\u0DFF]/g],['ta',/[\u0B80-\u0BFF]/g],['km',/[\u1780-\u17FF\u19E0-\u19FF]/g],['my',/[\u1000-\u109F]/g],['cyr',/[\u0400-\u04FF]/g],['latin',/[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/g]];
 function _dominantScript(text){
   let best=null,bestN=0;const n={};
   _LANG_SCRIPTS.forEach(function(sc){n[sc[0]]=(text.match(sc[1])||[]).length;});
   // 일본어는 가나+한자를 함께 센다 (한자가 많아도 가나가 있으면 일본어)
   // 한글·가나·한자 한 글자는 라틴 문자 2~3개만큼의 뜻을 담으므로 2.5배로 센다 ('오늘 meeting 몇 시에 해?' → 한국어)
   const cjk=(n.kana+n.han)*2.5;
-  const cand=[['ko',n.ko*2.5],[n.kana>0?'ja':'zh',cjk],['th',n.th],['ar',n.ar],['hi',n.hi],['si',n.si],['ta',n.ta],['cyr',n.cyr],['latin',n.latin]];
+  const cand=[['ko',n.ko*2.5],[n.kana>0?'ja':'zh',cjk],['th',n.th],['ar',n.ar],['hi',n.hi],['si',n.si],['ta',n.ta],['km',n.km],['my',n.my],['cyr',n.cyr],['latin',n.latin]];
   cand.forEach(function(c){if(c[1]>bestN){best=c[0];bestN=c[1];}});
   return best;
 }

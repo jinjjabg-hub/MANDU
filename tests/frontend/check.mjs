@@ -295,10 +295,12 @@ const BROWSER = new Set([...Object.keys(globals.browser), ...Object.keys(globals
   }
   // 소개 문구의 언어 개수. 10 이상인 숫자만 본다 — "영어·일본어 2개 언어", "7개 언어로 대화했어요" 같은 예시는 지원 언어 수가 아니다
   for (const f of ['index.html', 'home/index.html']) {
-    const txt = f === 'index.html' ? html : fs.readFileSync(path.join(ROOT, f), 'utf8');
-    for (const mm of txt.matchAll(/(\d+)\s*개\s*언어/g))
-      if (+mm[1] >= 10 && +mm[1] !== base.length)
-        bad('언어 목록', `${f}:${txt.slice(0, mm.index).split('\n').length} "${mm[0]}"라고 적혀 있는데 번역 언어는 ${base.length}개예요 — 숫자를 맞추세요`);
+    const raw = f === 'index.html' ? html : fs.readFileSync(path.join(ROOT, f), 'utf8');
+    // 태그를 뺀 글도 본다 — <b>23</b><span>개 언어</span> 처럼 숫자와 글자가 태그로 나뉜 곳(소개 홈페이지 '장점'의 큰 숫자). 줄 번호가 맞도록 한 줄 안의 태그만 뺀다
+    for (const txt of [raw, raw.replace(/<[^>\n]*>/g, '')])
+      for (const mm of txt.matchAll(/(\d+)\s*개\s*언어/g))
+        if (+mm[1] >= 10 && +mm[1] !== base.length)
+          bad('언어 목록', `${f}:${txt.slice(0, mm.index).split('\n').length} "${mm[0]}"라고 적혀 있는데 번역 언어는 ${base.length}개예요 — 숫자를 맞추세요`);
   }
 }
 

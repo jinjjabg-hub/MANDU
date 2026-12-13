@@ -44,7 +44,7 @@
 | `firestore.rules` | Firestore 보안 규칙 (테스트: `tests/firestore-rules.test.mjs`) |
 | `class/` | 만두 클래스(수업 실시간 자막) — 별도 화면 |
 | `class/report.js` | 만두 클래스 두 화면(교수님·학생)과 마주보기 통역(`talk/`)의 오류 알림: 서버 '최근 7일 오류' + Sentry. 각 화면 `<head>` 맨 위에서 불러오고(바로 뒤 Sentry Loader), 화면 코드는 `classReport('어디서', 오류)`로 알린다(자막 글은 넘기지 않는다) |
-| `talk/index.html` | **마주보기 통역**(별도 화면, 매장 설정의 [통역 화면 열기]로 들어감): 폰 하나를 테이블에 놓고 아래(나)·위(상대, 180도 돌림) 각자 마이크를 눌러 말하면 → 폰 음성 인식 → 서버 `/api/translate`(`source:'talk'`, 내 한도 차감) → 상대 쪽에 크게 표시 + 폰이 읽어 줌. 상대 쪽 문구 23개 언어는 파일 안 `S`에 있다(`i18n.js` 아님). 음성 인식 성공·실패 등 횟수를 모아 `/api/funnel/event`(`talk_*`)로 보냄 → 운영자 화면 '마주보기 통역'. 오류 알림은 `../class/report.js`를 같이 쓴다. 앱 코드와 따로라 `sw.js`·`?v=` 규칙은 해당 없음 |
+| `talk/index.html` | **마주보기 통역**(별도 화면, 매장 설정의 [통역 화면 열기]로 들어감): 폰 하나를 테이블에 놓고 아래(나)·위(상대, 180도 돌림) 각자 마이크를 눌러 말하면 → 폰 음성 인식 → 서버 `/api/translate`(`source:'talk'`, 내 한도 차감) → 상대 쪽에 크게 표시 + 폰이 읽어 줌. 상대 쪽 문구 25개 언어는 파일 안 `S`에 있다(`i18n.js` 아님). 음성 인식 성공·실패 등 횟수를 모아 `/api/funnel/event`(`talk_*`)로 보냄 → 운영자 화면 '마주보기 통역'. 오류 알림은 `../class/report.js`를 같이 쓴다. 앱 코드와 따로라 `sw.js`·`?v=` 규칙은 해당 없음 |
 | `pricing.html`·`privacy.html`·`terms.html`·`refund.html` | 요금·약관 페이지 |
 | `home/` | 소개 홈페이지(mandu.bizmy.net/home/): 해결하는 문제·사용방법·활용 사례·매장 모드·장점·자주 묻는 질문. `home/index.html` 한 파일(디자인·움직임 포함) + 캐릭터 그림 `home/mandu.webp`. 앱 코드와 따로라 `sw.js`·`?v=` 규칙은 해당 없음. 앱(TWA) 안에서 열면 요금제·환불·Google Play 링크(`class="no-app"`)를 숨긴다 |
 
