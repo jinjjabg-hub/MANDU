@@ -16,6 +16,8 @@
   // 요금제 페이지의 '구독하기'(/?subscribe=soft) → 로그인 후 바로 결제 화면을 연다
   var m=location.search.match(/[?&]subscribe=(soft|light|business|pack50k)\b/);
   if(m)sessionStorage.setItem('mandu_subscribe',m[1]);
+  // 가입 환영 메일의 '추천인 입력하기'(/?do=ref) → 로그인 뒤 추천인 입력 창을 바로 연다(js/referral.js)
+  if(/[?&]do=ref\b/.test(location.search))sessionStorage.setItem('mandu_do_ref','1');
 }catch(e){}})();
 </script>
 <meta charset="UTF-8">
@@ -1287,7 +1289,7 @@ function openInBrowser(){
 <script src="js/login-extra.js?v=10"></script>
 <script src="js/chat.js?v=20"></script>
 <script src="js/translate-base.js?v=3"></script>
-<script src="js/referral.js?v=17"></script>
+<script src="js/referral.js?v=18"></script>
 <script src="js/translate.js?v=13"></script>
 <script src="js/chat-tools.js?v=15"></script>
 <script src="js/mydict.js?v=7"></script>

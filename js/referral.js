@@ -45,6 +45,15 @@ async function initReferral(){
   show('err-admin-row',!!_refMe.isAdmin);
   show('trsim-admin-row',!!_refMe.isAdmin);
   show('langcmp-admin-row',!!_refMe.isAdmin);
+  _openRefFromMail();
+}
+// 가입 환영 메일의 '추천인 입력하기' 버튼(/?do=ref, mandu-server server/welcome_mail.py)으로 들어왔으면 입력 창을 바로 연다.
+// 입력할 수 없으면(가입 7일 지남·이미 입력함) 이유만 알려 준다. 한 번 처리하면 표시를 지운다.
+function _openRefFromMail(){
+  let want=false;try{want=sessionStorage.getItem('mandu_do_ref')==='1';sessionStorage.removeItem('mandu_do_ref');}catch(e){}
+  if(!want||!_refMe)return;
+  if(_refMe.canClaim){askReferralCode('later');return;}
+  showToast(_G(_refMe.referred?'e_already':'e_expired'));
 }
 function copyReferralLink(){
   if(!currentManduid)return;

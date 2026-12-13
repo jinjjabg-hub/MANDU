@@ -22,7 +22,7 @@
 | `js/login-extra.js` | 추가 로그인(전화번호·Apple·카카오) |
 | `js/chat.js` | 그룹 초대, 대화방 목록, 친구, 방 만들기, 대화방 열기·메시지, 알림음, 대화 중 멤버 추가 |
 | `js/translate-base.js` | 플랜별 월 한도, 번역 건너뛰기, 기본 사전, 사용량 |
-| `js/referral.js` | 추천인 제도, 운영자 화면(추천 현황·번역 차감 시뮬레이션), 날짜 도우미(`getYearMonth` 등) |
+| `js/referral.js` | 추천인 제도(가입 환영 메일의 `/?do=ref`로 들어오면 추천인 입력 창을 바로 연다 — `_openRefFromMail`), 운영자 화면(추천 현황·번역 차감 시뮬레이션), 날짜 도우미(`getYearMonth` 등) |
 | `js/translate.js` | 번역 결과 저장·계정 백업, 메인 번역 함수, AI 번역 설정, 번역 표시·신고·다시 번역, 링크 미리보기 |
 | `js/chat-tools.js` | AI 테스터, 스티커, 첨부 메뉴, 음성 입력, 이모지, 검색 |
 | `js/mydict.js` | 내 사전: 로그인 때 불러오기(`loadMyDict`), 찾기(`lookupMyDict`), 번역을 화면에 그리기 직전 적용(`_myDictOverride` — 보낼 때 번역 메시지·기기에 고정된 번역 포함), 저장·바꾸기(`upsertMyDictEntry`) |
