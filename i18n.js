@@ -77,12 +77,13 @@ function _L(ko,en,v){
 
 // ── 브라우저 언어 자동 감지 (화면 언어·게스트 번역 언어를 휴대폰 언어로) — js/account.js 에서 옮김(첫 화면 언어 파일을 고를 때도 쓴다) ──
 // fallback: 지원 언어가 하나도 없을 때 돌려줄 값 (기본 'en' — 미지원 언어 = 외국인일 확률 높음, null이면 '못 찾음')
-function detectBrowserLang(fallback){
+// list: 이 언어 목록만 본다(없으면 휴대폰 언어 목록) — 손님 휴대폰의 첫 번째 언어가 만두에 있는지 셀 때(js/account.js _funnelGuestLang)
+function detectBrowserLang(fallback,list){
   const supported=['ko','en','ja','zh','es','fr','de','vi','th','mn','hi','pt','ar','id','it','da','ru','tr','uz','si','ta','ne','km','my'];
   // 지원 목록에 없지만 가까운 언어로 보여주는 편이 나은 경우 (노르웨이어 → 덴마크어, 말레이어·옛 인도네시아어 코드 → 인도네시아어 등)
   const alias={nb:'da',no:'da',nn:'da',in:'id',ms:'id',jv:'id',gl:'es',ca:'es'};
   let langs=[];
-  try{langs=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']).slice();}catch(e){}
+  try{langs=(list||(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''])).slice();}catch(e){}
   for(let i=0;i<langs.length;i++){
     const full=String(langs[i]||'').toLowerCase().replace('_','-');
     if(/^zh-(tw|hk|mo|hant)/.test(full))return 'zh-TW'; // 대만·홍콩·마카오 = 번체
