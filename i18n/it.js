@@ -780,6 +780,14 @@ I18N_PACK("it",{
 "자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Invio automatico disattivato. Le tue parole vanno nella casella del messaggio",
 "마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Impossibile usare il microfono. Consentilo nelle impostazioni del telefono",
 "내 차례 · 말을 멈추면 바로 보내요":"Tocca a te · invia quando fai una pausa",
-"상대 차례 · 답이 오면 마이크가 켜져요":"Tocca all'altro · il microfono si accende alla risposta"
+"상대 차례 · 답이 오면 마이크가 켜져요":"Tocca all'altro · il microfono si accende alla risposta",
+"메시지 삭제":"Elimina messaggio",
+"모든 사람의 화면에서 지울까요? 번역도 함께 지워지고 되돌릴 수 없어요":"Eliminare per tutti? Verranno eliminate anche le traduzioni. L'azione è irreversibile.",
+"모두에게서 삭제":"Elimina per tutti",
+"삭제하는 중…":"Eliminazione…",
+"메시지를 삭제했어요":"Messaggio eliminato",
+"보낸 지 1시간이 지난 메시지는 삭제할 수 없어요":"I messaggi si possono eliminare solo entro 1 ora dall'invio",
+"삭제하지 못했어요. 잠시 후 다시 해 주세요":"Impossibile eliminare. Riprova più tardi.",
+"삭제된 메시지입니다":"Questo messaggio è stato eliminato"
 }
 });

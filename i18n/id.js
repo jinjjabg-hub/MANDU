@@ -780,6 +780,14 @@ I18N_PACK("id",{
 "자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Kirim otomatis nonaktif. Ucapan Anda masuk ke kotak pesan",
 "마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Mikrofon tidak bisa dipakai. Izinkan di pengaturan ponsel",
 "내 차례 · 말을 멈추면 바로 보내요":"Giliran Anda · terkirim saat Anda berhenti bicara",
-"상대 차례 · 답이 오면 마이크가 켜져요":"Giliran lawan bicara · mikrofon menyala saat mereka membalas"
+"상대 차례 · 답이 오면 마이크가 켜져요":"Giliran lawan bicara · mikrofon menyala saat mereka membalas",
+"메시지 삭제":"Hapus pesan",
+"모든 사람의 화면에서 지울까요? 번역도 함께 지워지고 되돌릴 수 없어요":"Hapus untuk semua orang? Terjemahannya juga akan dihapus dan tidak bisa dibatalkan.",
+"모두에게서 삭제":"Hapus untuk semua",
+"삭제하는 중…":"Menghapus…",
+"메시지를 삭제했어요":"Pesan dihapus",
+"보낸 지 1시간이 지난 메시지는 삭제할 수 없어요":"Pesan hanya bisa dihapus dalam 1 jam setelah dikirim",
+"삭제하지 못했어요. 잠시 후 다시 해 주세요":"Gagal menghapus. Coba lagi nanti.",
+"삭제된 메시지입니다":"Pesan ini telah dihapus"
 }
 });

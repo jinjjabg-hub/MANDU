@@ -211,7 +211,7 @@ function loadRooms(){
         item.innerHTML=
           '<div class="av-wrap"><div class="av">'+(_safeUrl(photo)?'<img src="'+_esc(_safeUrl(photo))+'" alt="">':( isGroup?'<span class="ms">group</span>':'<span class="ms">person</span>'))+'</div></div>'+
           '<div class="room-info"><div class="room-name-row"><span class="room-name">'+_esc(name)+'</span>'+(isRoomMuted(doc.id)?'<span class="ms" style="font-size:15px;opacity:.5;margin-left:2px;" title="'+_L('알림 꺼짐','Muted')+'">notifications_off</span>':'')+(r.isGuestRoom?'<span class="country-pill">'+t('guest_badge')+'</span>':'')+(r.roomType==='lecture'?'<span class="country-pill">'+t('lecture_badge')+'</span>':'')+(pLang&&!r.isGuestRoom?'<span class="country-pill">'+(LANG_FLAGS[pLang]||'')+' '+pLang.toUpperCase()+'</span>':'')+'</div>'+
-          '<div class="room-last">'+(r.lastMessage?_esc(_previewText(r)):t('chat_start_hint'))+'</div></div>'+
+          '<div class="room-last">'+(r.lastMessage?_esc(_previewText(r)):r.lastMessageDeleted?_esc(_msgDeletedLabel()):t('chat_start_hint'))+'</div></div>'+
           '<div class="room-meta"><span class="room-time">'+formatTime(r.lastMessageTime)+'</span>'+(isUnread?'<span class="unread-badge">'+(r.unreadCount&&r.unreadCount[currentUser.uid]>0?r.unreadCount[currentUser.uid]:'1')+'</span>':'')+'<button class="room-del" title="'+_L('삭제','Delete')+'"><span class="ms">delete</span></button></div>';
         item.querySelector('.room-del').onclick=function(e){e.stopPropagation();deleteRoom(doc.id,name);};
         item.onclick=function(){openRoom(doc.id,name,photo,isGroup);};
@@ -724,6 +724,11 @@ function loadMessages(keepLimit){
         if(typeof voiceAutoMine==='function')voiceAutoMine(md.createdAt.toMillis());   // 차례대로 듣기(js/voice-auto.js)
         const el=container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]');
         if(el){el.dataset.ts=String(md.createdAt.toMillis());_paintReceipt(el);}
+      });
+      // 보낸 사람이 메시지를 지우면(서버가 deleted 로 바꿈) 그 자리를 '삭제된 메시지입니다'로 (js/msg-delete.js)
+      snap.docChanges().forEach(function(c){
+        if(c.type!=='modified'||!c.doc.data().deleted)return;
+        _paintDeleted(container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]'));
       });
       // 보낼 때 번역: 서버가 메시지에 번역을 붙이면(수정됨) 그 자리에 표시
       snap.docChanges().forEach(function(c){

@@ -36,6 +36,7 @@
 | `js/guest-exit.js` | 손님 **대화 끝 화면**: 손님이 대화방에서 뒤로가기를 누르면 'Google로 가입하고 대화 저장'·카카오·이메일·앱 받기(안드로이드)·돌아가기·나가기, Google 가입 뒤 '앱에서 이어서 보기'. 버튼 누른 기록(`_funnel`)을 서버 `/api/funnel/event`로 보낸다 → 운영자 화면 '오류·손님 가입 전환' |
 | `js/help.js` | **사용방법(도움말)**: 설정 맨 위 '사용방법' 메뉴(회원 6개 카테고리·항목 16개, 항목마다 설명 + '바로 가기')와 손님 첫 화면 '사용방법' 링크(손님용 3개). 항목을 펼친 횟수를 서버에 기록(`help_*`). 글은 `_L`, 17개 언어는 `i18n.js`의 `L_T_HELP`(한국어 문구가 키). 항목을 더하면 서버 `FUNNEL_HELP_ITEMS`에도 id 추가 |
 | `js/voice-auto.js` | **말하면 바로 보내기 + 차례대로 듣기**: 대화방 🎤를 한 번 누르면 말이 끊길 때 그 문장을 바로 보내고(`sendMessage`, 보낼 때 번역 그대로) 내 마이크를 끈다(상대 차례). 상대 메시지가 오면(`js/chat.js` → `voiceAutoOnOthers`) 내 마이크가 자동으로 켜진다(내 차례) — 마주 앉아도 한 번에 한 폰만 들어서 내 말이 상대 폰에 잡히지 않게. 상대 차례에 🎤 = 바로 내 차례, 내 차례에 🎤·[멈춤] = 끔. 5분 무활동·대화방 나감(`show`)·앱 숨김이면 끔. 띠의 [자동 보내기] 스위치(끄면 `js/chat-tools.js`의 예전 방식, 기기에 `mandu_voice_auto`). 시작·보낸 수·오류를 모아 `/api/funnel/event`(`talk_chat_*`) |
+| `js/msg-delete.js` | **보낸 메시지 지우기**: 내 메시지를 길게 누르면 '메시지 삭제'(보낸 지 1시간 안만, `MSG_DELETE_WINDOW_MS` — 서버 `server/message_delete.py`와 같게) → 서버 `/api/messages/delete`가 확인하고 글·사진·번역을 지움. 지운 자리는 모두의 화면에 '삭제된 메시지입니다'(`_paintDeleted` — `js/chat.js`가 바뀐 메시지를 받아, `js/translate.js` `renderMsg`가 처음 그릴 때 부른다), 방 목록 미리보기도(`lastMessageDeleted`) |
 | `js/app-start.js` | 약관·환불·해지 안내, 서버 깨우기, **앱 시작 코드**(페이지를 열면 바로 실행), 서비스 워커 등록 |
 | `js/pwa.js` | 앱 설치 유도 배너 |
 | `js/ready.js` | **맨 마지막 파일.** `whenAllLoaded`로 미뤄 둔 일(로그인 상태 처리 등)을 실행 |

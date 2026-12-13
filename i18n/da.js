@@ -780,6 +780,14 @@ I18N_PACK("da",{
 "자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Auto-send slået fra. Det, du siger, kommer i beskedfeltet",
 "마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Mikrofonen kan ikke bruges. Tillad den i telefonens indstillinger",
 "내 차례 · 말을 멈추면 바로 보내요":"Din tur · sendes når du holder pause",
-"상대 차례 · 답이 오면 마이크가 켜져요":"Den andens tur · mikrofonen tænder, når de svarer"
+"상대 차례 · 답이 오면 마이크가 켜져요":"Den andens tur · mikrofonen tænder, når de svarer",
+"메시지 삭제":"Slet besked",
+"모든 사람의 화면에서 지울까요? 번역도 함께 지워지고 되돌릴 수 없어요":"Slet for alle? Oversættelserne slettes også. Det kan ikke fortrydes.",
+"모두에게서 삭제":"Slet for alle",
+"삭제하는 중…":"Sletter…",
+"메시지를 삭제했어요":"Beskeden er slettet",
+"보낸 지 1시간이 지난 메시지는 삭제할 수 없어요":"Beskeder kan kun slettes inden for 1 time efter afsendelse",
+"삭제하지 못했어요. 잠시 후 다시 해 주세요":"Kunne ikke slette. Prøv igen senere.",
+"삭제된 메시지입니다":"Denne besked er slettet"
 }
 });

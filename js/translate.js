@@ -336,6 +336,7 @@ function renderMsg(d,skipTranslate){
     _paintReceipt(w);   // 안 읽은 사람 수 (js/account.js)
     _showTesterSeen(w,d);
   }
+  if(d.deleted){_paintDeleted(w);return;}   // 보낸 사람이 지운 메시지 — '삭제된 메시지입니다'만 (js/msg-delete.js)
   if(stickerSrc&&!skipTranslate)return; // 스티커는 번역할 글자가 없다
   // 보낼 때 번역된 메시지: 서버가 저장한 번역 중 내 언어 것을 보여 주기만 한다 (번역 API를 부르지 않음)
   if(d.trMode==='send'){renderServerTranslation(w,b,d,myLang,mine);return;}

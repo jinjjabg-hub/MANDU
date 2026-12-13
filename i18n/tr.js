@@ -780,6 +780,14 @@ I18N_PACK("tr",{
 "자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Otomatik gönderme kapalı. Söyledikleriniz mesaj kutusuna yazılır",
 "마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Mikrofon kullanılamıyor. Telefon ayarlarından izin verin",
 "내 차례 · 말을 멈추면 바로 보내요":"Sıra sizde · durduğunuzda hemen gönderilir",
-"상대 차례 · 답이 오면 마이크가 켜져요":"Karşı tarafın sırası · yanıt gelince mikrofon açılır"
+"상대 차례 · 답이 오면 마이크가 켜져요":"Karşı tarafın sırası · yanıt gelince mikrofon açılır",
+"메시지 삭제":"Mesajı sil",
+"모든 사람의 화면에서 지울까요? 번역도 함께 지워지고 되돌릴 수 없어요":"Herkesten silinsin mi? Çevirileri de silinir ve bu işlem geri alınamaz.",
+"모두에게서 삭제":"Herkesten sil",
+"삭제하는 중…":"Siliniyor…",
+"메시지를 삭제했어요":"Mesaj silindi",
+"보낸 지 1시간이 지난 메시지는 삭제할 수 없어요":"Mesajlar yalnızca gönderildikten sonraki 1 saat içinde silinebilir",
+"삭제하지 못했어요. 잠시 후 다시 해 주세요":"Silinemedi. Lütfen daha sonra tekrar deneyin.",
+"삭제된 메시지입니다":"Bu mesaj silindi"
 }
 });
