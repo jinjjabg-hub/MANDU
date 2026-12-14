@@ -318,7 +318,12 @@ async function saveProfile(){
   if(!currentUser)return;
   const name=document.getElementById('pe-name').value.trim();
   if(!name){showToast(_L('이름을 입력하세요','Please enter a name'));return;}
-  await db.collection('users').doc(currentUser.uid).update({displayName:name});
+  try{
+    // 로그인 계정(Firebase Auth) 이름도 함께 바꾼다. 예전엔 Firestore만 바꿔서, 다음 로그인 때
+    // 계정에 남아 있던 옛 이름으로 다시 덮어써졌다(js/account.js 로그인 처리).
+    await currentUser.updateProfile({displayName:name});
+    await db.collection('users').doc(currentUser.uid).update({displayName:name});
+  }catch(e){showToast(_L('저장 실패. 다시 시도해요','Save failed. Please try again'));return;}
   if(usersMap[currentUser.uid])usersMap[currentUser.uid].displayName=name;
   syncPublicProfile();
   document.getElementById('hero-name').textContent=name;
