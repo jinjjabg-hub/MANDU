@@ -780,6 +780,13 @@ I18N_PACK("vi",{
 "자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Đã tắt tự động gửi. Lời nói sẽ vào ô nhập tin nhắn",
 "마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Không dùng được micro. Hãy cho phép micro trong cài đặt điện thoại",
 "내 차례 · 말을 멈추면 바로 보내요":"Đến lượt bạn · ngừng nói là gửi ngay",
-"상대 차례 · 답이 오면 마이크가 켜져요":"Lượt người kia · micro sẽ bật khi họ trả lời"
+"상대 차례 · 답이 오면 마이크가 켜져요":"Lượt người kia · micro sẽ bật khi họ trả lời",
+"모든 멤버에게도 바꾸기":"Đổi cho mọi người",
+"방 이름을 모두에게 바꿨어요":"Đã đổi tên cuộc trò chuyện cho mọi người",
+"{name}님이 방 이름을 '{title}'(으)로 바꿨어요":"{name} đã đổi tên cuộc trò chuyện thành \"{title}\"",
+"이 방에서 내 이름 (모두에게 보여요)":"Tên của tôi trong cuộc trò chuyện này (mọi người đều thấy)",
+"{name} (프로필 이름)":"{name} (tên hồ sơ)",
+"이 방에서 내 이름을 바꿨어요":"Đã đổi tên của bạn trong cuộc trò chuyện này",
+"프로필 이름으로 돌아갔어요":"Đã quay lại tên hồ sơ"
 }
 });

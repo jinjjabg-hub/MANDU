@@ -780,6 +780,13 @@ I18N_PACK("fr",{
 "자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Envoi auto désactivé. Vos paroles vont dans la zone de message",
 "마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Micro indisponible. Autorisez-le dans les réglages du téléphone",
 "내 차례 · 말을 멈추면 바로 보내요":"À vous · envoi dès que vous faites une pause",
-"상대 차례 · 답이 오면 마이크가 켜져요":"Au tour de l'autre · le micro s'active à sa réponse"
+"상대 차례 · 답이 오면 마이크가 켜져요":"Au tour de l'autre · le micro s'active à sa réponse",
+"모든 멤버에게도 바꾸기":"Modifier pour tout le monde",
+"방 이름을 모두에게 바꿨어요":"Discussion renommée pour tout le monde",
+"{name}님이 방 이름을 '{title}'(으)로 바꿨어요":"{name} a renommé la discussion « {title} »",
+"이 방에서 내 이름 (모두에게 보여요)":"Mon nom dans cette discussion (visible par tous)",
+"{name} (프로필 이름)":"{name} (nom du profil)",
+"이 방에서 내 이름을 바꿨어요":"Votre nom dans cette discussion a été modifié",
+"프로필 이름으로 돌아갔어요":"Retour au nom de votre profil"
 }
 });

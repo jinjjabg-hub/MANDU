@@ -99,8 +99,8 @@ function openInBrowser(){
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <!-- 화면 문구: 한국어·영어 + 필요한 언어 파일 하나만 받는다(원본 i18n.js → tests/frontend/i18n-build.mjs 가 만듦) -->
-<script src="i18n/core.js?v=12"></script>
-<link rel="stylesheet" href="style.css?v=16">
+<script src="i18n/core.js?v=13"></script>
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="mandu-logo" viewBox="0 0 200 200"><ellipse cx="100" cy="88" rx="72" ry="70" fill="#6b38d4"/>
@@ -1237,6 +1237,19 @@ function openInBrowser(){
       <button class="rn-btn ghost" onclick="cancelRoomRename()" id="roomname-cancel-txt"></button>
       <button class="rn-btn" id="roomname-save" onclick="saveRoomRename()"></button>
     </div>
+    <label class="rn-all" id="roomname-all-row"><input type="checkbox" id="roomname-all"><span id="roomname-all-txt"></span></label>
+  </div>
+  <div class="rn-box" id="mynick-box" style="display:none;">
+    <div class="rn-label" id="mynick-label"></div>
+    <div class="rn-view">
+      <div class="rn-cur" id="mynick-cur"></div>
+      <button class="rn-btn" onclick="startMyNickEdit()"><span class="ms" style="font-size:16px !important;">edit</span><span id="mynick-edit-txt"></span></button>
+    </div>
+    <div class="rn-edit">
+      <input class="rn-input" id="mynick-input" maxlength="30" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();saveMyNick();}if(event.key==='Escape')cancelMyNickEdit();">
+      <button class="rn-btn ghost" onclick="cancelMyNickEdit()" id="mynick-cancel-txt"></button>
+      <button class="rn-btn" id="mynick-save" onclick="saveMyNick()"></button>
+    </div>
   </div>
   <div class="scroll-area" id="roommembers-list" style="padding-bottom:24px;"></div>
 </div>
@@ -1285,7 +1298,7 @@ function openInBrowser(){
 <script src="js/store.js?v=7"></script>
 <script src="js/photo-translate.js?v=2"></script>
 <script src="js/login-extra.js?v=10"></script>
-<script src="js/chat.js?v=21"></script>
+<script src="js/chat.js?v=22"></script>
 <script src="js/translate-base.js?v=3"></script>
 <script src="js/referral.js?v=17"></script>
 <script src="js/translate.js?v=13"></script>

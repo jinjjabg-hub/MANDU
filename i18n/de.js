@@ -780,6 +780,13 @@ I18N_PACK("de",{
 "자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Auto-Senden aus. Ihre Worte landen im Eingabefeld",
 "마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Mikrofon nicht verfügbar. Bitte in den Handy-Einstellungen erlauben",
 "내 차례 · 말을 멈추면 바로 보내요":"Sie sind dran · wird bei einer Pause gesendet",
-"상대 차례 · 답이 오면 마이크가 켜져요":"Gegenüber ist dran · Mikrofon geht bei Antwort an"
+"상대 차례 · 답이 오면 마이크가 켜져요":"Gegenüber ist dran · Mikrofon geht bei Antwort an",
+"모든 멤버에게도 바꾸기":"Für alle ändern",
+"방 이름을 모두에게 바꿨어요":"Chat für alle umbenannt",
+"{name}님이 방 이름을 '{title}'(으)로 바꿨어요":"{name} hat den Chat in „{title}“ umbenannt",
+"이 방에서 내 이름 (모두에게 보여요)":"Mein Name in diesem Chat (für alle sichtbar)",
+"{name} (프로필 이름)":"{name} (Profilname)",
+"이 방에서 내 이름을 바꿨어요":"Dein Name in diesem Chat wurde geändert",
+"프로필 이름으로 돌아갔어요":"Wieder dein Profilname"
 }
 });
