@@ -780,6 +780,13 @@ I18N_PACK("da",{
 "자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Auto-send slået fra. Det, du siger, kommer i beskedfeltet",
 "마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Mikrofonen kan ikke bruges. Tillad den i telefonens indstillinger",
 "내 차례 · 말을 멈추면 바로 보내요":"Din tur · sendes når du holder pause",
-"상대 차례 · 답이 오면 마이크가 켜져요":"Den andens tur · mikrofonen tænder, når de svarer"
+"상대 차례 · 답이 오면 마이크가 켜져요":"Den andens tur · mikrofonen tænder, når de svarer",
+"모든 멤버에게도 바꾸기":"Skift for alle",
+"방 이름을 모두에게 바꿨어요":"Chatten er omdøbt for alle",
+"{name}님이 방 이름을 '{title}'(으)로 바꿨어요":"{name} omdøbte chatten til \"{title}\"",
+"이 방에서 내 이름 (모두에게 보여요)":"Mit navn i denne chat (alle kan se det)",
+"{name} (프로필 이름)":"{name} (profilnavn)",
+"이 방에서 내 이름을 바꿨어요":"Dit navn i denne chat er ændret",
+"프로필 이름으로 돌아갔어요":"Tilbage til dit profilnavn"
 }
 });
