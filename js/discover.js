@@ -305,7 +305,7 @@ async function uploadProfilePhoto(input){
     await currentUser.updateProfile({photoURL:data.secure_url});
     await db.collection('users').doc(currentUser.uid).update({photoURL:data.secure_url});
     if(usersMap[currentUser.uid])usersMap[currentUser.uid].photoURL=data.secure_url;
-    syncPublicProfile();
+    syncPublicProfile();syncMyNameToAllRooms();
     ['pe-photo','my-avatar','hero-avatar','settings-avatar'].forEach(function(id){
       const el=document.getElementById(id);if(el)el.src=data.secure_url;
     });
@@ -325,7 +325,7 @@ async function saveProfile(){
     await db.collection('users').doc(currentUser.uid).update({displayName:name});
   }catch(e){showToast(_L('저장 실패. 다시 시도해요','Save failed. Please try again'));return;}
   if(usersMap[currentUser.uid])usersMap[currentUser.uid].displayName=name;
-  syncPublicProfile();
+  syncPublicProfile();syncMyNameToAllRooms();
   document.getElementById('hero-name').textContent=name;
   document.getElementById('settings-name').textContent=name;
   showToast(_L('저장됐어요!','Saved!'));

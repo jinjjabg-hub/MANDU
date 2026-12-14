@@ -688,6 +688,18 @@ function _syncMyMemberName(roomId,data){
   db.collection('rooms').doc(roomId).set({memberNames:{[me]:currentUser.displayName},memberPhotos:{[me]:currentUser.photoURL||''}},{merge:true}).catch(function(){});
 }
 
+// 프로필 이름·사진을 바꾸면 내 모든 방의 내 칸(memberNames·memberPhotos)을 바로 고친다
+// (예전엔 내가 그 방을 열어야만 고쳐져서, 안 연 방에서는 상대에게 옛 이름이 계속 보였다)
+function syncMyNameToAllRooms(){
+  if(!currentUser||currentUser.isAnonymous||!currentUser.displayName)return;
+  db.collection('rooms').where('members','array-contains',currentUser.uid).get().then(function(snap){
+    snap.forEach(function(d){
+      delete _roomNameSynced[d.id];
+      _syncMyMemberName(d.id,d.data());
+    });
+  }).catch(function(){});
+}
+
 // 방을 열 때 최근 MSG_PAGE개만 불러온다 (전체를 매번 읽으면 Firestore 읽기·전송량이 방 크기만큼 늘어남).
 // 더 보려면 상단 '이전 메시지 더 보기' → 범위를 MSG_PAGE씩 늘려 다시 구독.
 const MSG_PAGE=50;
