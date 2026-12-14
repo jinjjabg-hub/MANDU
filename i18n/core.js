@@ -437,7 +437,7 @@ const GUEST_T={
 }
 };
 const L_T={};
-const I18N_PACKS={"ja":"9bbfd55279","zh":"ff7c9d1b7f","es":"d914cb7c30","fr":"17da0b65b8","de":"f3b5e402f4","vi":"9dd0323f67","th":"8da8c0b3fe","mn":"4362c5cc8f","hi":"decd43bf59","pt":"a25804e0fa","ar":"8fcb485054","id":"8670d55a12","it":"0fbf6ea639","da":"9a17dda740","ru":"52b3d54ad2","zh-TW":"ae9c22156c","tr":"80f4b29704"};
+const I18N_PACKS={"ja":"671d0bc4ce","zh":"bb8bd32d2b","es":"dd918042ed","fr":"993296928d","de":"a4fa6d180c","vi":"be99715885","th":"ff913576d9","mn":"5f8135079f","hi":"ef311ceeb1","pt":"6b9a0eb2d2","ar":"b3c00eb0e6","id":"68a7b4d550","it":"3d7226c7d7","da":"56ebf7c5b1","ru":"9a51d633d1","zh-TW":"c6a7949956","tr":"93f43f8d3c"};
 
 // 화면 문구: _L(한국어, 영어) — 한국어·영어 말고 다른 화면 언어는 위의 L_T[언어]['한국어 문구']에서 찾고, 없으면 영어.
 // 숫자 같은 바뀌는 값은 {n}처럼 적고 세 번째 값으로 넘긴다: _L('{n}명','{n} people',{n:3})

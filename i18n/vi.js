@@ -788,6 +788,11 @@ I18N_PACK("vi",{
 "메시지를 삭제했어요":"Đã xóa tin nhắn",
 "보낸 지 1시간이 지난 메시지는 삭제할 수 없어요":"Chỉ có thể xóa tin nhắn trong vòng 1 giờ sau khi gửi",
 "삭제하지 못했어요. 잠시 후 다시 해 주세요":"Không xóa được. Vui lòng thử lại sau.",
-"삭제된 메시지입니다":"Tin nhắn này đã bị xóa"
+"삭제된 메시지입니다":"Tin nhắn này đã bị xóa",
+"손님 번역 안 함":"Không dịch cho khách",
+"무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서, 나머지 절반은 늘 내 몫으로 남아요. 모르는 손님 대화가 생기면 [손님 번역 안 함]을 골라 바로 끌 수 있어요.":"Với gói miễn phí, bản dịch cho khách chỉ dùng tối đa một nửa hạn mức hằng tháng, nửa còn lại luôn dành cho bạn. Nếu xuất hiện cuộc trò chuyện với người lạ, hãy chọn [Không dịch cho khách] để tắt ngay.",
+"이 가게는 손님 번역을 쓰지 않아요":"Cửa hàng này đã tắt dịch cho khách",
+"무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서 원문으로 왔어요. 요금제를 바꾸거나 글자를 충전하면 계속 번역돼요":"Đến ở ngôn ngữ gốc: với gói miễn phí, bản dịch cho khách chỉ dùng tối đa một nửa hạn mức hằng tháng. Đổi gói hoặc mua thêm ký tự để tiếp tục dịch",
+"손님 번역을 꺼 두어 원문으로 왔어요":"Đến ở ngôn ngữ gốc vì bạn đã tắt dịch cho khách"
 }
 });

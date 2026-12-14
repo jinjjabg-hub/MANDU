@@ -788,6 +788,11 @@ I18N_PACK("da",{
 "메시지를 삭제했어요":"Beskeden er slettet",
 "보낸 지 1시간이 지난 메시지는 삭제할 수 없어요":"Beskeder kan kun slettes inden for 1 time efter afsendelse",
 "삭제하지 못했어요. 잠시 후 다시 해 주세요":"Kunne ikke slette. Prøv igen senere.",
-"삭제된 메시지입니다":"Denne besked er slettet"
+"삭제된 메시지입니다":"Denne besked er slettet",
+"손님 번역 안 함":"Ingen oversættelse for kunder",
+"무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서, 나머지 절반은 늘 내 몫으로 남아요. 모르는 손님 대화가 생기면 [손님 번역 안 함]을 골라 바로 끌 수 있어요.":"På gratisplanen kan oversættelser for kunder højst bruge halvdelen af din månedlige kvote, så den anden halvdel altid er din. Hvis der dukker chats op fra folk, du ikke kender, så vælg [Ingen oversættelse for kunder] for at slå det fra med det samme.",
+"이 가게는 손님 번역을 쓰지 않아요":"Denne butik har slået oversættelse for kunder fra",
+"무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서 원문으로 왔어요. 요금제를 바꾸거나 글자를 충전하면 계속 번역돼요":"Kom på originalsproget: På gratisplanen kan oversættelser for kunder højst bruge halvdelen af din månedlige kvote. Skift plan eller køb tegn for at fortsætte med at oversætte",
+"손님 번역을 꺼 두어 원문으로 왔어요":"Kom på originalsproget, fordi oversættelse for kunder er slået fra"
 }
 });

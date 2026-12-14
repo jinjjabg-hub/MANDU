@@ -177,7 +177,8 @@ async function showStoreSettings(){
         '<div id="store-staff-list"></div></div>'+
       '<div class="store-sec"><div class="store-sec-hd"><span>'+_L('손님 1명당 하루 번역','Daily translation per customer')+'</span></div>'+
         '<div class="store-sec-desc">'+_L('손님·직원 메시지의 번역은 모두 내 한도에서 글자 수 × 번역된 언어 수만큼 차감돼요. 한 손님이 하루에 쓸 수 있는 양을 정해 두면 남용을 막을 수 있어요. (메시지 1개 평균 약 30자)','Translations of customer and staff messages all use your quota (characters × languages translated). Set how much one customer can use per day to prevent abuse. (about 30 characters per message)')+'</div>'+
-        '<select class="store-in" id="store-guest-daily" style="width:100%;"></select></div>'+
+        '<select class="store-in" id="store-guest-daily" style="width:100%;"></select>'+
+        '<div class="store-sec-desc" style="margin-top:6px;">'+_L('무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서, 나머지 절반은 늘 내 몫으로 남아요. 모르는 손님 대화가 생기면 [손님 번역 안 함]을 골라 바로 끌 수 있어요.','On the free plan, customer translations can use at most half of your monthly quota, so the other half always stays yours. If chats from people you don\'t know appear, choose [No translation for customers] to turn it off right away.')+'</div></div>'+
       '<button class="store-save" onclick="saveStoreSettings()">'+_L('저장','Save')+'</button>'+
     '</div>';
   document.body.appendChild(el);
@@ -198,12 +199,13 @@ async function showStoreSettings(){
   _storeRenderQuick();_storeRenderStaff();
   loadStoreDashboard(document.getElementById('store-dash'));   // js/store-dashboard.js
   const gd=document.getElementById('store-guest-daily');
-  STORE_GUEST_DAILY_OPTIONS.forEach(function(n){const o=document.createElement('option');o.value=String(n);o.textContent=fmtChars(n)+(n===2000?_L(' (기본)',' (default)'):'');gd.appendChild(o);});
+  STORE_GUEST_DAILY_OPTIONS.forEach(function(n){const o=document.createElement('option');o.value=String(n);o.textContent=n===0?_L('손님 번역 안 함','No translation for customers'):fmtChars(n)+(n===2000?_L(' (기본)',' (default)'):'');gd.appendChild(o);});
   gd.value=String(_storeDraft.guestDaily);
   gd.onchange=function(){_storeDraft.guestDaily=Number(gd.value);};
 }
-// 서버(main.py GUEST_DAILY_OPTIONS)와 같은 값
-const STORE_GUEST_DAILY_OPTIONS=[1000,2000,5000,10000];
+// 서버(mandu-server server/translate.py GUEST_DAILY_OPTIONS)와 같은 값.
+// 0 = 손님 번역 안 함 — 회원 링크는 만두 ID만 알면 누구나 열 수 있어서, 모르는 손님 대화가 생기면 회원이 바로 끌 수 있게
+const STORE_GUEST_DAILY_OPTIONS=[0,1000,2000,5000,10000];
 // 손님 첫 화면 'MANDU 앱 설치 링크 넣기' 버튼이 넣는 주소 (플레이스토어)
 const MANDU_APP_URL='https://play.google.com/store/apps/details?id=com.tm.mandu';
 function closeStoreSettings(){const e=document.getElementById('store-screen');if(e)e.remove();}

@@ -788,6 +788,11 @@ I18N_PACK("tr",{
 "메시지를 삭제했어요":"Mesaj silindi",
 "보낸 지 1시간이 지난 메시지는 삭제할 수 없어요":"Mesajlar yalnızca gönderildikten sonraki 1 saat içinde silinebilir",
 "삭제하지 못했어요. 잠시 후 다시 해 주세요":"Silinemedi. Lütfen daha sonra tekrar deneyin.",
-"삭제된 메시지입니다":"Bu mesaj silindi"
+"삭제된 메시지입니다":"Bu mesaj silindi",
+"손님 번역 안 함":"Müşteriler için çeviri yok",
+"무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서, 나머지 절반은 늘 내 몫으로 남아요. 모르는 손님 대화가 생기면 [손님 번역 안 함]을 골라 바로 끌 수 있어요.":"Ücretsiz planda müşteri çevirileri aylık kotanızın en fazla yarısını kullanabilir, böylece diğer yarısı her zaman size kalır. Tanımadığınız kişilerden sohbetler gelirse hemen kapatmak için [Müşteriler için çeviri yok] seçeneğini seçin.",
+"이 가게는 손님 번역을 쓰지 않아요":"Bu mağaza müşteriler için çeviriyi kapattı",
+"무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서 원문으로 왔어요. 요금제를 바꾸거나 글자를 충전하면 계속 번역돼요":"Orijinal dilde geldi: ücretsiz planda müşteri çevirileri aylık kotanızın en fazla yarısını kullanır. Çeviriye devam etmek için planınızı değiştirin veya karakter satın alın",
+"손님 번역을 꺼 두어 원문으로 왔어요":"Müşteriler için çeviri kapalı olduğu için orijinal dilde geldi"
 }
 });

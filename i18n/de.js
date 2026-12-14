@@ -788,6 +788,11 @@ I18N_PACK("de",{
 "메시지를 삭제했어요":"Nachricht gelöscht",
 "보낸 지 1시간이 지난 메시지는 삭제할 수 없어요":"Nachrichten können nur innerhalb von 1 Stunde nach dem Senden gelöscht werden",
 "삭제하지 못했어요. 잠시 후 다시 해 주세요":"Löschen fehlgeschlagen. Bitte versuche es später erneut.",
-"삭제된 메시지입니다":"Diese Nachricht wurde gelöscht"
+"삭제된 메시지입니다":"Diese Nachricht wurde gelöscht",
+"손님 번역 안 함":"Keine Übersetzung für Kunden",
+"무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서, 나머지 절반은 늘 내 몫으로 남아요. 모르는 손님 대화가 생기면 [손님 번역 안 함]을 골라 바로 끌 수 있어요.":"Im kostenlosen Tarif können Kundenübersetzungen höchstens die Hälfte deines Monatskontingents nutzen, die andere Hälfte bleibt immer für dich. Wenn Chats von Unbekannten auftauchen, wähle [Keine Übersetzung für Kunden], um sie sofort abzuschalten.",
+"이 가게는 손님 번역을 쓰지 않아요":"Dieses Geschäft hat die Übersetzung für Kunden ausgeschaltet",
+"무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서 원문으로 왔어요. 요금제를 바꾸거나 글자를 충전하면 계속 번역돼요":"Im Original angekommen: Im kostenlosen Tarif nutzen Kundenübersetzungen höchstens die Hälfte deines Monatskontingents. Wechsle den Tarif oder kaufe Zeichen, um weiter zu übersetzen",
+"손님 번역을 꺼 두어 원문으로 왔어요":"Im Original angekommen, weil die Übersetzung für Kunden ausgeschaltet ist"
 }
 });

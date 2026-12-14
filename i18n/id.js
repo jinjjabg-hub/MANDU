@@ -788,6 +788,11 @@ I18N_PACK("id",{
 "메시지를 삭제했어요":"Pesan dihapus",
 "보낸 지 1시간이 지난 메시지는 삭제할 수 없어요":"Pesan hanya bisa dihapus dalam 1 jam setelah dikirim",
 "삭제하지 못했어요. 잠시 후 다시 해 주세요":"Gagal menghapus. Coba lagi nanti.",
-"삭제된 메시지입니다":"Pesan ini telah dihapus"
+"삭제된 메시지입니다":"Pesan ini telah dihapus",
+"손님 번역 안 함":"Tanpa terjemahan untuk pelanggan",
+"무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서, 나머지 절반은 늘 내 몫으로 남아요. 모르는 손님 대화가 생기면 [손님 번역 안 함]을 골라 바로 끌 수 있어요.":"Di paket gratis, terjemahan untuk pelanggan hanya boleh memakai maksimal setengah dari kuota bulananmu, jadi setengah lainnya selalu tersisa untukmu. Jika muncul obrolan dari orang yang tidak dikenal, pilih [Tanpa terjemahan untuk pelanggan] untuk langsung mematikannya.",
+"이 가게는 손님 번역을 쓰지 않아요":"Toko ini mematikan terjemahan untuk pelanggan",
+"무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서 원문으로 왔어요. 요금제를 바꾸거나 글자를 충전하면 계속 번역돼요":"Masuk dalam bahasa asli: di paket gratis, terjemahan untuk pelanggan hanya memakai maksimal setengah kuota bulanan. Ganti paket atau beli karakter agar terjemahan berlanjut",
+"손님 번역을 꺼 두어 원문으로 왔어요":"Masuk dalam bahasa asli karena terjemahan untuk pelanggan dimatikan"
 }
 });
