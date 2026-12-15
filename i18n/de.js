@@ -780,6 +780,26 @@ I18N_PACK("de",{
 "자동 보내기를 껐어요. 말한 내용은 입력창에 들어가요":"Auto-Senden aus. Ihre Worte landen im Eingabefeld",
 "마이크를 쓸 수 없어요. 휴대폰 설정에서 마이크를 허용해 주세요":"Mikrofon nicht verfügbar. Bitte in den Handy-Einstellungen erlauben",
 "내 차례 · 말을 멈추면 바로 보내요":"Sie sind dran · wird bei einer Pause gesendet",
-"상대 차례 · 답이 오면 마이크가 켜져요":"Gegenüber ist dran · Mikrofon geht bei Antwort an"
+"상대 차례 · 답이 오면 마이크가 켜져요":"Gegenüber ist dran · Mikrofon geht bei Antwort an",
+"메시지 삭제":"Nachricht löschen",
+"모든 사람의 화면에서 지울까요? 번역도 함께 지워지고 되돌릴 수 없어요":"Für alle löschen? Die Übersetzungen werden ebenfalls gelöscht. Das lässt sich nicht rückgängig machen.",
+"모두에게서 삭제":"Für alle löschen",
+"삭제하는 중…":"Wird gelöscht…",
+"메시지를 삭제했어요":"Nachricht gelöscht",
+"보낸 지 1시간이 지난 메시지는 삭제할 수 없어요":"Nachrichten können nur innerhalb von 1 Stunde nach dem Senden gelöscht werden",
+"삭제하지 못했어요. 잠시 후 다시 해 주세요":"Löschen fehlgeschlagen. Bitte versuche es später erneut.",
+"삭제된 메시지입니다":"Diese Nachricht wurde gelöscht",
+"손님 번역 안 함":"Keine Übersetzung für Kunden",
+"무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서, 나머지 절반은 늘 내 몫으로 남아요. 모르는 손님 대화가 생기면 [손님 번역 안 함]을 골라 바로 끌 수 있어요.":"Im kostenlosen Tarif können Kundenübersetzungen höchstens die Hälfte deines Monatskontingents nutzen, die andere Hälfte bleibt immer für dich. Wenn Chats von Unbekannten auftauchen, wähle [Keine Übersetzung für Kunden], um sie sofort abzuschalten.",
+"이 가게는 손님 번역을 쓰지 않아요":"Dieses Geschäft hat die Übersetzung für Kunden ausgeschaltet",
+"무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서 원문으로 왔어요. 요금제를 바꾸거나 글자를 충전하면 계속 번역돼요":"Im Original angekommen: Im kostenlosen Tarif nutzen Kundenübersetzungen höchstens die Hälfte deines Monatskontingents. Wechsle den Tarif oder kaufe Zeichen, um weiter zu übersetzen",
+"손님 번역을 꺼 두어 원문으로 왔어요":"Im Original angekommen, weil die Übersetzung für Kunden ausgeschaltet ist",
+"모든 멤버에게도 바꾸기":"Für alle ändern",
+"방 이름을 모두에게 바꿨어요":"Chat für alle umbenannt",
+"{name}님이 방 이름을 '{title}'(으)로 바꿨어요":"{name} hat den Chat in „{title}“ umbenannt",
+"이 방에서 내 이름 (모두에게 보여요)":"Mein Name in diesem Chat (für alle sichtbar)",
+"{name} (프로필 이름)":"{name} (Profilname)",
+"이 방에서 내 이름을 바꿨어요":"Dein Name in diesem Chat wurde geändert",
+"프로필 이름으로 돌아갔어요":"Wieder dein Profilname"
 }
 });

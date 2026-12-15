@@ -142,8 +142,17 @@ async function translateEx(text,targetLang,opts){
         return none;
       }
       if(res.status===429){
-        // 손님 하루 번역 한도(서버) — 다시 시도해도 같은 결과라 바로 멈춘다
-        if(!_guestDailyWarnShown){_guestDailyWarnShown=true;showToast(isGuest?_G('daily'):_L('잠시 후 다시 시도해주세요','Please try again later'));}
+        // 손님 번역 한도(서버) — 다시 시도해도 같은 결과라 바로 멈춘다.
+        // scope: guest·store = 오늘 한도 / month = 무료 회원의 이번 달 손님 몫(한도의 절반) / off = 회원이 손님 번역을 끔
+        let scope='';
+        try{scope=String((((await res.json())||{}).detail||{}).scope||'');}catch(e){}
+        if(!_guestDailyWarnShown){
+          _guestDailyWarnShown=true;
+          showToast(!isGuest?_L('잠시 후 다시 시도해주세요','Please try again later')
+            :scope==='month'?_L('이 가게의 이번 달 번역 한도가 다 찼어요','This store has used up its translations for this month')
+            :scope==='off'?_L('이 가게는 손님 번역을 쓰지 않아요','This store has turned off translation for customers')
+            :_G('daily'));
+        }
         return none;
       }
       if(!res.ok){
@@ -336,6 +345,7 @@ function renderMsg(d,skipTranslate){
     _paintReceipt(w);   // 안 읽은 사람 수 (js/account.js)
     _showTesterSeen(w,d);
   }
+  if(d.deleted){_paintDeleted(w);return;}   // 보낸 사람이 지운 메시지 — '삭제된 메시지입니다'만 (js/msg-delete.js)
   if(stickerSrc&&!skipTranslate)return; // 스티커는 번역할 글자가 없다
   // 보낼 때 번역된 메시지: 서버가 저장한 번역 중 내 언어 것을 보여 주기만 한다 (번역 API를 부르지 않음)
   if(d.trMode==='send'){renderServerTranslation(w,b,d,myLang,mine);return;}

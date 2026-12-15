@@ -10,6 +10,7 @@
 //  7) 사람이 입력한 값(이름·메시지·파일 이름 등)을 _esc() 없이 innerHTML 로 넣는 곳 (XSS 방지)
 //  8) 비밀 키(유료 API 키 등)가 저장소 파일에 들어간 곳, 브라우저가 구글 번역·사진 API를 직접 부르는 곳
 //  9) i18n/ 폴더(앱이 받는 언어 파일)가 원본 i18n.js 와 같은지 — 다르면 i18n-build.mjs 를 안 돌린 것
+// 10) 번역 언어 목록이 곳마다 같은지 — 언어 선택 상자 5곳, 휴대폰 언어 감지(i18n.js), 링크 미리보기·소개 홈페이지의 "N개 언어"
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -260,6 +261,46 @@ const BROWSER = new Set([...Object.keys(globals.browser), ...Object.keys(globals
     const extra = fs.existsSync(path.join(ROOT, 'i18n')) ? fs.readdirSync(path.join(ROOT, 'i18n')).filter(f => f.endsWith('.js') && !built['i18n/' + f]).map(f => 'i18n/' + f) : [];
     if (stale.length || extra.length)
       bad('문구', `i18n/ 언어 파일이 원본 i18n.js 와 달라요(${[...stale, ...extra].slice(0, 4).join(', ')}${stale.length + extra.length > 4 ? ' 등' : ''}) — cd tests/frontend && node i18n-build.mjs 를 돌린 뒤 함께 커밋하세요`);
+  }
+}
+
+// 10) 번역 언어 목록이 곳마다 같은지 (감사 MK-04) — 목록이 index.html 선택 상자 5곳과 i18n.js 에 따로 있고, 개수는 소개 문구에도 적혀 있다.
+//     언어를 더하거나 뺄 때 한 곳을 빠뜨리면 링크 미리보기에 "17개 언어"(실제 23개)가 나가던 것처럼 틀린 안내가 나가거나 고를 수 없는 언어가 생긴다.
+//     서버 쪽 목록(mandu-server: server/rooms.py JOIN_LANGS 등)은 서버 저장소의 테스트가 본다.
+{
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const SELECTS = ['my-lang', 'pe-lang', 'pe-ui-lang', 'dict-from', 'dict-to'];   // 내 번역 언어 · 프로필 번역 언어 · 화면 언어 · 내 사전(원문·번역)
+  const lists = {};
+  for (const id of SELECTS) {
+    const m = html.match(new RegExp(`<select[^>]*\\bid="${id}"[^>]*>([\\s\\S]*?)</select>`));
+    if (m) lists[id] = [...m[1].matchAll(/<option[^>]*\bvalue="([^"]+)"/g)].map(x => x[1]);
+    else bad('언어 목록', `index.html 에서 언어 선택 상자 #${id} 를 찾지 못했어요`);
+  }
+  const base = lists['my-lang'] || [];
+  const diff = (a, b) => {
+    const miss = b.filter(x => !a.includes(x)), extra = a.filter(x => !b.includes(x));
+    return [miss.length ? '빠진 언어 ' + miss.join(',') : '', extra.length ? '더 있는 언어 ' + extra.join(',') : ''].filter(Boolean).join(' / ');
+  };
+  for (const id of SELECTS.slice(1)) {
+    const d = lists[id] && diff(lists[id], base);
+    if (d) bad('언어 목록', `index.html #${id} 의 언어가 #my-lang 과 달라요(${d}) — 언어 선택 상자 5곳(${SELECTS.map(x => '#' + x).join(' ')})을 같이 고치세요`);
+  }
+  // 휴대폰 언어 감지 — 번체 중국어(zh-TW)는 지역 코드로 따로 고르므로 supported 목록에는 없다
+  const i18n = fs.readFileSync(path.join(ROOT, 'i18n.js'), 'utf8');
+  const sup = (i18n.match(/function detectBrowserLang[\s\S]*?const supported\s*=\s*\[([^\]]*)\]/) || [])[1];
+  if (!sup) bad('언어 목록', 'i18n.js detectBrowserLang 의 supported 목록을 찾지 못했어요');
+  else {
+    const d = diff([...sup.matchAll(/'([^']+)'/g)].map(x => x[1]).concat('zh-TW'), base);
+    if (d) bad('언어 목록', `i18n.js detectBrowserLang 의 supported 목록이 #my-lang 과 달라요(${d}) — 휴대폰 언어로 자동으로 고를 수 있게 같이 고치세요`);
+  }
+  // 소개 문구의 언어 개수. 10 이상인 숫자만 본다 — "영어·일본어 2개 언어", "7개 언어로 대화했어요" 같은 예시는 지원 언어 수가 아니다
+  for (const f of ['index.html', 'home/index.html']) {
+    const raw = f === 'index.html' ? html : fs.readFileSync(path.join(ROOT, f), 'utf8');
+    // 태그를 뺀 글도 본다 — <b>23</b><span>개 언어</span> 처럼 숫자와 글자가 태그로 나뉜 곳(소개 홈페이지 '장점'의 큰 숫자). 줄 번호가 맞도록 한 줄 안의 태그만 뺀다
+    for (const txt of [raw, raw.replace(/<[^>\n]*>/g, '')])
+      for (const mm of txt.matchAll(/(\d+)\s*개\s*언어/g))
+        if (+mm[1] >= 10 && +mm[1] !== base.length)
+          bad('언어 목록', `${f}:${txt.slice(0, mm.index).split('\n').length} "${mm[0]}"라고 적혀 있는데 번역 언어는 ${base.length}개예요 — 숫자를 맞추세요`);
   }
 }
 

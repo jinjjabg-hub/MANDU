@@ -278,6 +278,19 @@ async function _appendFunnelStats(body,days){
     '<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;"><tr style="color:var(--outline);"><td style="'+td+'text-align:left;">항목</td><td style="'+td+'">사람</td><td style="'+td+'">횟수</td></tr>'+tr2+'</table></div>'+
     '<div style="margin-top:8px;color:var(--outline);font-size:12px;">음성 인식 실패율이 높거나(예: 20% 이상) 글자 입력이 많으면 폰 음성 인식이 매장에서 잘 안 된다는 뜻이에요 — 서버 음성 인식(유료)으로 바꿀지 판단하는 숫자예요. 번역 글자 수는 사용 내역의 \'마주보기 통역\'으로 따로 쌓여요.</div>';
   body.appendChild(ts);
+  // 손님 휴대폰 언어(js/account.js _funnelGuestLang): 만두에 없는 언어 휴대폰으로 온 손님이 몇 명인지 — 다음에 넣을 번역 언어 후보
+  const GL={glang_bn:'벵골어 (방글라데시)',glang_ur:'우르두어 (파키스탄)',glang_lo:'라오어 (라오스)',glang_fil:'필리핀어 (필리핀)',glang_ky:'키르기스어 (키르기스스탄)',
+    glang_tg:'타지크어 (타지키스탄)',glang_kk:'카자흐어 (카자흐스탄)',glang_fa:'페르시아어 (이란 등)',glang_uk:'우크라이나어',glang_other:'그 밖의 언어'};
+  const gk=(d.langEvents||[]).filter(function(k){return k!=='glang_ok'&&tot[k];}).sort(function(a,b){return tot[b].u-tot[a].u;});
+  const gOk=tk('glang_ok').u;let gNo=0;gk.forEach(function(k){gNo+=tot[k].u;});
+  let gr='';
+  gk.forEach(function(k){gr+='<tr><td style="'+td+'text-align:left;">'+_esc(GL[k]||k)+'</td><td style="'+td+'">'+n(tot[k].u)+'</td><td style="'+td+'">'+pct(tot[k].u,gOk+gNo)+'</td></tr>';});
+  const gs=document.createElement('div');
+  gs.innerHTML='<div style="font-weight:800;margin:20px 0 4px;">손님 휴대폰 언어 (최근 '+d.days+'일)</div>'+
+    '<div style="margin-bottom:6px;">처음 온 손님 '+n(gOk+gNo)+'명 중 만두에 없는 언어 휴대폰 <b>'+n(gNo)+'명 ('+pct(gNo,gOk+gNo)+')</b></div>'+
+    (gr?'<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;"><tr style="color:var(--outline);"><td style="'+td+'text-align:left;">휴대폰 언어</td><td style="'+td+'">사람</td><td style="'+td+'">비율</td></tr>'+gr+'</table></div>':'<div style="color:var(--outline);">아직 없는 언어 휴대폰으로 온 손님이 없어요</div>')+
+    '<div style="margin-top:8px;color:var(--outline);font-size:12px;">손님 휴대폰의 첫 번째 언어만 보고, 한 기기에서 한 번만 세요. 없는 언어 손님은 지금 영어 등 휴대폰의 다른 언어로 번역을 받아요 — 꾸준히 많은 언어가 다음에 넣을 번역 언어 후보예요. 이번 업데이트 이후부터 쌓여요.</div>';
+  body.appendChild(gs);
 }
 // 운영자 전용: 최근 7일 오류 TOP (서버 /api/admin/errors, mandu-server server/error_stats.py)
 async function _appendErrorStats(body){
@@ -312,7 +325,7 @@ async function openLangCompare(){
   const r=await _serverPost('/api/admin/compare-langs',{},true);
   const body=document.getElementById('langcmp-body');if(!body)return;
   if(!r.ok){body.textContent=r.status===403?'관리자만 볼 수 있어요':'불러오지 못했어요 (AI 번역 키가 없거나 서버 오류)';return;}
-  const d=r.data,names={mn:'몽골어',th:'태국어',hi:'힌디어',si:'싱할라어',ta:'타밀어',ne:'네팔어'};
+  const d=r.data,names={mn:'몽골어',th:'태국어',hi:'힌디어',si:'싱할라어',ta:'타밀어',ne:'네팔어',km:'크메르어',my:'미얀마어'};
   const box='padding:8px 10px;border-radius:10px;background:var(--surface-container);margin:4px 0;';
   const sub='color:var(--outline);font-size:12px;';
   let html='<div style="margin-bottom:12px;color:var(--outline);">지금 구글로만 번역하는 언어: '+_esc((d.googleOnlyNow||[]).join(', ')||'없음')+' · AI 모델: '+_esc(d.model||'')+'<br>'+

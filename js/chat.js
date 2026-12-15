@@ -211,7 +211,7 @@ function loadRooms(){
         item.innerHTML=
           '<div class="av-wrap"><div class="av">'+(_safeUrl(photo)?'<img src="'+_esc(_safeUrl(photo))+'" alt="">':( isGroup?'<span class="ms">group</span>':'<span class="ms">person</span>'))+'</div></div>'+
           '<div class="room-info"><div class="room-name-row"><span class="room-name">'+_esc(name)+'</span>'+(isRoomMuted(doc.id)?'<span class="ms" style="font-size:15px;opacity:.5;margin-left:2px;" title="'+_L('알림 꺼짐','Muted')+'">notifications_off</span>':'')+(r.isGuestRoom?'<span class="country-pill">'+t('guest_badge')+'</span>':'')+(r.roomType==='lecture'?'<span class="country-pill">'+t('lecture_badge')+'</span>':'')+(pLang&&!r.isGuestRoom?'<span class="country-pill">'+(LANG_FLAGS[pLang]||'')+' '+pLang.toUpperCase()+'</span>':'')+'</div>'+
-          '<div class="room-last">'+(r.lastMessage?_esc(_previewText(r)):t('chat_start_hint'))+'</div></div>'+
+          '<div class="room-last">'+(r.lastMessage?_esc(_previewText(r)):r.lastMessageDeleted?_esc(_msgDeletedLabel()):t('chat_start_hint'))+'</div></div>'+
           '<div class="room-meta"><span class="room-time">'+formatTime(r.lastMessageTime)+'</span>'+(isUnread?'<span class="unread-badge">'+(r.unreadCount&&r.unreadCount[currentUser.uid]>0?r.unreadCount[currentUser.uid]:'1')+'</span>':'')+'<button class="room-del" title="'+_L('삭제','Delete')+'"><span class="ms">delete</span></button></div>';
         item.querySelector('.room-del').onclick=function(e){e.stopPropagation();deleteRoom(doc.id,name);};
         item.onclick=function(){openRoom(doc.id,name,photo,isGroup);};
@@ -411,7 +411,7 @@ async function startDM(partner){
   };
   if(firstOpen)await ref.set(full,{merge:true});
   else{
-    try{await ref.set({memberNames:{[me]:currentUser.displayName||''},memberPhotos:{[me]:currentUser.photoURL||''}},{merge:true});}
+    try{await ref.set({memberNames:{[me]:_myNameIn(_cachedRoomData(roomId))||''},memberPhotos:{[me]:currentUser.photoURL||''}},{merge:true});}
     catch(e){await ref.set(full,{merge:true});} // 방이 아직 없으면(드묾) 새로 만든다
   }
   openRoom(roomId,partner.displayName,partner.photoURL,false);
@@ -552,6 +552,20 @@ function showRoomMembers(){
     document.getElementById('roomname-edit-txt').textContent=_L('이름 바꾸기','Rename');
     document.getElementById('roomname-cancel-txt').textContent=_L('취소','Cancel');
     document.getElementById('roomname-save').textContent=_L('저장','Save');
+    document.getElementById('roomname-all-txt').textContent=_L('모든 멤버에게도 바꾸기','Change for everyone');
+  }
+  box.classList.toggle('can-all',canRename&&_canRenameForAll(data));
+  document.getElementById('roomname-all').checked=false;
+  // 이 방에서 내 이름(별명): 모든 방에서 (손님 제외). 다른 멤버 모두에게 보인다.
+  const nb=document.getElementById('mynick-box');
+  const canNick=!currentUser.isAnonymous;
+  nb.style.display=canNick?'':'none';nb.classList.remove('editing');
+  if(canNick){
+    document.getElementById('mynick-label').textContent=_L('이 방에서 내 이름 (모두에게 보여요)','My name in this chat (everyone sees it)');
+    _renderMyNickCur(data);
+    document.getElementById('mynick-edit-txt').textContent=_L('이름 바꾸기','Rename');
+    document.getElementById('mynick-cancel-txt').textContent=_L('취소','Cancel');
+    document.getElementById('mynick-save').textContent=_L('저장','Save');
   }
   document.getElementById('roommembers-backdrop').classList.add('open');
   document.getElementById('roommembers-sheet').classList.add('open');
@@ -574,6 +588,7 @@ async function saveRoomRename(){
   const d=_currentRoomData||{};
   const shared=_isAutoGroupName(d.name)?'':(d.name||'');
   const roomId=currentRoomId,FV=firebase.firestore.FieldValue;
+  if(document.getElementById('roomname-all').checked&&_canRenameForAll(d)){await _saveSharedRoomName(name);return;}
   const value=(name&&name!==shared)?name:null;   // 원래 이름과 같거나 비우면 내 이름 지우기
   if((value||'')===_myRoomName(roomId)){cancelRoomRename();return;}
   _renaming=true;const btn=document.getElementById('roomname-save');btn.disabled=true;
@@ -591,8 +606,80 @@ async function saveRoomRename(){
     showToast(_L('이름을 바꾸지 못했어요. 다시 시도해주세요','Could not rename. Please try again'));
   }finally{_renaming=false;btn.disabled=false;}
 }
+// ── 방 이름을 모든 멤버에게 바꾸기 ──
+// 일반 그룹방만(매장 방·강의 방 제외, 손님 제외). 누가 바꿨는지 방에 안내 메시지를 남긴다(몰래 광고방으로 바꾸는 것 방지).
+function _canRenameForAll(d){
+  return !!d&&d.type==='group'&&!d.storeUid&&!d.roomType&&!!currentUser&&!currentUser.isAnonymous;
+}
+async function _saveSharedRoomName(raw){
+  let name=String(raw||'').replace(/\s+/g,' ').trim().slice(0,30);
+  if(!name){showToast(_L('이름을 입력하세요','Please enter a name'));return;}
+  if(_isAutoGroupName(name))name=name.replace(/, /g,' · ').replace(/ 외$/,'외'); // 자동 이름(멤버 나열)으로 오해하지 않게
+  const roomId=currentRoomId,d=_currentRoomData||{},FV=firebase.firestore.FieldValue;
+  if(name===d.name&&!_myRoomName(roomId)){cancelRoomRename();return;}
+  _renaming=true;const btn=document.getElementById('roomname-save');btn.disabled=true;
+  try{
+    const ref=db.collection('rooms').doc(roomId);
+    await ref.update({name:name});
+    await ref.collection('messages').add({type:'system',
+      text:_L('{name}님이 방 이름을 \'{title}\'(으)로 바꿨어요','{name} renamed the chat to "{title}"',{name:_myNameIn(d),title:name}).slice(0,300),
+      createdAt:FV.serverTimestamp()}).catch(function(){});
+    if(_myRoomName(roomId)){   // 나만 보이는 이름이 있으면 지워서 나도 새 이름을 본다
+      delete myRoomNames[roomId];
+      db.collection('users').doc(currentUser.uid).set({roomNames:{[roomId]:FV.delete()}},{merge:true}).catch(function(){});
+    }
+    _chatRawName=name;
+    _renderChatHeader(_currentRoomData);
+    document.getElementById('roomname-cur').textContent=name;
+    cancelRoomRename();
+    if(_lastRoomsSnap&&typeof _roomsRender==='function')_roomsRender(_lastRoomsSnap);
+    showToast(_L('방 이름을 모두에게 바꿨어요','Chat renamed for everyone'));
+  }catch(e){
+    console.error('방 이름(모두) 변경 실패:',e);
+    showToast(_L('이름을 바꾸지 못했어요. 다시 시도해주세요','Could not rename. Please try again'));
+  }finally{_renaming=false;btn.disabled=false;}
+}
+// ── 이 방에서 내 이름(별명) ──
+// rooms.memberNicks.{내uid} 에 적고, 다른 사람에게 보이는 memberNames.{내uid}도 같이 바꾼다.
+// 비우거나 프로필 이름과 같게 저장하면 별명을 지우고 프로필 이름으로 돌아간다(프로필 이름을 바꾸면 따라 바뀜).
+function _renderMyNickCur(data){
+  const nick=_myNicknameIn(data);
+  document.getElementById('mynick-cur').textContent=nick||_L('{name} (프로필 이름)','{name} (profile name)',{name:(currentUser&&currentUser.displayName)||''});
+}
+function startMyNickEdit(){
+  const inp=document.getElementById('mynick-input');
+  inp.value=_myNicknameIn(_currentRoomData);
+  inp.placeholder=(currentUser&&currentUser.displayName)||'';
+  document.getElementById('mynick-box').classList.add('editing');
+  setTimeout(function(){inp.focus();},50);
+}
+function cancelMyNickEdit(){document.getElementById('mynick-box').classList.remove('editing');}
+let _nickSaving=false;
+async function saveMyNick(){
+  if(_nickSaving||!currentRoomId||!currentUser||currentUser.isAnonymous)return;
+  const v=document.getElementById('mynick-input').value.replace(/\s+/g,' ').trim().slice(0,30);
+  const nick=(v&&v!==currentUser.displayName)?v:'';
+  const d=_currentRoomData||{};
+  if(nick===_myNicknameIn(d)){cancelMyNickEdit();return;}
+  const me=currentUser.uid,FV=firebase.firestore.FieldValue,roomId=currentRoomId;
+  _nickSaving=true;const btn=document.getElementById('mynick-save');btn.disabled=true;
+  try{
+    await db.collection('rooms').doc(roomId).set({
+      memberNicks:{[me]:nick||FV.delete()},
+      memberNames:{[me]:nick||currentUser.displayName||''}
+    },{merge:true});
+    const nd=Object.assign({},d,{memberNicks:Object.assign({},d.memberNicks||{})});
+    if(nick)nd.memberNicks[me]=nick;else delete nd.memberNicks[me];
+    _renderMyNickCur(nd);
+    cancelMyNickEdit();
+    showToast(nick?_L('이 방에서 내 이름을 바꿨어요','Your name in this chat was changed'):_L('프로필 이름으로 돌아갔어요','Back to your profile name'));
+  }catch(e){
+    console.error('방 별명 변경 실패:',e);
+    showToast(_L('이름을 바꾸지 못했어요. 다시 시도해주세요','Could not rename. Please try again'));
+  }finally{_nickSaving=false;btn.disabled=false;}
+}
 function closeRoomMembers(){
-  cancelRoomRename();
+  cancelRoomRename();cancelMyNickEdit();
   document.getElementById('roommembers-backdrop').classList.remove('open');
   document.getElementById('roommembers-sheet').classList.remove('open');
 }
@@ -679,13 +766,34 @@ function openRoom(roomId,name,photo,isGroup){
 // 방에 적힌 내 이름·사진이 지금 프로필과 다르면 내 칸만 고친다 (남의 이름은 그 사람만 바꿀 수 있어서, 각자 자기 것을 맞춘다)
 // 방마다 앱을 연 동안 한 번만 — 두 기기의 이름·사진 정보가 다르면(한쪽이 예전 값) 서로 덮어쓰기를 끝없이 반복할 수 있어서
 const _roomNameSynced={};
+// 이 방에서 쓰는 내 이름: 방마다 정한 별명(rooms.memberNicks.{내uid})이 있으면 그것, 없으면 프로필 이름
+function _myNicknameIn(data){return String(((data&&data.memberNicks)||{})[currentUser?currentUser.uid:'']||'').trim();}
+function _myNameIn(data){return _myNicknameIn(data)||(currentUser&&currentUser.displayName)||'';}
+// 채팅 목록 구독으로 이미 받아 둔 방 정보(없으면 null)
+function _cachedRoomData(roomId){
+  if(!_lastRoomsSnap||!_lastRoomsSnap.docs)return null;
+  const d=_lastRoomsSnap.docs.find(function(x){return x.id===roomId;});
+  return d?d.data():null;
+}
 function _syncMyMemberName(roomId,data){
   if(!currentUser||currentUser.isAnonymous||!currentUser.displayName)return;
-  const me=currentUser.uid,nm=(data.memberNames||{})[me],ph=(data.memberPhotos||{})[me];
-  if(nm===currentUser.displayName&&(ph||'')===(currentUser.photoURL||''))return;
+  const me=currentUser.uid,nm=(data.memberNames||{})[me],ph=(data.memberPhotos||{})[me],want=_myNameIn(data);
+  if(nm===want&&(ph||'')===(currentUser.photoURL||''))return;
   if(_roomNameSynced[roomId])return;
   _roomNameSynced[roomId]=1;
-  db.collection('rooms').doc(roomId).set({memberNames:{[me]:currentUser.displayName},memberPhotos:{[me]:currentUser.photoURL||''}},{merge:true}).catch(function(){});
+  db.collection('rooms').doc(roomId).set({memberNames:{[me]:want},memberPhotos:{[me]:currentUser.photoURL||''}},{merge:true}).catch(function(){});
+}
+
+// 프로필 이름·사진을 바꾸면 내 모든 방의 내 칸(memberNames·memberPhotos)을 바로 고친다
+// (예전엔 내가 그 방을 열어야만 고쳐져서, 안 연 방에서는 상대에게 옛 이름이 계속 보였다)
+function syncMyNameToAllRooms(){
+  if(!currentUser||currentUser.isAnonymous||!currentUser.displayName)return;
+  db.collection('rooms').where('members','array-contains',currentUser.uid).get().then(function(snap){
+    snap.forEach(function(d){
+      delete _roomNameSynced[d.id];
+      _syncMyMemberName(d.id,d.data());
+    });
+  }).catch(function(){});
 }
 
 // 방을 열 때 최근 MSG_PAGE개만 불러온다 (전체를 매번 읽으면 Firestore 읽기·전송량이 방 크기만큼 늘어남).
@@ -724,6 +832,11 @@ function loadMessages(keepLimit){
         if(typeof voiceAutoMine==='function')voiceAutoMine(md.createdAt.toMillis());   // 차례대로 듣기(js/voice-auto.js)
         const el=container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]');
         if(el){el.dataset.ts=String(md.createdAt.toMillis());_paintReceipt(el);}
+      });
+      // 보낸 사람이 메시지를 지우면(서버가 deleted 로 바꿈) 그 자리를 '삭제된 메시지입니다'로 (js/msg-delete.js)
+      snap.docChanges().forEach(function(c){
+        if(c.type!=='modified'||!c.doc.data().deleted)return;
+        _paintDeleted(container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]'));
       });
       // 보낼 때 번역: 서버가 메시지에 번역을 붙이면(수정됨) 그 자리에 표시
       snap.docChanges().forEach(function(c){
@@ -1005,16 +1118,17 @@ async function confirmAddMember(){
 // \uC608\uC804\uC5D4 \uB098\uBA38\uC9C0\uB97C \uC804\uBD80 'en'\uC73C\uB85C \uBD10\uC11C, \uC601\uC5B4 \uC124\uC815 \uC0AC\uC6A9\uC790\uAC00 \uBC1B\uC740 \uC2A4\uD398\uC778\uC5B4\u00B7\uBABD\uACE8\uC5B4 \uB4F1\uC774 \uBC88\uC5ED\uB418\uC9C0 \uC54A\uC558\uC74C.
 const EN_STOPWORDS=/\b(the|is|are|was|you|your|and|to|of|in|it|this|that|what|for|with|have|has|do|does|can|will|would|we|my|me|not|be|please|thanks|thank|hello|hi|ok|okay|yes|how|when|where|why|let|see|good|meet|time)\b/i;
 // 글자 수가 가장 많은 문자 체계로 언어를 정한다.
+// (크메르·미얀마 문자도 센다 — 안 세면 캄보디아어 메시지에 'OK' 같은 영어 낱말 하나만 섞여도 영어로 보고 번역을 건너뛴다)
 // (예전엔 한글이 한 글자만 섞여도 'ko'로 봐서, 영어 문장 속에 한국어 이름·인용이 있으면 번역을 건너뛰었다)
 const _LANG_SCRIPTS=[['ko',/[\uAC00-\uD7A3\u3131-\u318E]/g],['kana',/[\u3040-\u30FF]/g],['han',/[\u4E00-\u9FFF]/g],
-  ['th',/[\u0E00-\u0E7F]/g],['ar',/[\u0600-\u06FF]/g],['hi',/[\u0900-\u097F]/g],['si',/[\u0D80-\u0DFF]/g],['ta',/[\u0B80-\u0BFF]/g],['cyr',/[\u0400-\u04FF]/g],['latin',/[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/g]];
+  ['th',/[\u0E00-\u0E7F]/g],['ar',/[\u0600-\u06FF]/g],['hi',/[\u0900-\u097F]/g],['si',/[\u0D80-\u0DFF]/g],['ta',/[\u0B80-\u0BFF]/g],['km',/[\u1780-\u17FF\u19E0-\u19FF]/g],['my',/[\u1000-\u109F]/g],['cyr',/[\u0400-\u04FF]/g],['latin',/[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/g]];
 function _dominantScript(text){
   let best=null,bestN=0;const n={};
   _LANG_SCRIPTS.forEach(function(sc){n[sc[0]]=(text.match(sc[1])||[]).length;});
   // 일본어는 가나+한자를 함께 센다 (한자가 많아도 가나가 있으면 일본어)
   // 한글·가나·한자 한 글자는 라틴 문자 2~3개만큼의 뜻을 담으므로 2.5배로 센다 ('오늘 meeting 몇 시에 해?' → 한국어)
   const cjk=(n.kana+n.han)*2.5;
-  const cand=[['ko',n.ko*2.5],[n.kana>0?'ja':'zh',cjk],['th',n.th],['ar',n.ar],['hi',n.hi],['si',n.si],['ta',n.ta],['cyr',n.cyr],['latin',n.latin]];
+  const cand=[['ko',n.ko*2.5],[n.kana>0?'ja':'zh',cjk],['th',n.th],['ar',n.ar],['hi',n.hi],['si',n.si],['ta',n.ta],['km',n.km],['my',n.my],['cyr',n.cyr],['latin',n.latin]];
   cand.forEach(function(c){if(c[1]>bestN){best=c[0];bestN=c[1];}});
   return best;
 }
