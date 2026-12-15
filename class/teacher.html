@@ -711,7 +711,8 @@ function markLine(el, d) {
 //     · 한국어 + 모든 번역(한 파일) · 한국어만 · 학생 언어 하나 + 한국어(학생 화면 [자막 저장] 파일과 같은 모양 — 학생에게 보내기 좋다)
 // 지울 때 = updatedAt + 7일. 서버가 6시간마다 지우므로 '쯤'이라고 쓴다(만든 지 7일 넘게 이어서 쓴 수업은 7일 지난 자막부터 지운다).
 const KEEP_DAYS = 7;
-const LANG_KO = {en:'영어',ja:'일본어',zh:'중국어',es:'스페인어',fr:'프랑스어',de:'독일어',vi:'베트남어',th:'태국어',mn:'몽골어',hi:'힌디어',pt:'포르투갈어',ar:'아랍어',id:'인도네시아어',it:'이탈리아어',da:'덴마크어',ru:'러시아어',si:'싱할라어',ta:'타밀어',ne:'네팔어'};
+// 내려받기 버튼·파일 이름에 쓰는 한국어 언어 이름. 맨 위 LANG_NAMES에 언어를 더하면 여기에도 더한다(없으면 'km'처럼 코드가 보인다).
+const LANG_KO = {en:'영어',ja:'일본어',zh:'중국어',es:'스페인어',fr:'프랑스어',de:'독일어',vi:'베트남어',th:'태국어',mn:'몽골어',hi:'힌디어',pt:'포르투갈어',ar:'아랍어',id:'인도네시아어',it:'이탈리아어',da:'덴마크어',ru:'러시아어',si:'싱할라어',ta:'타밀어',ne:'네팔어',km:'크메르어',my:'미얀마어'};
 // 번역이 없는 문장 표시 — 학생 화면(student.html T.notr)과 같은 말. 없는 언어는 영어
 const NOTR = {en:'(not translated)',ja:'(未翻訳)',zh:'(未翻译)',vi:'(chưa dịch)',es:'(sin traducir)',fr:'(non traduit)',de:'(nicht übersetzt)',th:'(ยังไม่แปล)',mn:'(орчуулаагүй)',hi:'(अनुवाद नहीं)',pt:'(sem tradução)',ar:'(غير مترجم)',id:'(belum diterjemahkan)',it:'(non tradotto)',da:'(ikke oversat)',ru:'(не переведено)'};
 const STATUS_KO = {ready:'시작 안 함', live:'끝나지 않음', paused:'끝나지 않음', ended:'끝남'};
