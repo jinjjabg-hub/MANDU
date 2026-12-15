@@ -437,7 +437,7 @@ const GUEST_T={
 }
 };
 const L_T={};
-const I18N_PACKS={"ja":"a8c03acc0a","zh":"a8112adc7b","es":"d75914c785","fr":"09af89498c","de":"ca02678da1","vi":"59075db219","th":"de8da6003b","mn":"b2159a697a","hi":"abe012c649","pt":"ac0d7511b5","ar":"dade884d7e","id":"f4d90816ab","it":"58b3e0ed58","da":"bbc0e87ed3","ru":"bf01722725","zh-TW":"89f4618bd4","tr":"c3bd27ec56"};
+const I18N_PACKS={"ja":"65eda88163","zh":"0ba5aaab2c","es":"e00c88e805","fr":"9ae4d978f8","de":"6d916a6078","vi":"7030dd6ba7","th":"973b208a8f","mn":"6eb84bea77","hi":"878a72bbfc","pt":"0483ce3940","ar":"b2ad494e51","id":"3b96a3ea1d","it":"8376ff4d05","da":"b2e7fc80ff","ru":"4367b692cf","zh-TW":"114f6801e4","tr":"5d3e2ec4c5"};
 
 // 화면 문구: _L(한국어, 영어) — 한국어·영어 말고 다른 화면 언어는 위의 L_T[언어]['한국어 문구']에서 찾고, 없으면 영어.
 // 숫자 같은 바뀌는 값은 {n}처럼 적고 세 번째 값으로 넘긴다: _L('{n}명','{n} people',{n:3})
@@ -450,12 +450,13 @@ function _L(ko,en,v){
 
 // ── 브라우저 언어 자동 감지 (화면 언어·게스트 번역 언어를 휴대폰 언어로) — js/account.js 에서 옮김(첫 화면 언어 파일을 고를 때도 쓴다) ──
 // fallback: 지원 언어가 하나도 없을 때 돌려줄 값 (기본 'en' — 미지원 언어 = 외국인일 확률 높음, null이면 '못 찾음')
-function detectBrowserLang(fallback){
-  const supported=['ko','en','ja','zh','es','fr','de','vi','th','mn','hi','pt','ar','id','it','da','ru','tr','uz','si','ta','ne'];
+// list: 이 언어 목록만 본다(없으면 휴대폰 언어 목록) — 손님 휴대폰의 첫 번째 언어가 만두에 있는지 셀 때(js/account.js _funnelGuestLang)
+function detectBrowserLang(fallback,list){
+  const supported=['ko','en','ja','zh','es','fr','de','vi','th','mn','hi','pt','ar','id','it','da','ru','tr','uz','si','ta','ne','km','my'];
   // 지원 목록에 없지만 가까운 언어로 보여주는 편이 나은 경우 (노르웨이어 → 덴마크어, 말레이어·옛 인도네시아어 코드 → 인도네시아어 등)
   const alias={nb:'da',no:'da',nn:'da',in:'id',ms:'id',jv:'id',gl:'es',ca:'es'};
   let langs=[];
-  try{langs=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']).slice();}catch(e){}
+  try{langs=(list||(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''])).slice();}catch(e){}
   for(let i=0;i<langs.length;i++){
     const full=String(langs[i]||'').toLowerCase().replace('_','-');
     if(/^zh-(tw|hk|mo|hant)/.test(full))return 'zh-TW'; // 대만·홍콩·마카오 = 번체
@@ -520,7 +521,7 @@ function _i18nStart(){
   }catch(e){}
   want.forEach(function(l){
     if(l==='uz')l='ru';   // 우즈베크어는 화면 문구가 러시아어로 나온다(js/ui-lang.js UI_LANG_FALLBACK)
-    if(l==='si'||l==='ta'||l==='ne')l='en';   // 싱할라어·타밀어(스리랑카)·네팔어는 화면 문구가 영어(번역만 그 언어로)
+    if(l==='si'||l==='ta'||l==='ne'||l==='km'||l==='my')l='en';   // 싱할라어·타밀어(스리랑카)·네팔어·크메르어(캄보디아)·미얀마어는 화면 문구가 영어(번역만 그 언어로)
     if(!l||seen[l]||_i18nHas(l))return;
     seen[l]=1;
     if(document.readyState==='loading')document.write('<script src="'+_i18nUrl(l)+'"><\/script>');

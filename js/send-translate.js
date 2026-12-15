@@ -103,6 +103,16 @@ function _afterSendTranslate(data){
   }
 }
 
+// 원문으로 온 이유 — 손님 한도에 걸린 손님 메시지면 가게 쪽(사장님·직원)에는 이유를 알려 준다(서버 trReason).
+// 손님에게는 예전처럼 한 줄 안내. guest_month: 무료 플랜은 손님 번역이 한 달 한도의 절반까지 / guest_off: 매장 설정에서 손님 번역을 끔
+function _untranslatedNote(d){
+  const r=_currentRoomData||{};
+  const storeSide=!!(r.storeUid&&currentUser&&r.customerUid!==currentUser.uid);
+  if(storeSide&&d.trReason==='guest_month')return _L('무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서 원문으로 왔어요. 요금제를 바꾸거나 글자를 충전하면 계속 번역돼요','Received in the original language: on the free plan, customer translations use at most half of your monthly quota. Change your plan or buy characters to keep translating');
+  if(storeSide&&d.trReason==='guest_off')return _L('손님 번역을 꺼 두어 원문으로 왔어요','Received in the original language because translation for customers is turned off');
+  return t('tr_untranslated_notice');
+}
+
 // ── 받는 쪽 표시: 저장된 번역 중 내 언어 것 ──
 // mine: 내가 보낸 메시지면 번역은 보여 주지 않고 '원문으로 전송' 표시만
 function renderServerTranslation(w,b,d,myLang,mine){
@@ -113,7 +123,7 @@ function renderServerTranslation(w,b,d,myLang,mine){
     if(line&&!w._tr)line.remove();
     if(!note){
       const n=document.createElement('div');n.className='msg-untranslated';
-      n.innerHTML='<span class="ms">info</span>';n.appendChild(document.createTextNode(t('tr_untranslated_notice')));
+      n.innerHTML='<span class="ms">info</span>';n.appendChild(document.createTextNode(_untranslatedNote(d)));
       w.appendChild(n);
     }
     return;

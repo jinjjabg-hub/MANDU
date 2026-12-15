@@ -507,6 +507,9 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 .sticker-item:active{background:var(--surface-container);transform:scale(.92);}
 .sticker-item img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;}
 .msg-bubble.sticker-bubble{padding:0;background:none !important;border:none !important;}
+/* 지운 메시지 (js/msg-delete.js) */
+.msg-bubble.msg-deleted-bubble{display:flex;align-items:center;gap:4px;background:none !important;color:var(--outline) !important;border:1.5px dashed var(--outline-variant) !important;font-style:italic;font-size:13px;}
+.msg-deleted-bubble .ms{font-size:15px;}
 .msg-sticker{width:132px;height:132px;object-fit:contain;display:block;-webkit-user-drag:none;user-select:none;}
 #profile-screen{flex:1;display:none;flex-direction:column;min-height:0;overflow-y:auto;overflow-x:hidden;width:100%;box-sizing:border-box;}
 .pe-hero{display:flex;flex-direction:column;align-items:center;padding:24px 20px;background:var(--surface);border-bottom:1.5px solid var(--outline-variant);gap:14px;}

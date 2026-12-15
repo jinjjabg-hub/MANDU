@@ -112,7 +112,7 @@ async function handleKakaoReturn(){
 // 카카오 이메일 앞부분(서버가 알려 줌) → 처음 가입할 때 만두 ID 이름으로 쓴다 (js/account.js autoCreateManduid)
 function _saveIdHint(h){try{if(h&&typeof h==='string')sessionStorage.setItem('mandu_id_hint',h.slice(0,30));else sessionStorage.removeItem('mandu_id_hint');}catch(e){}}
 // 전화번호
-const PHONE_CODES=[['+82','🇰🇷'],['+81','🇯🇵'],['+86','🇨🇳'],['+84','🇻🇳'],['+66','🇹🇭'],['+976','🇲🇳'],['+62','🇮🇩'],['+91','🇮🇳'],['+63','🇵🇭'],['+855','🇰🇭'],['+977','🇳🇵'],['+998','🇺🇿'],['+1','🇺🇸'],['+44','🇬🇧'],['+49','🇩🇪'],['+33','🇫🇷'],['+34','🇪🇸'],['+39','🇮🇹'],['+45','🇩🇰'],['+55','🇧🇷'],['+966','🇸🇦'],['+7','🇷🇺']];
+const PHONE_CODES=[['+82','🇰🇷'],['+81','🇯🇵'],['+86','🇨🇳'],['+84','🇻🇳'],['+66','🇹🇭'],['+976','🇲🇳'],['+62','🇮🇩'],['+91','🇮🇳'],['+63','🇵🇭'],['+855','🇰🇭'],['+95','🇲🇲'],['+977','🇳🇵'],['+94','🇱🇰'],['+998','🇺🇿'],['+1','🇺🇸'],['+44','🇬🇧'],['+49','🇩🇪'],['+33','🇫🇷'],['+34','🇪🇸'],['+39','🇮🇹'],['+45','🇩🇰'],['+55','🇧🇷'],['+966','🇸🇦'],['+7','🇷🇺']];
 let _phoneConfirm=null,_recaptcha=null;
 function closePhoneLogin(){
   ['phone-sheet','phone-sheet-bd'].forEach(function(id){const e=document.getElementById(id);if(e)e.remove();});
@@ -137,9 +137,13 @@ function showPhoneLogin(){
   sh.querySelector('.mod-sheet-title').textContent=_L('전화번호로 시작하기','Continue with phone number');
   const cc=document.getElementById('phone-cc');
   PHONE_CODES.forEach(function(c){const o=document.createElement('option');o.value=c[0];o.textContent=c[1]+' '+c[0];cc.appendChild(o);});
-  const lang=(typeof _uiLang!=='undefined'?_uiLang:'ko');
-  const byLang={ko:'+82',ja:'+81',zh:'+86',vi:'+84',th:'+66',mn:'+976',id:'+62',hi:'+91',en:'+1',de:'+49',fr:'+33',es:'+34',it:'+39',da:'+45',pt:'+55',ar:'+966',ru:'+7',uz:'+998',si:'+94',ta:'+94',ne:'+977'};
-  cc.value=byLang[lang]||'+82';
+  let lang=(typeof _uiLang!=='undefined'?_uiLang:'ko');
+  // 화면 문구를 다른 언어로 보여 주는 언어(네팔어·크메르어 등 → 영어, 우즈베크어 → 러시아어)는 _uiLang 이 그 화면 언어라
+  // 휴대폰 언어로 나라 번호를 고른다(예전엔 네팔 휴대폰에도 +1 이 골라졌다)
+  try{const d=detectBrowserLang(null);if(d&&UI_LANG_FALLBACK[d]===lang)lang=d;}catch(e){}
+  const byLang={ko:'+82',ja:'+81',zh:'+86',vi:'+84',th:'+66',mn:'+976',id:'+62',hi:'+91',en:'+1',de:'+49',fr:'+33',es:'+34',it:'+39',da:'+45',pt:'+55',ar:'+966',ru:'+7',uz:'+998',si:'+94',ta:'+94',ne:'+977',km:'+855',my:'+95'};
+  const want=byLang[lang];
+  cc.value=(want&&PHONE_CODES.some(function(c){return c[0]===want;}))?want:'+82';   // 목록에 없는 번호면 빈칸이 되므로
   document.getElementById('phone-num').placeholder=_L('휴대폰 번호 (예: 010-1234-5678)','Mobile number');
   document.getElementById('phone-code').placeholder=_L('인증번호 6자리','6-digit code');
   const send=document.getElementById('phone-send-btn');send.textContent=_L('인증번호 받기','Send code');send.onclick=sendPhoneCode;

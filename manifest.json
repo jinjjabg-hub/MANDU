@@ -1,7 +1,7 @@
 {
   "name": "MANDU - Translation Messenger",
   "short_name": "MANDU",
-  "description": "언어가 달라도 대화는 하나로",
+  "description": "외국인 손님과 QR 하나로 대화 — 25개 언어 자동번역 메신저",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

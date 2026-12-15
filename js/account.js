@@ -759,7 +759,21 @@ function _initGuestLang(uid){
   }catch(e){}
   applyUILanguage(ui);
   const myLangEl=document.getElementById('my-lang');if(myLangEl)myLangEl.value=lang;
+  _funnelGuestLang();
   return lang;
+}
+// 손님 휴대폰의 첫 번째 언어가 만두에 있는 언어인지 센다 — 기기당 한 번, 서버 /api/funnel/event → 운영자 화면 '손님 휴대폰 언어'.
+// 왜: 없는 언어 휴대폰이면 말없이 영어 등으로 번역돼서, 벵골어·우르두어 손님이 몇 명인지 알 수 없었다 → 다음에 넣을 번역 언어를 숫자로 정한다.
+// 언어 코드만 보낸다(이름·메시지 없음). 서버가 정해 둔 언어만 따로 세고 나머지는 '기타'(mandu-server server/funnel_stats.py).
+function _funnelGuestLang(){
+  try{
+    if(localStorage.getItem('mandu_glang_sent'))return;
+    const first=String((navigator.languages&&navigator.languages[0])||navigator.language||'').toLowerCase().replace('_','-');
+    const code=first.split('-')[0];
+    if(!/^[a-z]{2,3}$/.test(code))return;
+    localStorage.setItem('mandu_glang_sent','1');
+    _funnel(detectBrowserLang(null,[first])?'glang_ok':'glang_'+code);
+  }catch(e){}
 }
 
 async function openGuestRoom(){
