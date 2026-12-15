@@ -793,6 +793,13 @@ I18N_PACK("da",{
 "무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서, 나머지 절반은 늘 내 몫으로 남아요. 모르는 손님 대화가 생기면 [손님 번역 안 함]을 골라 바로 끌 수 있어요.":"På gratisplanen kan oversættelser for kunder højst bruge halvdelen af din månedlige kvote, så den anden halvdel altid er din. Hvis der dukker chats op fra folk, du ikke kender, så vælg [Ingen oversættelse for kunder] for at slå det fra med det samme.",
 "이 가게는 손님 번역을 쓰지 않아요":"Denne butik har slået oversættelse for kunder fra",
 "무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서 원문으로 왔어요. 요금제를 바꾸거나 글자를 충전하면 계속 번역돼요":"Kom på originalsproget: På gratisplanen kan oversættelser for kunder højst bruge halvdelen af din månedlige kvote. Skift plan eller køb tegn for at fortsætte med at oversætte",
-"손님 번역을 꺼 두어 원문으로 왔어요":"Kom på originalsproget, fordi oversættelse for kunder er slået fra"
+"손님 번역을 꺼 두어 원문으로 왔어요":"Kom på originalsproget, fordi oversættelse for kunder er slået fra",
+"모든 멤버에게도 바꾸기":"Skift for alle",
+"방 이름을 모두에게 바꿨어요":"Chatten er omdøbt for alle",
+"{name}님이 방 이름을 '{title}'(으)로 바꿨어요":"{name} omdøbte chatten til \"{title}\"",
+"이 방에서 내 이름 (모두에게 보여요)":"Mit navn i denne chat (alle kan se det)",
+"{name} (프로필 이름)":"{name} (profilnavn)",
+"이 방에서 내 이름을 바꿨어요":"Dit navn i denne chat er ændret",
+"프로필 이름으로 돌아갔어요":"Tilbage til dit profilnavn"
 }
 });

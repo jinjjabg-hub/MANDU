@@ -793,6 +793,13 @@ I18N_PACK("tr",{
 "무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서, 나머지 절반은 늘 내 몫으로 남아요. 모르는 손님 대화가 생기면 [손님 번역 안 함]을 골라 바로 끌 수 있어요.":"Ücretsiz planda müşteri çevirileri aylık kotanızın en fazla yarısını kullanabilir, böylece diğer yarısı her zaman size kalır. Tanımadığınız kişilerden sohbetler gelirse hemen kapatmak için [Müşteriler için çeviri yok] seçeneğini seçin.",
 "이 가게는 손님 번역을 쓰지 않아요":"Bu mağaza müşteriler için çeviriyi kapattı",
 "무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서 원문으로 왔어요. 요금제를 바꾸거나 글자를 충전하면 계속 번역돼요":"Orijinal dilde geldi: ücretsiz planda müşteri çevirileri aylık kotanızın en fazla yarısını kullanır. Çeviriye devam etmek için planınızı değiştirin veya karakter satın alın",
-"손님 번역을 꺼 두어 원문으로 왔어요":"Müşteriler için çeviri kapalı olduğu için orijinal dilde geldi"
+"손님 번역을 꺼 두어 원문으로 왔어요":"Müşteriler için çeviri kapalı olduğu için orijinal dilde geldi",
+"모든 멤버에게도 바꾸기":"Herkes için değiştir",
+"방 이름을 모두에게 바꿨어요":"Sohbet herkes için yeniden adlandırıldı",
+"{name}님이 방 이름을 '{title}'(으)로 바꿨어요":"{name} sohbetin adını \"{title}\" olarak değiştirdi",
+"이 방에서 내 이름 (모두에게 보여요)":"Bu sohbetteki adım (herkes görür)",
+"{name} (프로필 이름)":"{name} (profil adı)",
+"이 방에서 내 이름을 바꿨어요":"Bu sohbetteki adınız değiştirildi",
+"프로필 이름으로 돌아갔어요":"Profil adınıza dönüldü"
 }
 });

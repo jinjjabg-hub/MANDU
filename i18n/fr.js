@@ -793,6 +793,13 @@ I18N_PACK("fr",{
 "무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서, 나머지 절반은 늘 내 몫으로 남아요. 모르는 손님 대화가 생기면 [손님 번역 안 함]을 골라 바로 끌 수 있어요.":"Avec l'offre gratuite, les traductions des clients peuvent utiliser au maximum la moitié de votre quota mensuel ; l'autre moitié reste toujours pour vous. Si des discussions avec des inconnus apparaissent, choisissez [Pas de traduction pour les clients] pour la désactiver aussitôt.",
 "이 가게는 손님 번역을 쓰지 않아요":"Ce commerce a désactivé la traduction pour les clients",
 "무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서 원문으로 왔어요. 요금제를 바꾸거나 글자를 충전하면 계속 번역돼요":"Reçu dans la langue d'origine : avec l'offre gratuite, les traductions des clients utilisent au maximum la moitié de votre quota mensuel. Changez d'offre ou achetez des caractères pour continuer à traduire",
-"손님 번역을 꺼 두어 원문으로 왔어요":"Reçu dans la langue d'origine, car la traduction pour les clients est désactivée"
+"손님 번역을 꺼 두어 원문으로 왔어요":"Reçu dans la langue d'origine, car la traduction pour les clients est désactivée",
+"모든 멤버에게도 바꾸기":"Modifier pour tout le monde",
+"방 이름을 모두에게 바꿨어요":"Discussion renommée pour tout le monde",
+"{name}님이 방 이름을 '{title}'(으)로 바꿨어요":"{name} a renommé la discussion « {title} »",
+"이 방에서 내 이름 (모두에게 보여요)":"Mon nom dans cette discussion (visible par tous)",
+"{name} (프로필 이름)":"{name} (nom du profil)",
+"이 방에서 내 이름을 바꿨어요":"Votre nom dans cette discussion a été modifié",
+"프로필 이름으로 돌아갔어요":"Retour au nom de votre profil"
 }
 });

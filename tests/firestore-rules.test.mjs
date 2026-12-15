@@ -86,7 +86,12 @@ await no('다른 멤버 내보내기', updateDoc(doc(db('A'), g), { members:['A'
 await ok('미리보기 갱신(보낸 사람 = 나)', setDoc(doc(db('B'), g), { lastMessage:'안녕', lastMessageTime: serverTimestamp(), lastMessageUid:'B' }, { merge:true }));
 await no('남의 이름으로 가짜 미리보기', setDoc(doc(db('B'), g), { lastMessage:'계좌 바뀌었어요', lastMessageUid:'A' }, { merge:true }));
 await no('보낸 사람 그대로 두고 미리보기만 바꾸기', setDoc(doc(db('A'), g), { lastMessage:'가짜' }, { merge:true }));
-await no('그룹 공용 이름 바꾸기', updateDoc(doc(db('B'), g), { name:'광고방' }));
+await ok('그룹 공용 이름 바꾸기(회원)', updateDoc(doc(db('B'), g), { name:'우리 팀' }));
+await no('그룹 공용 이름 31자 이상', updateDoc(doc(db('B'), g), { name:'가'.repeat(31) }));
+await no('그룹 공용 이름 비우기', updateDoc(doc(db('B'), g), { name:'' }));
+await ok('이 방에서 내 별명', setDoc(doc(db('B'), g), { memberNicks:{ B:'비 대표' }, memberNames:{ B:'비 대표' } }, { merge:true }));
+await no('남의 별명 바꾸기', setDoc(doc(db('B'), g), { memberNicks:{ A:'가짜' } }, { merge:true }));
+await no('별명 31자 이상', setDoc(doc(db('B'), g), { memberNicks:{ B:'가'.repeat(31) } }, { merge:true }));
 await ok('내 화면에만 방 이름(users.roomNames)', setDoc(doc(db('B'), 'users/B'), { roomNames:{ GRPX:'우리 팀' } }, { merge:true }));
 await no('남의 방 이름 설정 바꾸기', setDoc(doc(db('A'), 'users/B'), { roomNames:{ GRPX:'x' } }, { merge:true }));
 await ok('본인 나가기', updateDoc(doc(db('C'), g), { members:['A','B','D'] }));
@@ -275,6 +280,7 @@ await no('강의 방에 학교 id 넣기(서버만)', setDoc(doc(db('A'), 'rooms
 await no('없는 방 종류', setDoc(doc(db('A'), 'rooms/LEC4'), { type:'group', members:['A','B'], roomType:'vip' }));
 await no('방 종류 바꾸기', updateDoc(doc(db('B'), 'rooms/LEC1'), { roomType: deleteField() }));
 await no('강의 방 방장 바꾸기', updateDoc(doc(db('B'), 'rooms/LEC1'), { ownerUid:'B' }));
+await no('강의 방 이름을 학생이 바꾸기', updateDoc(doc(db('B'), 'rooms/LEC1'), { name:'광고방' }));
 await no('일반 방을 강의 방으로', updateDoc(doc(db('B'), 'rooms/TR'), { roomType:'lecture', ownerUid:'B' }));
 await no('한도 안내 직접 쓰기', setDoc(doc(db('A'), 'users/A'), { quotaAlert:{ seq:99 } }, { merge:true }));
 

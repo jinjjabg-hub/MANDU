@@ -793,6 +793,13 @@ I18N_PACK("id",{
 "무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서, 나머지 절반은 늘 내 몫으로 남아요. 모르는 손님 대화가 생기면 [손님 번역 안 함]을 골라 바로 끌 수 있어요.":"Di paket gratis, terjemahan untuk pelanggan hanya boleh memakai maksimal setengah dari kuota bulananmu, jadi setengah lainnya selalu tersisa untukmu. Jika muncul obrolan dari orang yang tidak dikenal, pilih [Tanpa terjemahan untuk pelanggan] untuk langsung mematikannya.",
 "이 가게는 손님 번역을 쓰지 않아요":"Toko ini mematikan terjemahan untuk pelanggan",
 "무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서 원문으로 왔어요. 요금제를 바꾸거나 글자를 충전하면 계속 번역돼요":"Masuk dalam bahasa asli: di paket gratis, terjemahan untuk pelanggan hanya memakai maksimal setengah kuota bulanan. Ganti paket atau beli karakter agar terjemahan berlanjut",
-"손님 번역을 꺼 두어 원문으로 왔어요":"Masuk dalam bahasa asli karena terjemahan untuk pelanggan dimatikan"
+"손님 번역을 꺼 두어 원문으로 왔어요":"Masuk dalam bahasa asli karena terjemahan untuk pelanggan dimatikan",
+"모든 멤버에게도 바꾸기":"Ubah untuk semua",
+"방 이름을 모두에게 바꿨어요":"Nama obrolan diubah untuk semua",
+"{name}님이 방 이름을 '{title}'(으)로 바꿨어요":"{name} mengubah nama obrolan menjadi \"{title}\"",
+"이 방에서 내 이름 (모두에게 보여요)":"Nama saya di obrolan ini (terlihat oleh semua)",
+"{name} (프로필 이름)":"{name} (nama profil)",
+"이 방에서 내 이름을 바꿨어요":"Nama Anda di obrolan ini telah diubah",
+"프로필 이름으로 돌아갔어요":"Kembali ke nama profil"
 }
 });

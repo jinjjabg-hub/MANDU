@@ -793,6 +793,13 @@ I18N_PACK("vi",{
 "무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서, 나머지 절반은 늘 내 몫으로 남아요. 모르는 손님 대화가 생기면 [손님 번역 안 함]을 골라 바로 끌 수 있어요.":"Với gói miễn phí, bản dịch cho khách chỉ dùng tối đa một nửa hạn mức hằng tháng, nửa còn lại luôn dành cho bạn. Nếu xuất hiện cuộc trò chuyện với người lạ, hãy chọn [Không dịch cho khách] để tắt ngay.",
 "이 가게는 손님 번역을 쓰지 않아요":"Cửa hàng này đã tắt dịch cho khách",
 "무료 플랜은 손님 번역을 한 달 한도의 절반까지만 써서 원문으로 왔어요. 요금제를 바꾸거나 글자를 충전하면 계속 번역돼요":"Đến ở ngôn ngữ gốc: với gói miễn phí, bản dịch cho khách chỉ dùng tối đa một nửa hạn mức hằng tháng. Đổi gói hoặc mua thêm ký tự để tiếp tục dịch",
-"손님 번역을 꺼 두어 원문으로 왔어요":"Đến ở ngôn ngữ gốc vì bạn đã tắt dịch cho khách"
+"손님 번역을 꺼 두어 원문으로 왔어요":"Đến ở ngôn ngữ gốc vì bạn đã tắt dịch cho khách",
+"모든 멤버에게도 바꾸기":"Đổi cho mọi người",
+"방 이름을 모두에게 바꿨어요":"Đã đổi tên cuộc trò chuyện cho mọi người",
+"{name}님이 방 이름을 '{title}'(으)로 바꿨어요":"{name} đã đổi tên cuộc trò chuyện thành \"{title}\"",
+"이 방에서 내 이름 (모두에게 보여요)":"Tên của tôi trong cuộc trò chuyện này (mọi người đều thấy)",
+"{name} (프로필 이름)":"{name} (tên hồ sơ)",
+"이 방에서 내 이름을 바꿨어요":"Đã đổi tên của bạn trong cuộc trò chuyện này",
+"프로필 이름으로 돌아갔어요":"Đã quay lại tên hồ sơ"
 }
 });
