@@ -11,6 +11,7 @@
 //  8) 비밀 키(유료 API 키 등)가 저장소 파일에 들어간 곳, 브라우저가 구글 번역·사진 API를 직접 부르는 곳
 //  9) i18n/ 폴더(앱이 받는 언어 파일)가 원본 i18n.js 와 같은지 — 다르면 i18n-build.mjs 를 안 돌린 것
 // 10) 번역 언어 목록이 곳마다 같은지 — 언어 선택 상자 5곳, 휴대폰 언어 감지(i18n.js), 링크 미리보기·소개 홈페이지의 "N개 언어"
+// 11) 만두 클래스 번역 언어 목록이 학생 화면·교수님 화면·보안 규칙에서 같은지, 학생 화면 문구(T)가 언어마다 다 있는지 (감사 CQ-01)
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -301,6 +302,79 @@ const BROWSER = new Set([...Object.keys(globals.browser), ...Object.keys(globals
       for (const mm of txt.matchAll(/(\d+)\s*개\s*언어/g))
         if (+mm[1] >= 10 && +mm[1] !== base.length)
           bad('언어 목록', `${f}:${txt.slice(0, mm.index).split('\n').length} "${mm[0]}"라고 적혀 있는데 번역 언어는 ${base.length}개예요 — 숫자를 맞추세요`);
+  }
+}
+
+// 11) 만두 클래스 번역 언어 목록이 곳마다 같은지 (감사 CQ-01, B-11) — 기준은 학생 화면의 언어 목록(class/student.html LANGS, 국기·이름이 함께 있는 곳).
+//     교수님 화면(LANG_NAMES·LANG_KO·NOTR)이나 보안 규칙(match /languages/{lang} 의 목록)에서 하나라도 빠지면 그 언어 학생만 조용히 번역을 못 받거나
+//     교수님 화면에 'km'처럼 코드가 보인다(실제로 규칙에 ne·km·my 가 빠져 있었다). 서버 목록(mandu-server class_translate.py CLASS_LANGS)은 서버 시험 test_class.py 가 본다.
+//     '한국어(자막만)'(감사 B-10)은 번역 언어가 아니라 화면 전용이라 LANGS 밖에 있고, 비교하지 않는다.
+//     학생 화면 문구 표 T 는 언어마다 T.en 과 같은 문구가 다 있어야 한다(없는 언어는 통째로 영어로 보이는 것이 정상).
+{
+  const K = '만두 클래스 언어';
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const st = read('class/student.html'), te = read('class/teacher.html'), rules = read('firestore.rules');
+  // `const 이름 = ...` 의 값(배열·객체)을 acorn 으로 읽는다 — 정규식으로 자르면 문구 속 쉼표·콜론에 속기 쉽다
+  const exprAt = (src, file, name) => {
+    const head = `const ${name} = `, i = src.indexOf(head);
+    if (i < 0) { bad(K, `${file} 에서 ${name} 를 찾지 못했어요`); return null; }
+    try { return acorn.parseExpressionAt(src, i + head.length, { ecmaVersion: 'latest' }); }
+    catch (e) { bad(K, `${file} 의 ${name} 를 읽지 못했어요: ${e.message}`); return null; }
+  };
+  const str = n => (n && n.type === 'Literal' && typeof n.value === 'string') ? n.value : null;
+  const obj = n => (n && n.type === 'ObjectExpression')
+    ? Object.fromEntries(n.properties.map(p => [p.key.type === 'Identifier' ? p.key.name : p.key.value, p.value])) : null;
+  const diff = (list, base) => {
+    const miss = base.filter(x => !list.includes(x)), extra = list.filter(x => !base.includes(x));
+    return [miss.length ? '빠진 언어 ' + miss.join(',') : '', extra.length ? '더 있는 언어 ' + extra.join(',') : ''].filter(Boolean).join(' / ');
+  };
+  const langsNode = exprAt(st, 'class/student.html', 'LANGS');
+  const base = langsNode && langsNode.type === 'ArrayExpression' ? langsNode.elements.map(e => str(e && e.elements && e.elements[0])) : [];
+  if (!base.length || base.includes(null)) bad(K, 'class/student.html LANGS 를 [코드, 국기, 이름] 목록으로 읽지 못했어요');
+  else {
+    if (new Set(base).size !== base.length) bad(K, 'class/student.html LANGS 에 같은 언어가 두 번 있어요');
+    // 교수님 화면: 언어 이름(학생 수·자막 표시)·한국어 이름(내려받기 버튼·파일 이름)
+    for (const name of ['LANG_NAMES', 'LANG_KO']) {
+      const o = obj(exprAt(te, 'class/teacher.html', name));
+      if (!o) { bad(K, `class/teacher.html ${name} 를 객체로 읽지 못했어요`); continue; }
+      const d = diff(Object.keys(o), base);
+      if (d) bad(K, `class/teacher.html ${name} 의 언어가 학생 화면(class/student.html LANGS)과 달라요(${d}) — 교수님 화면에 그 언어가 안 보이거나 코드로 보여요`);
+      for (const [k, v] of Object.entries(o)) if (!str(v)) bad(K, `class/teacher.html ${name}.${k} 가 글자가 아니에요`);
+    }
+    // 보안 규칙: 학생이 접속 언어를 등록할 수 있는 목록 — 빠지면 등록이 막혀 서버가 그 언어로 번역하지 않는다
+    const rm = rules.match(/match \/languages\/\{lang\}[\s\S]*?lang in \[([^\]]*)\]/);
+    if (!rm) bad(K, 'firestore.rules 에서 만두 클래스 언어 목록(match /languages/{lang} … lang in [...])을 찾지 못했어요');
+    else {
+      const d = diff([...rm[1].matchAll(/'([^']+)'/g)].map(x => x[1]), base);
+      if (d) bad(K, `firestore.rules 의 만두 클래스 언어 목록이 학생 화면(class/student.html LANGS)과 달라요(${d}) — 빠진 언어 학생은 등록이 막혀 번역을 못 받아요`);
+    }
+    // 학생 화면 문구 표 T: 언어마다 T.en 과 같은 문구가 다 있는지, 목록에 없는 언어가 없는지
+    const T = obj(exprAt(st, 'class/student.html', 'T'));
+    const en = T && obj(T.en);
+    if (!en) bad(K, 'class/student.html 문구 표 T 에서 en 을 읽지 못했어요');
+    else {
+      const keys = Object.keys(en);
+      for (const [l, node] of Object.entries(T)) {
+        if (l !== 'ko' && !base.includes(l)) bad(K, `class/student.html 문구 표 T 에 학생 화면 목록에 없는 언어 ${l} 가 있어요`);
+        const o = obj(node);
+        if (!o) { bad(K, `class/student.html 문구 표 T.${l} 를 읽지 못했어요`); continue; }
+        const miss = keys.filter(k => !str(o[k])), extra = Object.keys(o).filter(k => !keys.includes(k));
+        if (miss.length) bad(K, `class/student.html 문구 표 T.${l} 에 빠진 문구가 있어요(${miss.join(',')}) — 그 칸만 영어로 보여요`);
+        if (extra.length) bad(K, `class/student.html 문구 표 T.${l} 에 T.en 에 없는 문구가 있어요(${extra.join(',')})`);
+      }
+      // 교수님 화면 NOTR(번역 없는 문장 표시) = 학생 화면 T.<언어>.notr — 교수님이 내려받은 언어별 파일과 학생이 저장한 파일이 같아야 한다(감사 B-9)
+      const notr = obj(exprAt(te, 'class/teacher.html', 'NOTR'));
+      if (!notr) bad(K, 'class/teacher.html NOTR 를 객체로 읽지 못했어요');
+      else {
+        const want = Object.keys(T).filter(l => l !== 'ko');
+        const d = diff(Object.keys(notr), want);
+        if (d) bad(K, `class/teacher.html NOTR 의 언어가 학생 화면 문구 표 T 와 달라요(${d})`);
+        for (const l of want) {
+          const a = str(notr[l]), b = str(obj(T[l]) && obj(T[l]).notr);
+          if (a !== null && b !== null && a !== b) bad(K, `class/teacher.html NOTR.${l} "${a}" 가 학생 화면 T.${l}.notr "${b}" 와 달라요 — 교수님이 내려받은 파일과 학생이 저장한 파일이 달라져요`);
+        }
+      }
+    }
   }
 }
 

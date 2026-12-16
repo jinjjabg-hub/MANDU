@@ -434,10 +434,12 @@ service cloud.firestore {
       // 접속 언어 — 문서 id = 언어 코드, u = {학생uid: 마지막 신호 시각}. 자기 uid 칸만 넣고 뺄 수 있다.
       // 넣는 시각은 '서버가 찍은 지금 시각'(serverTimestamp)만 허용한다 — 미래 시각을 넣어 계속 '접속 중'으로 보이게 해
       // 번역 언어를 늘리는 것을 막는다(감사 SC-01). 학생 화면 beat()는 원래 서버 시각을 쓴다. 내 칸 지우기(나가기)는 그대로 허용.
+      // 언어 목록은 학생 화면 언어 목록(class/student.html LANGS)과 같아야 한다 — tests/frontend/check.mjs 가 본다(감사 CQ-01).
+      // 하나라도 빠지면 그 언어 학생은 등록이 막혀 번역을 못 받는다(ne·km·my 가 빠져 있었다). 한국어(자막만)는 등록하지 않는다.
       match /languages/{lang} {
         allow read: if classOpen(code) || classOwner(code);
         allow create: if classOpen(code)
-          && lang in ['en', 'ja', 'zh', 'es', 'fr', 'de', 'vi', 'th', 'mn', 'hi', 'pt', 'ar', 'id', 'it', 'da', 'ru', 'si', 'ta']
+          && lang in ['en', 'ja', 'zh', 'es', 'fr', 'de', 'vi', 'th', 'mn', 'hi', 'pt', 'ar', 'id', 'it', 'da', 'ru', 'uz', 'si', 'ta', 'ne', 'km', 'my']
           && request.resource.data.keys().hasOnly(['u'])
           && request.resource.data.u.keys().hasOnly([request.auth.uid])
           && request.resource.data.u.get(request.auth.uid, null) == request.time;
