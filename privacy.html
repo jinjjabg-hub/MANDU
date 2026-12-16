@@ -43,7 +43,7 @@
     <tr><th>구분</th><th>항목</th><th>수집 시점</th></tr>
     <tr><td>계정 정보</td><td>이름(표시 이름), 이메일, 프로필 사진(Google·카카오 로그인 시), 만두 ID. 전화번호로 로그인한 경우 휴대폰 번호, 카카오로 로그인한 경우 카카오 회원번호·닉네임·프로필 사진, Apple로 로그인한 경우 Apple이 제공하는 이메일(가려진 이메일일 수 있음). 이메일로 가입한 경우 비밀번호는 Google Firebase 인증에 암호화되어 저장되며 운영자는 볼 수 없습니다.</td><td>회원가입·로그인 시</td></tr>
     <tr><td>비즈니스 프로필(선택)</td><td>국가, 회사명, 직함, 업종, 소개 문구, 탐색 공개 여부</td><td>이용자가 직접 입력한 경우</td></tr>
-    <tr><td>대화 정보</td><td>채팅 메시지, 대화방 정보, 메시지에 첨부한 이미지·파일 주소</td><td>서비스 이용 시</td></tr>
+    <tr><td>대화 정보</td><td>채팅 메시지, 메시지 번역 결과, 대화방 정보, 메시지에 첨부한 이미지·파일 주소</td><td>서비스 이용 시</td></tr>
     <tr><td>설정 정보</td><td>사용 언어, 화면 언어, 테마, 개인 번역 사전</td><td>설정 시</td></tr>
     <tr><td>이용 상태</td><td>접속 여부(온라인 상태), 마지막 접속 시각</td><td>서비스 이용 중 자동</td></tr>
     <tr><td>알림 정보</td><td>푸시 알림용 기기 토큰</td><td>알림을 허용한 경우</td></tr>
@@ -68,7 +68,7 @@
   </ul>
 
   <h2>3. 보관 기간</h2>
-  <p>회원 탈퇴 시 계정 정보·프로필·설정·번역 사전·알림 토큰을 <b>즉시 삭제</b>합니다. 다른 이용자와 나눈 대화 메시지는 상대방의 대화 기록이기도 하여 대화방에 남을 수 있으며, 삭제를 원하시면 아래 이메일로 요청해 주세요. 신고 기록(신고된 메시지 내용 포함)은 접수일로부터 1년간 보관한 뒤 자동으로 파기합니다(반복 위반 확인 목적). 만두 클래스의 수업 정보·자막·학생 접속 기록은 수업이 끝나고 <b>7일</b>이 지나면 자동으로 삭제하고, 교수님이 회원 탈퇴하면 그 전이라도 즉시 함께 삭제하며, 이메일로 요청하셔도 삭제합니다(<a href="#class">4-1항</a>). 관련 법령에 따라 보존이 필요한 정보는 해당 기간 동안 보관 후 파기합니다.</p>
+  <p>회원 탈퇴 시 계정 정보·프로필·설정·번역 사전·알림 토큰을 <b>즉시 삭제</b>합니다. 다른 이용자와 나눈 대화 메시지는 상대방의 대화 기록이기도 하여 대화방에 남을 수 있으며, 삭제를 원하시면 아래 이메일로 요청해 주세요. 신고 기록(신고된 메시지 내용 포함)은 접수일로부터 1년간 보관한 뒤 자동으로 파기합니다(반복 위반 확인 목적). 지난 메시지의 번역 결과는 같은 메시지를 다시 번역하지 않도록 서버에 보관하며, 마지막으로 번역한 날부터 <b>30일</b>이 지나면 자동으로 삭제합니다. 보낸 메시지는 보낸 지 1시간 안에 직접 지울 수 있고, 지우면 메시지·첨부 사진·번역 결과를 함께 바로 삭제합니다. 만두 클래스의 수업 정보·자막·학생 접속 기록은 수업이 끝나고 <b>7일</b>이 지나면 자동으로 삭제하고, 교수님이 회원 탈퇴하면 그 전이라도 즉시 함께 삭제하며, 이메일로 요청하셔도 삭제합니다(<a href="#class">4-1항</a>). 관련 법령에 따라 보존이 필요한 정보는 해당 기간 동안 보관 후 파기합니다.</p>
 
   <h2>4. 처리 위탁 및 외부 서비스</h2>
   <p>운영자는 서비스 제공을 위해 아래 업체의 서비스를 이용합니다. 법령에 근거한 경우를 제외하고 이 외의 제3자에게 개인정보를 제공하지 않습니다.</p>
@@ -78,11 +78,12 @@
     <tr><td>Google LLC (Cloud Translation)</td><td>메시지 자동 번역, 만두 클래스 자막 번역(일부 언어, 또는 AI 번역이 안 될 때)</td><td>번역할 메시지 내용, 강의 자막 글</td></tr>
     <tr><td>Google LLC (Cloud Vision)</td><td>사진 속 글자 번역(이용자가 요청할 때만)</td><td>번역을 요청한 사진</td></tr>
     <tr><td>Google LLC (Chrome 음성 인식)</td><td>만두 클래스: 교수님 말소리를 글자로 바꾸기, 대화방 음성 입력·마주보기 통역: 마이크를 켠 동안 말소리를 글자로 바꾸기(쓰는 브라우저·휴대폰의 기능)</td><td>강의·대화 음성 — Google 서버로 보내질 수 있으며 Google의 개인정보처리방침을 따릅니다. 만두는 음성을 받거나 저장하지 않습니다.</td></tr>
-    <tr><td>Anthropic, PBC</td><td>AI 번역(메신저는 기능을 켠 경우에만), 만두 클래스 강의 자막 번역</td><td>번역할 메시지와 바로 앞 대화 일부, 내 사전 단어, 강의 자막 글과 바로 앞 두 문장</td></tr>
+    <tr><td>Anthropic, PBC</td><td>AI 번역(무료·유료 모든 플랜의 기본 번역 — 일부 언어나 AI 번역이 안 될 때는 Google Cloud Translation으로 대신), 만두 클래스 강의 자막 번역</td><td>번역할 메시지와 바로 앞 대화 일부, 내 사전 단어, 강의 자막 글과 바로 앞 두 문장</td></tr>
     <tr><td>(주)카카오</td><td>카카오 로그인</td><td>카카오 회원번호, 닉네임, 프로필 사진</td></tr>
     <tr><td>Apple Inc.</td><td>Apple 로그인</td><td>Apple 계정 식별 정보, 이메일</td></tr>
     <tr><td>Render Services, Inc.</td><td>번역·알림 중계 서버 운영</td><td>번역할 메시지·강의 자막 글, 알림 발송 정보</td></tr>
     <tr><td>Functional Software, Inc. (Sentry, 미국)</td><td>앱·서버 오류 기록(오류 원인 파악·수정)</td><td>오류 내용, 오류가 난 코드 위치, 브라우저·기기 종류 (이름·이메일 등 계정 정보, 메시지 내용, 로그인 정보는 보내지 않음)</td></tr>
+    <tr><td>Plus Five Five, Inc. (Resend, 미국)</td><td>번역 한도 안내 메일 발송(한도에 가까워지거나 다 썼을 때 — 메일 아래 링크로 끌 수 있음)</td><td>이메일 주소, 한도 사용 비율, 새 한도가 생기는 날 (이름·메시지 내용은 보내지 않음)</td></tr>
     <tr><td>Cloudinary Ltd.</td><td>프로필 사진, 대화 이미지·파일 저장 및 전송</td><td>업로드한 이미지·파일</td></tr>
     <tr><td>코리아포트원(주), 엔에이치엔케이씨피(주)</td><td>웹 유료 요금제 결제 처리(결제 연동 및 결제대행)</td><td>결제 정보(카드 정보는 결제대행사가 직접 처리)</td></tr>
   </table></div>
@@ -145,7 +146,7 @@
 
   <h2>10. 방침의 변경</h2>
   <p>이 방침이 변경되는 경우 시행 7일 전부터 이 페이지를 통해 알립니다.</p>
-  <p style="margin-top:8px;color:var(--muted);font-size:14px">변경 이력 · 2026년 12월 7일: 이미 제공 중인 만두 클래스(강의 실시간 자막)의 처리 내용을 1~4항과 4-1항에 적었습니다(처리 방식은 바뀌지 않음). 같은 날, 만두 클래스 화면도 메신저와 같은 방식으로 오류를 기록하도록 4-1항에 더했습니다. · 2026년 12월 16일: 만두 클래스 자막 보관 기간(7일 뒤 자동 삭제)과 교수님의 자막 내려받기를 3항과 4-1항에 적었습니다(7일 자동 삭제는 2026년 12월 23일부터 적용).</p>
+  <p style="margin-top:8px;color:var(--muted);font-size:14px">변경 이력 · 2026년 12월 7일: 이미 제공 중인 만두 클래스(강의 실시간 자막)의 처리 내용을 1~4항과 4-1항에 적었습니다(처리 방식은 바뀌지 않음). 같은 날, 만두 클래스 화면도 메신저와 같은 방식으로 오류를 기록하도록 4-1항에 더했습니다. · 2026년 12월 16일: 만두 클래스 자막 보관 기간(7일 뒤 자동 삭제)과 교수님의 자막 내려받기를 3항과 4-1항에 적었습니다(7일 자동 삭제는 2026년 12월 23일부터 적용). · 2026년 12월 16일(추가): 실제 처리와 다르게 적힌 곳을 바로잡았습니다 — AI 번역(Anthropic)은 모든 플랜의 기본 번역임을 4항에 바로 적고, 번역 한도 안내 메일을 보내는 Resend를 4항에 더했습니다(처리 방식은 바뀌지 않음). 지난 메시지 번역 결과의 보관 기간(마지막 번역 후 30일 자동 삭제)과 보낸 메시지 지우기를 1·3항에 적었습니다.</p>
 
   <section class="en" lang="en">
     <h2>English summary</h2>
@@ -153,9 +154,10 @@
     <ul>
       <li><b>Data collected:</b> name, email, profile photo (Google or Kakao sign-in), MANDU ID, phone number (phone sign-in), Kakao member ID and nickname (Kakao sign-in), Apple-provided email (Apple sign-in), translation-quality reports you submit, optional business profile (country, company, job title, industry, bio), chat messages and attachment links, language/theme settings and personal dictionary, online status and last-seen time, push notification token, guest display name, block list and reports you submit, and (web paid plans only) plan and billing status.</li>
       <li><b>Purpose:</b> account, chat, automatic translation, push notifications, abuse prevention.</li>
-      <li><b>Processors:</b> Google Firebase (auth, database, push), Google Cloud Translation, Google Cloud Vision (photo text translation, on request), Google Chrome speech recognition (MANDU Class, in the lecturer’s browser), Anthropic (AI translation — in chats only when enabled — and MANDU Class captions), Kakao and Apple (sign-in), Render (relay server), Sentry (error reports — without your name, email, messages or sign-in data), Cloudinary (image/file storage), PortOne (Korea PortOne) and NHN KCP (web payments). No sale or other third-party sharing.</li>
+      <li><b>Processors:</b> Google Firebase (auth, database, push), Google Cloud Translation, Google Cloud Vision (photo text translation, on request), Google Chrome speech recognition (MANDU Class, in the lecturer’s browser), Anthropic (AI translation — the default for all plans, with Google Cloud Translation for some languages or when AI is unavailable — and MANDU Class captions), Kakao and Apple (sign-in), Render (relay server), Sentry (error reports — without your name, email, messages or sign-in data), Resend (Plus Five Five, Inc., USA — translation-quota emails: your email address and usage percentage only), Cloudinary (image/file storage), PortOne (Korea PortOne) and NHN KCP (web payments). No sale or other third-party sharing.</li>
       <li id="class-en"><b>MANDU Class (live lecture captions):</b> speech recognition in the lecturer’s Chrome browser turns speech into text (Chrome may send the audio to Google; MANDU never receives or stores audio). The text, with the two previous sentences, is translated by Anthropic and Google Cloud Translation through our server and saved as captions in Google Firebase. Students join without signing in: we record only an anonymous ID, the chosen language and the last-active time (no name or email), and remove them when you close the class page or change language. Anyone with the class code or QR can view the captions until the class ends. If the lecturer allows it (on by default), students can save the captions they received to their own device as a text file; saved files stay on the student’s device and are not sent to MANDU. Captions are kept for 7 days and then deleted automatically, together with the class details and student access records (7 days after the class ends, or after the last start/pause if it was never ended; applies from 23 December 2026). Before then, the lecturer can download the captions as a text file from the lecturer screen; downloaded files stay on the lecturer’s device. Class data is also deleted immediately when the lecturer deletes their account, or earlier on request by email. Errors on the class pages are reported the same way as in the app (error details and browser type only — no captions, names or class codes).</li>
       <li id="talk-en"><b>Face-to-face interpreter:</b> while a member holds the mic button, the browser’s or phone’s speech recognition turns speech into text (the audio may be sent to Google or Apple; MANDU never receives or stores audio). The text, with a few previous sentences, is translated by Anthropic or Google Cloud Translation through our server and counted against the member’s translation quota (usage history keeps only character counts and languages). The conversation is shown on screen only and is not stored on our servers; we only count speech-recognition successes and failures, typed inputs and translation failures per day.</li>
+      <li><b>Translations &amp; message deletion:</b> translations of past messages are kept on our server so the same message is not translated again, and are deleted automatically 30 days after they were last translated. You can delete a message you sent within 1 hour; the message, its attached photo and its translations are deleted at once.</li>
       <li><b>Report &amp; block:</b> use the ⋮ menu in a chat or long-press a message to report or block. Reports are reviewed by the operator; violating content is removed and accounts may be restricted. Reports are kept for 1 year from submission, then deleted automatically.</li>
       <li><b>Delete your account:</b> in the app, Settings → <i>Delete account</i> — account, profile, settings, dictionary and push token are deleted immediately. Messages already sent may remain in the other person’s chat; email <a href="mailto:jinjjabg@gmail.com">jinjjabg@gmail.com</a> from your registered address to have them deleted within 3 business days (also use this if you can’t access the app).</li>
       <li><b>Contact:</b> Seunghoon Song, T.M Link · jinjjabg@gmail.com · +82-10-5334-2544</li>
