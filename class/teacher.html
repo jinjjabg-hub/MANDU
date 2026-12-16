@@ -216,7 +216,7 @@ firebase.initializeApp({
 const auth = firebase.auth();
 const db = firebase.firestore();
 const FV = firebase.firestore.FieldValue;
-const LANG_NAMES = {en:'English',ja:'日本語',zh:'中文',es:'Español',fr:'Français',de:'Deutsch',vi:'Tiếng Việt',th:'ภาษาไทย',mn:'Монгол',hi:'हिन्दी',pt:'Português',ar:'العربية',id:'Indonesia',it:'Italiano',da:'Dansk',ru:'Русский',si:'සිංහල',ta:'தமிழ்',ne:'नेपाली',km:'ខ្មែរ',my:'မြန်မာ'};
+const LANG_NAMES = {en:'English',ja:'日本語',zh:'中文',es:'Español',fr:'Français',de:'Deutsch',vi:'Tiếng Việt',th:'ภาษาไทย',mn:'Монгол',hi:'हिन्दी',pt:'Português',ar:'العربية',id:'Indonesia',it:'Italiano',da:'Dansk',ru:'Русский',uz:'Oʻzbekcha',si:'සිංහල',ta:'தமிழ்',ne:'नेपाली',km:'ខ្មែរ',my:'မြန်မာ'};
 // 원가 추정 단가 (서버 기본 모델 claude-haiku-5-5: 입력 $0.10 / 출력 $0.50 per 1M 토큰, 구글 번역 $20 per 1M 글자)
 const PRICE = {aiIn:0.10/1e6, aiOut:0.50/1e6, google:20/1e6, krw:1400};
 const SHORT_MIN = 5;        // 5자 미만 조각은 다음 조각과 합친다
@@ -712,9 +712,9 @@ function markLine(el, d) {
 // 지울 때 = updatedAt + 7일. 서버가 6시간마다 지우므로 '쯤'이라고 쓴다(만든 지 7일 넘게 이어서 쓴 수업은 7일 지난 자막부터 지운다).
 const KEEP_DAYS = 7;
 // 내려받기 버튼·파일 이름에 쓰는 한국어 언어 이름. 맨 위 LANG_NAMES에 언어를 더하면 여기에도 더한다(없으면 'km'처럼 코드가 보인다).
-const LANG_KO = {en:'영어',ja:'일본어',zh:'중국어',es:'스페인어',fr:'프랑스어',de:'독일어',vi:'베트남어',th:'태국어',mn:'몽골어',hi:'힌디어',pt:'포르투갈어',ar:'아랍어',id:'인도네시아어',it:'이탈리아어',da:'덴마크어',ru:'러시아어',si:'싱할라어',ta:'타밀어',ne:'네팔어',km:'크메르어',my:'미얀마어'};
+const LANG_KO = {en:'영어',ja:'일본어',zh:'중국어',es:'스페인어',fr:'프랑스어',de:'독일어',vi:'베트남어',th:'태국어',mn:'몽골어',hi:'힌디어',pt:'포르투갈어',ar:'아랍어',id:'인도네시아어',it:'이탈리아어',da:'덴마크어',ru:'러시아어',uz:'우즈베크어',si:'싱할라어',ta:'타밀어',ne:'네팔어',km:'크메르어',my:'미얀마어'};
 // 번역이 없는 문장 표시 — 학생 화면(student.html T.notr)과 같은 말. 없는 언어는 영어
-const NOTR = {en:'(not translated)',ja:'(未翻訳)',zh:'(未翻译)',vi:'(chưa dịch)',es:'(sin traducir)',fr:'(non traduit)',de:'(nicht übersetzt)',th:'(ยังไม่แปล)',mn:'(орчуулаагүй)',hi:'(अनुवाद नहीं)',pt:'(sem tradução)',ar:'(غير مترجم)',id:'(belum diterjemahkan)',it:'(non tradotto)',da:'(ikke oversat)',ru:'(не переведено)'};
+const NOTR = {en:'(not translated)',ja:'(未翻訳)',zh:'(未翻译)',vi:'(chưa dịch)',es:'(sin traducir)',fr:'(non traduit)',de:'(nicht übersetzt)',th:'(ยังไม่แปล)',mn:'(орчуулаагүй)',hi:'(अनुवाद नहीं)',pt:'(sem tradução)',ar:'(غير مترجم)',id:'(belum diterjemahkan)',it:'(non tradotto)',da:'(ikke oversat)',ru:'(не переведено)',ne:'(अनुवाद छैन)',uz:'(tarjima qilinmagan)'};
 const STATUS_KO = {ready:'시작 안 함', live:'끝나지 않음', paused:'끝나지 않음', ended:'끝남'};
 const BOM = String.fromCharCode(0xFEFF);   // 맨 앞 표시: 윈도 메모장에서도 한글·외국어가 깨지지 않게
 const pad2 = n => String(n).padStart(2, '0');

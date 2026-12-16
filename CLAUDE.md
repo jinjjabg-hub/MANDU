@@ -42,7 +42,7 @@
 | `js/ready.js` | **맨 마지막 파일.** `whenAllLoaded`로 미뤄 둔 일(로그인 상태 처리 등)을 실행 |
 | `sw.js` | 오프라인 캐시(서비스 워커) |
 | `firestore.rules` | Firestore 보안 규칙 (테스트: `tests/firestore-rules.test.mjs`) |
-| `class/` | 만두 클래스(수업 실시간 자막) — 별도 화면. 자막은 **7일 보관** 뒤 서버(`mandu-server` `server/retention.py`)가 자동 삭제 → 교수님 화면에서 그 전에 내려받기(수업 화면·'지난 수업 자막' 목록). 보관 기간을 바꾸면 서버 `CLASS_KEEP_DAYS`·교수님 화면 `KEEP_DAYS`·`privacy.html` 4-1을 함께 |
+| `class/` | 만두 클래스(수업 실시간 자막) — 별도 화면. 자막은 **7일 보관** 뒤 서버(`mandu-server` `server/retention.py`)가 자동 삭제 → 교수님 화면에서 그 전에 내려받기(수업 화면·'지난 수업 자막' 목록). 보관 기간을 바꾸면 서버 `CLASS_KEEP_DAYS`·교수님 화면 `KEEP_DAYS`·`privacy.html` 4-1을 함께. 번역 언어(메신저 언어 목록과 따로)의 기준은 학생 화면 `class/student.html` `LANGS` — 언어를 더하거나 빼면 교수님 화면(`LANG_NAMES`·`LANG_KO`·`NOTR`), `firestore.rules`의 학생 언어 등록 목록, 학생 화면 문구 `T`, 서버 `server/class_translate.py` `CLASS_LANGS`와 `tests/test_class.py`의 같은 목록을 함께(하나라도 빠지면 그 언어 학생만 번역을 못 받는다) |
 | `class/report.js` | 만두 클래스 두 화면(교수님·학생)과 마주보기 통역(`talk/`)의 오류 알림: 서버 '최근 7일 오류' + Sentry. 각 화면 `<head>` 맨 위에서 불러오고(바로 뒤 Sentry Loader), 화면 코드는 `classReport('어디서', 오류)`로 알린다(자막 글은 넘기지 않는다) |
 | `talk/index.html` | **마주보기 통역**(별도 화면, 매장 설정의 [통역 화면 열기]로 들어감): 폰 하나를 테이블에 놓고 아래(나)·위(상대, 180도 돌림) 각자 마이크를 눌러 말하면 → 폰 음성 인식 → 서버 `/api/translate`(`source:'talk'`, 내 한도 차감) → 상대 쪽에 크게 표시 + 폰이 읽어 줌. 상대 쪽 문구 25개 언어는 파일 안 `S`에 있다(`i18n.js` 아님). 음성 인식 성공·실패 등 횟수를 모아 `/api/funnel/event`(`talk_*`)로 보냄 → 운영자 화면 '마주보기 통역'. 오류 알림은 `../class/report.js`를 같이 쓴다. 앱 코드와 따로라 `sw.js`·`?v=` 규칙은 해당 없음 |
 | `pricing.html`·`privacy.html`·`terms.html`·`refund.html` | 요금·약관 페이지 |
@@ -94,6 +94,7 @@
   `i18n/` 파일이 원본 `i18n.js`와 같은지(`i18n-build.mjs`를 안 돌렸는지),
   번역 언어 목록이 곳마다 같은지 — `index.html`의 언어 선택 상자 5곳(`#my-lang`·`#pe-lang`·`#pe-ui-lang`·`#dict-from`·`#dict-to`), `i18n.js`의 `detectBrowserLang`, 링크 미리보기·소개 홈페이지의 "N개 언어".
   **번역 언어를 더하거나 뺄 때**는 이 곳들과 화면 문구가 없는 언어의 대신 쓸 화면 언어(`js/ui-lang.js` `UI_LANG_FALLBACK`, `i18n.js` `_i18nStart`), 서버 목록(`mandu-server`의 `server/rooms.py` `JOIN_LANGS`, `server/translate_engine.py` `LANG_NAMES`)도 함께 고친다
+  만두 클래스(`class/`) 번역 언어가 학생 화면 `LANGS`·교수님 화면·`firestore.rules`에서 같은지, 학생 화면 문구 `T`가 언어마다 빠짐없는지(감사 CQ-01)
 - 타입 검사 `npx tsc -p tsconfig.json`(tests/frontend): 오타 난 함수·속성 이름, 잘못된 값 종류(예: 숫자에 글자 함수).
   밖에서 불러오는 라이브러리나 `index.html` 안의 함수를 새로 쓰면 `tests/frontend/types/globals.d.ts`에 한 줄 알려 준다.
 - 브라우저 검사 `tests/frontend/smoke.mjs`: 첫 화면(온보딩·로그인·손님 링크·영어)이 오류 없이 뜨는지, 일본어·태국어 휴대폰은 그 언어 파일 하나만 받아 처음부터 그 언어로 뜨는지, 화면 언어를 바꾸면 받아서 적용하는지

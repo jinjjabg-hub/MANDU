@@ -187,6 +187,10 @@ await no('접속 표시에 글자 넣기', setDoc(doc(anon('S4'), C + '/language
 await no('남의 uid 칸 쓰기(서버 시각이어도)', setDoc(doc(anon('S4'), C + '/languages/vi'), { u:{ S1: serverTimestamp() } }, { merge:true }));
 await ok('학생 언어 등록(ru)', setDoc(doc(anon('S1'), C + '/languages/ru'), { u:{ S1: serverTimestamp() } }, { merge:true }));
 await ok('학생 언어 등록(si — 스리랑카)', setDoc(doc(anon('S1'), C + '/languages/si'), { u:{ S1: serverTimestamp() } }, { merge:true }));
+// 감사 CQ-01(B-11): 학생 화면에 있는 언어는 모두 등록돼야 번역을 받는다 — 네팔어·크메르어·미얀마어가 막혀 있었고, 우즈베크어를 더했다
+for (const [l, who] of [['ne', '네팔'], ['km', '캄보디아'], ['my', '미얀마'], ['uz', '우즈베키스탄']])
+  await ok(`학생 언어 등록(${l} — ${who})`, setDoc(doc(anon('S5'), C + '/languages/' + l), { u:{ S5: serverTimestamp() } }, { merge:true }));
+await no('한국어(ko) 등록 — 자막만 보는 학생은 번역 언어가 아니다', setDoc(doc(anon('S5'), C + '/languages/ko'), { u:{ S5: serverTimestamp() } }, { merge:true }));
 await no('목록에 없는 언어 등록', setDoc(doc(anon('S1'), C + '/languages/xx'), { u:{ S1: serverTimestamp() } }));
 await no('학생이 사용량 읽기', getDoc(doc(anon('S1'), C + '/stats/usage')));
 await ok('교수님이 사용량 읽기', getDoc(doc(db('P'), C + '/stats/usage')));
