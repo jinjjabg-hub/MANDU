@@ -1,6 +1,8 @@
 // 앱 화면 브라우저 검사 — 실제 브라우저(Chromium)로 첫 화면들을 열어 오류 없이 뜨는지 본다.
 // 사용: (tests/frontend 에서) npm install && npx playwright install chromium && node smoke.mjs
-// 로그인이 필요한 화면은 검사하지 않는다(테스트 계정 없음). 서버 연결 오류(네트워크·CORS)는 환경 탓이라 무시한다.
+//       node smoke.mjs app / node smoke.mjs class — 메신저 앱만 / 만두 클래스만 (만두 클래스는 인터넷 없이도 돈다)
+// 메신저 앱: 로그인이 필요한 화면은 검사하지 않는다(테스트 계정 없음). 서버 연결 오류(네트워크·CORS)는 환경 탓이라 무시한다.
+// 만두 클래스(class/): 진짜 Firebase·서버 대신 가짜(fake-firebase.js)를 넣어 로그인 뒤 화면까지 본다 — 맨 아래.
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -19,6 +21,7 @@ const server = http.createServer((req, res) => {
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${server.address().port}`;
+const ONLY = process.argv[2];   // 'app' 또는 'class'
 
 const CASES = [
   { name: '첫 방문 → 바로 로그인 화면(소개 화면 없음)', path: '/', expect: 'login-screen' },
@@ -36,7 +39,7 @@ const IGNORE = /net::ERR|Failed to load resource|CORS policy|ERR_NAME_NOT_RESOLV
 
 const browser = await chromium.launch();
 let failed = 0;
-for (const c of CASES) {
+for (const c of ONLY === 'class' ? [] : CASES) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errs = [], missing = [];
@@ -82,6 +85,117 @@ for (const c of CASES) {
   if (why.length) failed++;
   await ctx.close();
 }
+
+// ── 만두 클래스 (감사 CQ-02, B-12) ─────────────────────────────────────
+// 교수님 화면(class/teacher.html)·학생 화면(class/student.html)을 가짜 Firebase(fake-firebase.js)와 가짜 서버 답으로 띄워
+// 흐름마다 보여야 할 화면이 뜨는지, 그리고 스크립트 오류·콘솔 오류·화면 코드의 오류 알림(classReport → /api/errors/report)·
+// 모르는 바깥 주소 요청·못 불러온 파일이 하나도 없는지 본다. 인터넷이 필요 없어 늘 같은 결과가 나온다.
+// 마이크(음성 인식)가 필요한 [시작] 뒤 송출과 번역은 보지 않는다(서버 시험 mandu-server tests/test_class.py 가 본다).
+const FAKE_FB = fs.readFileSync(path.join(ROOT, 'tests/frontend/fake-firebase.js'), 'utf8');
+const FAKE_QR = 'window.QRCode = function (el) { el.appendChild(document.createElement("canvas")); }; QRCode.CorrectLevel = {L: 1, M: 0, Q: 3, H: 2};';
+const T0 = Date.now();
+const CLASS_DOCS = {
+  // 진행 중인 수업(학생이 들어갈 곳) — 자막 2문장, 두 번째는 영어 번역 실패
+  'classes/123456': { owner: 'teacher-prof', title: '경영학원론', status: 'live', createdAt: { __ts: T0 - 3600e3 }, updatedAt: { __ts: T0 - 60e3 } },
+  'classes/123456/segments/s1': { t: T0 - 120e3, ko: '오늘은 수요와 공급을 배웁니다.', tr: { en: 'Today we will learn about supply and demand.' } },
+  'classes/123456/segments/s2': { t: T0 - 60e3, ko: '가격이 오르면 수요는 줄어듭니다.', tr: {}, why: { en: 'fail' } },
+  // 끝난 내 수업(교수님 '지난 수업 자막'에 보임) · 다른 교수님 수업(안 보여야 함)
+  'classes/111111': { owner: 'teacher-prof', title: '지난주 수업', status: 'ended', createdAt: { __ts: T0 - 3 * 864e5 }, updatedAt: { __ts: T0 - 3 * 864e5 } },
+  'classes/222222': { owner: 'someone-else', title: '남의 수업', status: 'ended', createdAt: { __ts: T0 - 864e5 }, updatedAt: { __ts: T0 - 864e5 } },
+};
+const LANG_COUNT = 23;   // 학생 언어 버튼: 한국어(자막만) + 번역 언어 22개 (class/student.js LANGS)
+// 보여야 할 화면(#id)이 뜰 때까지 기다린다 — 안 뜨면 그때 보이는 화면을 알려 준다
+const VIEWS = ['vLogin', 'vHome', 'vRoom', 'teachWarn', 'vCode', 'vLang', 'vSubs'];
+async function waitView(page, id) {
+  try { await page.waitForSelector(`#${id}:not(.hidden)`, { timeout: 8000 }); }
+  catch (e) {
+    const now = await page.evaluate(ids => ids.filter(x => { const el = document.getElementById(x); return el && !el.classList.contains('hidden'); }), VIEWS);
+    throw new Error(`보여야 할 화면 #${id} 대신 [${now}]`);
+  }
+}
+const expect = (ok, msg) => { if (!ok) throw new Error(msg); };
+const wrote = (page, kind, re) => page.evaluate(([k, s]) => window.__FAKE_FB_WRITES.some(([a, p]) => a === k && new RegExp(s).test(p)), [kind, re.source]);
+const CLASS_CASES = [
+  { name: '만두 클래스 교수님: 로그인 전 → 로그인 화면', path: '/class/teacher.html',
+    async run(page) { await waitView(page, 'vLogin'); } },
+  { name: '만두 클래스 교수님: 이메일 로그인 → 지난 수업 목록 → [수업 만들기] → 수업 화면(코드·QR)', path: '/class/teacher.html',
+    async run(page) {
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      await waitView(page, 'vHome');
+      await waitView(page, 'pastBox');
+      const rows = await page.locator('#pastList .past').count();
+      expect(rows === 2, `지난 수업 목록 ${rows}줄 (기대: 내 수업 2줄 — 남의 수업은 안 보여야 함)`);
+      await page.fill('#title', '스모크 수업'); await page.click('#btnCreate');
+      await waitView(page, 'vRoom');
+      const code = await page.textContent('#codeText');
+      expect(/^\d{6}$/.test(code), `수업 코드 "${code}" (기대: 숫자 6자리)`);
+      expect(await page.textContent('#classTitle') === '스모크 수업', '수업 화면에 수업 이름이 안 보임');
+      expect(await page.locator('#qr canvas').count() === 1, 'QR 을 그리지 않음');
+      expect(await wrote(page, 'set', new RegExp('^classes/' + code + '$')), '수업 문서를 만들지 않음');
+    } },
+  { name: '만두 클래스 학생: 코드 입력 → 언어 고르기', path: '/class/student.html', locale: 'en-US',
+    async run(page) {
+      await waitView(page, 'vCode');
+      await page.fill('#codeIn', '123456'); await page.click('#btnJoin');
+      await waitView(page, 'vLang');
+      const n = await page.locator('#langs button').count();
+      expect(n === LANG_COUNT, `언어 버튼 ${n}개 (기대: ${LANG_COUNT}개)`);
+    } },
+  { name: '만두 클래스 학생: QR 주소(?room=) → 영어 고르기 → 자막 화면', path: '/class/student.html?room=123456', locale: 'vi-VN',
+    async run(page) {
+      await waitView(page, 'vLang');
+      await page.locator('#langs button', { hasText: 'English' }).click();
+      await waitView(page, 'vSubs');
+      await page.waitForFunction(() => document.querySelectorAll('#list .seg').length === 2, null, { timeout: 8000 })
+        .catch(() => { throw new Error('자막 2문장이 화면에 안 그려짐'); });
+      expect(/LIVE/.test(await page.textContent('#status')), '수업 상태가 LIVE 로 안 보임');
+      expect(await page.textContent('#list .seg .tr') === 'Today we will learn about supply and demand.', '첫 문장 영어 번역이 안 보임');
+      expect(await page.locator('#list .seg .note.warn').count() === 1, '번역 실패 문장에 ⚠ 안내가 없음');
+      expect(await wrote(page, 'set', /^classes\/123456\/languages\/en$/), '접속 언어(en)를 등록하지 않음');
+    } },
+];
+for (const c of ONLY === 'app' ? [] : CLASS_CASES) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  const errs = [], missing = [], strange = [], reports = [];
+  page.on('pageerror', e => errs.push('스크립트 오류: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errs.push('콘솔 오류: ' + m.text().slice(0, 200)); });
+  page.on('response', r => { if (r.url().startsWith(BASE) && r.status() >= 400) missing.push(r.url().slice(BASE.length) + ' ' + r.status()); });
+  await ctx.addInitScript(docs => { window.__FAKE_FB = { docs }; }, CLASS_DOCS);
+  // 바깥 주소는 모두 여기서 답한다 — 화면이 새 바깥 주소를 부르기 시작하면 '모르는 바깥 주소'로 알려 준다
+  await ctx.route(u => !u.href.startsWith(BASE), route => {
+    const u = new URL(route.request().url());
+    const js = body => route.fulfill({ status: 200, contentType: 'text/javascript', body });
+    if (u.host === 'www.gstatic.com' && u.pathname.endsWith('/firebase-app-compat.js')) return js(FAKE_FB);
+    if (u.host === 'www.gstatic.com' && /\/firebase-(auth|firestore)-compat\.js$/.test(u.pathname)) return js('');
+    if (u.host === 'js.sentry-cdn.com') return js('');
+    if (u.host === 'cdnjs.cloudflare.com' && u.pathname.includes('/qrcodejs/')) return js(FAKE_QR);
+    if (u.host === 'mandu-server.onrender.com') {
+      if (u.pathname === '/api/errors/report') reports.push((route.request().postData() || '').slice(0, 300));
+      const ok = ['/api/ping', '/api/class/can-teach', '/api/errors/report'].includes(u.pathname);
+      if (!ok) strange.push(u.pathname);
+      return route.fulfill({ status: ok ? 200 : 404, contentType: 'application/json', body: JSON.stringify({ ok }),
+        headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } });
+    }
+    strange.push(u.href.slice(0, 120));
+    return route.abort();
+  });
+  const why = [];
+  try {
+    await page.goto(BASE + c.path, { waitUntil: 'load' });
+    await c.run(page);
+    await page.waitForTimeout(500);   // 늦게 나는 오류까지
+  } catch (e) { why.push(e.message.split('\n')[0]); }
+  if (missing.length) why.push('못 불러온 파일: ' + missing.join(', '));
+  if (strange.length) why.push('모르는 바깥 주소 요청: ' + [...new Set(strange)].join(', '));
+  if (reports.length) why.push('화면이 오류를 알림(classReport): ' + reports.join(' | '));
+  why.push(...errs);
+  console.log(`${why.length ? '❌' : '✅'} ${c.name}${why.length ? '\n   - ' + why.join('\n   - ') : ''}`);
+  if (why.length) failed++;
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 console.log(failed ? `❌ 브라우저 검사 ${failed}건 실패` : '✅ 브라우저 검사 통과');

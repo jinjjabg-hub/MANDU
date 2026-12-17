@@ -2,11 +2,11 @@
   "name": "mandu-frontend-checks",
   "private": true,
   "type": "module",
-  "description": "앱 화면 코드 자동 검사 — 정적 검사(check.mjs), 타입 검사(tsc, tsconfig.json), 브라우저 검사(smoke.mjs). 사용: npm install && npm run check && npm run types && npm run smoke",
+  "description": "앱 화면 코드 자동 검사 — 정적 검사(check.mjs), 타입 검사(tsc: 메신저 앱 tsconfig.json + 만두 클래스 화면마다 tsconfig.class-*.json), 브라우저 검사(smoke.mjs). 사용: npm install && npm run check && npm run types && npm run smoke",
   "scripts": {
     "check": "node check.mjs",
     "smoke": "node smoke.mjs",
-    "types": "tsc -p tsconfig.json"
+    "types": "tsc -p tsconfig.json && tsc -p tsconfig.class-teacher.json && tsc -p tsconfig.class-student.json"
   },
   "devDependencies": {
     "acorn": "8.14.0",
