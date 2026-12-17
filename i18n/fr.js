@@ -800,6 +800,16 @@ I18N_PACK("fr",{
 "이 방에서 내 이름 (모두에게 보여요)":"Mon nom dans cette discussion (visible par tous)",
 "{name} (프로필 이름)":"{name} (nom du profil)",
 "이 방에서 내 이름을 바꿨어요":"Votre nom dans cette discussion a été modifié",
-"프로필 이름으로 돌아갔어요":"Retour au nom de votre profil"
+"프로필 이름으로 돌아갔어요":"Retour au nom de votre profil",
+"메시지 수정":"Modifier le message",
+"수정됨":"Modifié",
+"메시지 수정 중":"Modification du message",
+"수정 취소":"Annuler la modification",
+"수정하는 중…":"Enregistrement…",
+"메시지를 수정했어요":"Message modifié",
+"수정하지 못했어요. 잠시 후 다시 해 주세요":"Impossible de modifier. Réessayez plus tard.",
+"보낸 지 1시간이 지난 메시지는 수정할 수 없어요":"Les messages ne peuvent être modifiés que dans l'heure suivant leur envoi",
+"이 메시지는 더 수정할 수 없어요":"Ce message ne peut plus être modifié",
+"수정했지만 번역하지 못했어요. 상대에게는 원문으로 보여요":"Modifié, mais la traduction a échoué. Les autres verront le texte original."
 }
 });

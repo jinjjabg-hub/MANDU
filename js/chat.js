@@ -802,6 +802,7 @@ const MSG_PAGE=50;
 let msgLimit=MSG_PAGE;
 function loadMessages(keepLimit){
   if(!keepLimit)msgLimit=MSG_PAGE;
+  cancelMsgEdit();   // 말풍선을 새로 그리므로 고치던 것은 그만둔다 (js/msg-edit.js)
   lastMyMsgWrap=null;_recentCtx=[];
   const container=document.getElementById('messages');
   container.innerHTML='';
@@ -825,6 +826,13 @@ function loadMessages(keepLimit){
   unsubMsg=q.orderBy('createdAt','asc').limitToLast(msgLimit)
     .onSnapshot(function(snap){
       const changes=snap.docChanges().filter(function(c){return c.type==='added';});
+      // 보낸 사람이 메시지를 고치면(서버가 editCount 를 올림) 그 말풍선을 새 글로 다시 그린다 (js/msg-edit.js)
+      snap.docChanges().forEach(function(c){
+        if(c.type!=='modified')return;
+        const md=Object.assign(c.doc.data(),{_id:c.doc.id});if(!md.edited||md.deleted)return;
+        const el=container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]');
+        if(el&&el.dataset.ec!==String(Number(md.editCount)||0))_repaintEdited(el,md);
+      });
       // 내가 보낸 메시지가 서버에 저장되면 진짜 보낸 시각으로 읽음 숫자를 다시 센다
       snap.docChanges().forEach(function(c){
         if(c.type!=='modified')return;

@@ -800,6 +800,16 @@ I18N_PACK("da",{
 "이 방에서 내 이름 (모두에게 보여요)":"Mit navn i denne chat (alle kan se det)",
 "{name} (프로필 이름)":"{name} (profilnavn)",
 "이 방에서 내 이름을 바꿨어요":"Dit navn i denne chat er ændret",
-"프로필 이름으로 돌아갔어요":"Tilbage til dit profilnavn"
+"프로필 이름으로 돌아갔어요":"Tilbage til dit profilnavn",
+"메시지 수정":"Rediger besked",
+"수정됨":"Redigeret",
+"메시지 수정 중":"Redigerer besked",
+"수정 취소":"Annuller redigering",
+"수정하는 중…":"Gemmer…",
+"메시지를 수정했어요":"Beskeden er redigeret",
+"수정하지 못했어요. 잠시 후 다시 해 주세요":"Kunne ikke redigere. Prøv igen senere.",
+"보낸 지 1시간이 지난 메시지는 수정할 수 없어요":"Beskeder kan kun redigeres inden for 1 time efter afsendelse",
+"이 메시지는 더 수정할 수 없어요":"Denne besked kan ikke længere redigeres",
+"수정했지만 번역하지 못했어요. 상대에게는 원문으로 보여요":"Redigeret, men kunne ikke oversættes. Andre ser den oprindelige tekst."
 }
 });
