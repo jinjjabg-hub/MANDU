@@ -43,6 +43,7 @@ function _loginErr(e){
 }
 // Apple
 function appleLogin(){
+  if(!_ageGate())return;
   const ap=new firebase.auth.OAuthProvider('apple.com');
   ap.addScope('email');ap.addScope('name');
   auth.signInWithPopup(ap).catch(_loginErr);
@@ -50,6 +51,7 @@ function appleLogin(){
 // 카카오: 카카오 로그인 창으로 갔다가 ?code=...&state=... 로 돌아온다
 function _kakaoRedirectUri(){return location.origin+'/';}
 function kakaoLogin(mode){
+  if(mode!=='link'&&!_ageGate())return;   // 'link' = 이미 가입한 계정에 카카오 연결
   if(!_loginCfg.kakaoClientId){
     // 서버 설정을 아직 못 받았다 → 받아 온 뒤 이어서 (서버가 자고 있으면 몇 초 걸린다)
     showToast(_L('카카오 로그인 준비 중…','Preparing Kakao sign-in…'));
@@ -120,6 +122,7 @@ function closePhoneLogin(){
   _phoneConfirm=null;
 }
 function showPhoneLogin(){
+  if(!_ageGate())return;
   closePhoneLogin();
   const bd=document.createElement('div');bd.id='phone-sheet-bd';bd.className='mod-sheet-bd';bd.onclick=closePhoneLogin;
   const sh=document.createElement('div');sh.id='phone-sheet';sh.className='mod-sheet phone-sheet';

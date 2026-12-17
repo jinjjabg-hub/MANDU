@@ -214,6 +214,11 @@ function openInBrowser(){
   <div class="login-sub">Translation Messenger</div>
   <div class="login-desc" data-l-html="Different languages, &lt;strong&gt;one conversation&lt;/strong&gt;">언어가 달라도 <strong>대화는 하나로</strong></div>
   <div class="login-intro" data-i18n-html="onb_desc_1">해외 바이어, 외국인 손님과<br>각자 모국어로 말해도<br>서로 바로 이해돼요.</div>
+  <!-- 만 14세 이상 확인(감사 PV-03): 가입·로그인 버튼보다 먼저. 한 번 체크하면 기기에 기억(js/account.js _ageGate) -->
+  <label id="login-age-wrap" style="display:flex;align-items:flex-start;gap:8px;width:100%;max-width:280px;font-size:12px;line-height:1.5;color:var(--on-surface-variant);cursor:pointer;padding:8px 10px;border-radius:10px;box-sizing:border-box;">
+    <input type="checkbox" id="login-age-ok" onchange="_ageSet(this.checked)" style="width:18px;height:18px;flex:none;margin:1px 0 0;accent-color:var(--primary);cursor:pointer;">
+    <span id="login-legal-agree">만 14세 이상이며 이용약관 및 개인정보처리방침에 동의합니다</span>
+  </label>
   <div id="extra-logins" style="display:none;width:100%;max-width:280px;flex-direction:column;gap:10px;">
     <button class="login-alt-btn" id="kakao-login-btn" style="display:none;background:#FEE500;color:#191919;border-color:#FEE500;" onclick="kakaoLogin()">
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.66 6.77l-.95 3.48c-.08.3.26.54.52.37l4.15-2.74c.53.07 1.07.12 1.62.12 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg>
@@ -296,10 +301,6 @@ function openInBrowser(){
 
   </div>
 
-  <!-- 개인정보처리방침 링크 -->
-  <div id="login-legal-agree" style="font-size:11px;color:var(--outline);text-align:center;margin-top:8px;">
-    가입 시 <a href="/terms.html" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:underline;">이용약관</a> 및 <span onclick="showPrivacyPolicy()" style="color:var(--primary);cursor:pointer;text-decoration:underline;">개인정보처리방침</span>에 동의하는 것으로 간주됩니다.
-  </div>
   <!-- 사업자 정보 (전자상거래법 표시 의무 · 결제 심사용) -->
   <div id="biz-footer" style="font-size:10px;color:var(--outline);text-align:center;margin-top:14px;line-height:1.6;opacity:.85;">
     티엠링크(T.M Link) · 대표 송승훈 · 사업자등록번호 253-63-00948<br>
@@ -1303,13 +1304,13 @@ function openInBrowser(){
 
 <script src="js/core.js?v=9"></script>
 <script src="js/error-report.js?v=2"></script>
-<script src="js/account.js?v=19"></script>
+<script src="js/account.js?v=20"></script>
 <script src="js/settings.js?v=10"></script>
 <script src="js/discover.js?v=5"></script>
 <script src="js/rooms.js?v=5"></script>
 <script src="js/store.js?v=8"></script>
 <script src="js/photo-translate.js?v=2"></script>
-<script src="js/login-extra.js?v=11"></script>
+<script src="js/login-extra.js?v=12"></script>
 <script src="js/chat.js?v=23"></script>
 <script src="js/translate-base.js?v=3"></script>
 <script src="js/referral.js?v=19"></script>
@@ -1327,7 +1328,7 @@ function openInBrowser(){
 <script src="js/help.js?v=1"></script>
 <script src="js/voice-auto.js?v=2"></script>
 <script src="js/msg-delete.js?v=1"></script>
-<script src="js/app-start.js?v=5"></script>
+<script src="js/app-start.js?v=6"></script>
 <script src="js/pwa.js?v=1"></script>
 <script src="js/ready.js?v=1"></script>
 </body>
