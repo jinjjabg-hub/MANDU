@@ -1,0 +1,7 @@
+// 만두 클래스 학생 화면(class/student.html)이 불러오는 파일만 따로 타입 검사 (감사 CQ-02, B-12).
+// 교수님 화면·메신저 앱과 같은 이름(auth·db·show 등)을 쓰므로 한 번에 보면 '이름이 겹친다'는 가짜 오류가 난다 → 화면마다 따로.
+{
+  "extends": "./tsconfig.json",
+  "files": ["types/class.d.ts", "../../class/report.js", "../../class/common.js", "../../class/student.js"],
+  "include": []
+}

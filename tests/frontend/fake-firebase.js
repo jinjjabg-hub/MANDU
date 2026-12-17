@@ -1,0 +1,250 @@
+// 가짜 Firebase — 브라우저 검사(smoke.mjs)가 만두 클래스 화면(class/teacher.html · class/student.html)을
+// 인터넷·진짜 Firebase 없이 띄우려고 진짜 SDK(firebase-app-compat.js) 대신 넣는다(감사 CQ-02, B-12).
+// 화면이 쓰는 만큼만 흉내 낸다: 로그인(익명·이메일·구글 단추), Firestore 문서·목록 읽기/쓰기/실시간 받기.
+// 보안 규칙은 흉내 내지 않는다 — 규칙은 tests/firestore-rules.test.mjs 가 본다.
+//
+// 처음 데이터: 페이지보다 먼저 window.__FAKE_FB = { docs: { 'classes/123456': {...} }, failGet: ['경로'] } 를 넣는다(page.addInitScript).
+//   값 {__ts: 밀리초} 는 Firestore 시각(Timestamp)으로 바뀐다. 이메일 로그인은 아무 이메일·비밀번호나 받는다.
+// 화면이 쓴 내용은 window.__FAKE_FB_WRITES 에 [종류, 경로, 값] 으로 쌓인다(검사에서 확인용).
+(function () {
+  'use strict';
+  const cfg = window.__FAKE_FB || {};
+  const writes = window.__FAKE_FB_WRITES = [];
+  const later = fn => setTimeout(fn, 0);
+  const fbErr = (code, message) => Object.assign(new Error(message || code), { code });
+  let seq = 0;
+  const newId = () => 'fake' + (++seq).toString(36).padStart(4, '0');
+
+  // ── 시각·특수 값 ───────────────────────────────────
+  class Timestamp {
+    constructor(ms) { this._ms = ms; }
+    toMillis() { return this._ms; }
+    toDate() { return new Date(this._ms); }
+    get seconds() { return Math.floor(this._ms / 1000); }
+    get nanoseconds() { return (this._ms % 1000) * 1e6; }
+    static fromMillis(ms) { return new Timestamp(ms); }
+    static fromDate(d) { return new Timestamp(d.getTime()); }
+    static now() { return new Timestamp(Date.now()); }
+  }
+  const SPECIAL = Symbol('fieldValue');
+  const FieldValue = {
+    serverTimestamp: () => ({ [SPECIAL]: 'ts' }),
+    delete: () => ({ [SPECIAL]: 'delete' }),
+    increment: n => ({ [SPECIAL]: 'inc', n }),
+    arrayUnion: (...a) => ({ [SPECIAL]: 'union', a }),
+    arrayRemove: (...a) => ({ [SPECIAL]: 'remove', a }),
+  };
+  const isObj = v => v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Timestamp) && !v[SPECIAL];
+  // 처음 데이터(JSON)의 {__ts: ms} → Timestamp
+  const revive = v => {
+    if (Array.isArray(v)) return v.map(revive);
+    if (v && typeof v === 'object') {
+      if (typeof v.__ts === 'number' && Object.keys(v).length === 1) return new Timestamp(v.__ts);
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, revive(x)]));
+    }
+    return v;
+  };
+  const clone = v => {
+    if (Array.isArray(v)) return v.map(clone);
+    if (v instanceof Timestamp) return new Timestamp(v._ms);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clone(x)]));
+    return v;
+  };
+  // 쓰기 값 적용: 서버 시각·지우기·더하기
+  const applyValue = (old, v) => {
+    if (v && v[SPECIAL] === 'ts') return Timestamp.now();
+    if (v && v[SPECIAL] === 'inc') return (typeof old === 'number' ? old : 0) + v.n;
+    if (v && v[SPECIAL] === 'union') return [...(Array.isArray(old) ? old : []), ...v.a.filter(x => !(old || []).includes(x))];
+    if (v && v[SPECIAL] === 'remove') return (Array.isArray(old) ? old : []).filter(x => !v.a.includes(x));
+    return clone(v);
+  };
+  const merge = (target, src) => {   // set(..., {merge:true}) — 객체는 안쪽까지 합친다
+    for (const [k, v] of Object.entries(src)) {
+      if (v && v[SPECIAL] === 'delete') delete target[k];
+      else if (isObj(v)) target[k] = merge(isObj(target[k]) ? target[k] : {}, v);
+      else target[k] = applyValue(target[k], v);
+    }
+    return target;
+  };
+  const replace = src => merge({}, src);
+  const setPath = (target, dotted, v) => {   // update({'u.abc': ...}) — 점으로 이은 칸
+    const keys = dotted.split('.');
+    let o = target;
+    for (const k of keys.slice(0, -1)) { if (!isObj(o[k])) o[k] = {}; o = o[k]; }
+    const last = keys[keys.length - 1];
+    if (v && v[SPECIAL] === 'delete') delete o[last];
+    else o[last] = isObj(v) ? replace(v) : applyValue(o[last], v);
+  };
+
+  // ── 저장소 ─────────────────────────────────────────
+  const docs = new Map(Object.entries(cfg.docs || {}).map(([p, d]) => [p, revive(d)]));
+  const failGet = new Set(cfg.failGet || []);
+  const listeners = new Set();
+  const parentOf = path => path.split('/').slice(0, -1).join('/');
+  const notify = path => later(() => listeners.forEach(l => { if (l.path === path || l.path === parentOf(path)) l.fire(); }));
+
+  const field = (d, f) => f.split('.').reduce((o, k) => o == null ? undefined : o[k], d);
+  const docSnap = path => {
+    const d = docs.get(path);
+    const id = path.split('/').pop();
+    return {
+      id, ref: docRef(path), exists: d !== undefined,
+      metadata: { fromCache: false, hasPendingWrites: false },
+      data: () => d === undefined ? undefined : clone(d),
+      get: f => d === undefined ? undefined : field(d, f),
+    };
+  };
+  const cmp = (a, b) => {
+    const x = a instanceof Timestamp ? a._ms : a, y = b instanceof Timestamp ? b._ms : b;
+    return x === y ? 0 : x == null ? -1 : y == null ? 1 : x < y ? -1 : 1;
+  };
+
+  function query(coll, wheres = [], orders = [], lim = 0) {
+    const run = () => {
+      let list = [...docs.keys()].filter(p => parentOf(p) === coll);
+      for (const [f, op, v] of wheres) {
+        list = list.filter(p => {
+          const x = field(docs.get(p), f);
+          if (op === '==') return cmp(x, v) === 0;
+          if (op === '!=') return cmp(x, v) !== 0;
+          if (op === '<') return cmp(x, v) < 0;
+          if (op === '<=') return cmp(x, v) <= 0;
+          if (op === '>') return cmp(x, v) > 0;
+          if (op === '>=') return cmp(x, v) >= 0;
+          if (op === 'in') return v.some(y => cmp(x, y) === 0);
+          if (op === 'array-contains') return Array.isArray(x) && x.includes(v);
+          throw fbErr('invalid-argument', '가짜 Firebase: 모르는 조건 ' + op);
+        });
+      }
+      list.sort((a, b) => {
+        for (const [f, dir] of orders) { const c = cmp(field(docs.get(a), f), field(docs.get(b), f)); if (c) return dir === 'desc' ? -c : c; }
+        return a < b ? -1 : a > b ? 1 : 0;
+      });
+      if (orders.length) list = list.filter(p => orders.every(([f]) => field(docs.get(p), f) !== undefined));
+      return lim ? list.slice(0, lim) : list;
+    };
+    const snapOf = (paths, changes) => {
+      const ds = paths.map(p => docSnap(p));
+      return {
+        docs: ds, size: ds.length, empty: !ds.length, metadata: { fromCache: false, hasPendingWrites: false },
+        forEach: fn => ds.forEach(fn), docChanges: () => changes || ds.map((doc, i) => ({ type: 'added', doc, oldIndex: -1, newIndex: i })),
+      };
+    };
+    const q = {
+      where: (f, op, v) => query(coll, [...wheres, [f, op, v]], orders, lim),
+      orderBy: (f, dir) => query(coll, wheres, [...orders, [f, dir || 'asc']], lim),
+      limit: n => query(coll, wheres, orders, n),
+      get: () => new Promise((res, rej) => later(() => failGet.has(coll) ? rej(fbErr('permission-denied')) : res(snapOf(run())))),
+      onSnapshot(...args) {
+        const { next, error } = observer(args);
+        let prev = null;   // 지난번에 보낸 문서 [경로, 내용 글]
+        const l = {
+          path: coll,
+          fire() {
+            if (failGet.has(coll)) { error && error(fbErr('permission-denied')); return; }
+            const now = run(), body = p => JSON.stringify(docs.get(p)), first = !prev;
+            const changes = [];
+            if (!first) {
+              prev.forEach(([p], i) => { if (!now.includes(p)) changes.push({ type: 'removed', doc: docSnap(p), oldIndex: i, newIndex: -1 }); });
+              now.forEach((p, i) => {
+                const j = prev.findIndex(([x]) => x === p);
+                if (j < 0) changes.push({ type: 'added', doc: docSnap(p), oldIndex: -1, newIndex: i });
+                else if (prev[j][1] !== body(p)) changes.push({ type: 'modified', doc: docSnap(p), oldIndex: j, newIndex: i });
+              });
+              if (!changes.length) return;
+            }
+            prev = now.map(p => [p, body(p)]);
+            next(snapOf(now, first ? null : changes));
+          },
+        };
+        listeners.add(l); later(() => listeners.has(l) && l.fire());
+        return () => listeners.delete(l);
+      },
+    };
+    return q;
+  }
+  // onSnapshot(콜백) / (콜백, 오류) / (옵션, 콜백[, 오류]) / ({next, error})
+  function observer(args) {
+    if (args[0] && typeof args[0] === 'object' && typeof args[0].next !== 'function') args = args.slice(1);
+    if (args[0] && typeof args[0] === 'object') return { next: args[0].next.bind(args[0]), error: args[0].error && args[0].error.bind(args[0]) };
+    return { next: args[0], error: args[1] };
+  }
+  function collRef(path) {
+    return Object.assign(query(path), {
+      id: path.split('/').pop(), path,
+      doc: id => docRef(path + '/' + (id || newId())),
+      add: data => { const r = docRef(path + '/' + newId()); return r.set(data).then(() => r); },
+    });
+  }
+  function docRef(path) {
+    const write = (kind, fn) => new Promise((res, rej) => later(() => {
+      try { fn(); writes.push([kind, path]); notify(path); res(); } catch (e) { rej(e); }
+    }));
+    return {
+      id: path.split('/').pop(), path,
+      get parent() { return collRef(parentOf(path)); },
+      collection: name => collRef(path + '/' + name),
+      get: () => new Promise((res, rej) => later(() => failGet.has(path) ? rej(fbErr('permission-denied')) : res(docSnap(path)))),
+      set: (data, opt) => write('set', () => docs.set(path, opt && opt.merge ? merge(clone(docs.get(path) || {}), data) : replace(data))),
+      update: data => write('update', () => {
+        if (!docs.has(path)) throw fbErr('not-found', '가짜 Firebase: 없는 문서를 고치려 함 ' + path);
+        const d = clone(docs.get(path));
+        Object.entries(data).forEach(([k, v]) => setPath(d, k, v));
+        docs.set(path, d);
+      }),
+      delete: () => write('delete', () => docs.delete(path)),
+      onSnapshot(...args) {
+        const { next, error } = observer(args);
+        const l = { path, fire() { if (failGet.has(path)) { error && error(fbErr('permission-denied')); return; } next(docSnap(path)); } };
+        listeners.add(l); later(() => listeners.has(l) && l.fire());
+        return () => listeners.delete(l);
+      },
+    };
+  }
+  const firestore = { collection: collRef, doc: docRef, settings() {}, enablePersistence: () => Promise.resolve() };
+
+  // ── 로그인 ─────────────────────────────────────────
+  const makeUser = u => Object.assign({
+    uid: newId(), email: null, displayName: null, emailVerified: false, isAnonymous: false, providerData: [],
+    getIdToken: () => Promise.resolve('fake-id-token'), reload: () => Promise.resolve(),
+  }, u);
+  function makeAuth() {
+    let user = null;
+    const subs = new Set();
+    const set = u => new Promise(res => later(() => { user = u; subs.forEach(cb => cb(user)); res({ user }); }));
+    return {
+      get currentUser() { return user; },
+      onAuthStateChanged(cb) { subs.add(cb); later(() => subs.has(cb) && cb(user)); return () => subs.delete(cb); },
+      signInAnonymously: () => set(makeUser({ isAnonymous: true })),
+      signInWithEmailAndPassword: (email, pw) => email && pw
+        ? set(makeUser({ uid: 'teacher-' + email.split('@')[0], email, displayName: '테스트 교수', emailVerified: true }))
+        : Promise.reject(fbErr('auth/invalid-email')),
+      signInWithPopup: () => Promise.reject(fbErr('auth/popup-blocked')),
+      signOut: () => set(null),
+      useEmulator() {}, setPersistence: () => Promise.resolve(),
+    };
+  }
+
+  // ── 앱 ────────────────────────────────────────────
+  const apps = [];
+  const appNamed = name => {
+    const a = apps.find(x => x.name === name);
+    if (!a) throw fbErr('app/no-app', `Firebase: No Firebase App '${name}' has been created`);
+    return a;
+  };
+  const firebase = {
+    SDK_VERSION: 'fake',
+    apps,
+    initializeApp(options, name) {
+      name = name || '[DEFAULT]';
+      if (apps.some(x => x.name === name)) throw fbErr('app/duplicate-app', `Firebase: Firebase App named '${name}' already exists`);
+      const a = { name, options, _auth: makeAuth(), auth() { return this._auth; }, firestore() { return firestore; } };
+      apps.push(a);
+      return a;
+    },
+    app: name => appNamed(name || '[DEFAULT]'),
+    auth: Object.assign(app => (app || appNamed('[DEFAULT]')).auth(), { GoogleAuthProvider: function GoogleAuthProvider() {} }),
+    firestore: Object.assign(app => (app || appNamed('[DEFAULT]')).firestore(), { FieldValue, Timestamp }),
+  };
+  window.firebase = firebase;
+})();
