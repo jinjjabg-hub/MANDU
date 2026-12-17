@@ -151,7 +151,7 @@ async function openTranslationSim(){
     '<div style="font-weight:800;margin:16px 0 4px;">실제 기록(지금 방식으로 실제 차감된 것)</div>'+
     '<div>번역 '+n(d.actual.events)+'건 · '+n(d.actual.chars)+'자 (채팅 '+n(d.actual.chat_chars)+'자) · 캐시 적중 '+n(d.actual.cache_hits)+'건</div>'+
     '<div style="margin-top:12px;color:var(--outline);font-size:12px;">시뮬레이션은 메시지마다 번역한다고 가정해서, 앱 안 사전·캐시로 건너뛴 번역이 있는 실제 기록보다 조금 클 수 있어요. 원가는 구글 100만 자당 $20, AI(Haiku 5.5) 토큰 단가, 환율 1,400원 기준 추정치예요.</div>';
-  _appendRouteStats(body).then(function(){return _appendCacheStats(body);}).then(function(){return _appendLoginStats(body);}).then(function(){return _appendErrorStats(body);});
+  _appendRouteStats(body).then(function(){return _appendClassUsage(body);}).then(function(){return _appendCacheStats(body);}).then(function(){return _appendLoginStats(body);}).then(function(){return _appendErrorStats(body);});
 }
 // 운영자 전용: 번역 경로별 호출 수 (지난 30일) — "읽을 때 번역"을 없애도 되는지 판단용 (서버 /api/admin/route-stats)
 // 채팅의 읽을 때 번역(read_shared·read_chat·read_older)이 한동안 0에 가까우면 지난 메시지가 다 보낼 때 번역으로 넘어간 것이다.
@@ -174,6 +174,39 @@ async function _appendRouteStats(body){
     '<div style="margin-bottom:6px;">채팅 읽을 때 번역 <b>'+n(d.readChat)+'</b>번 · 보낼 때 번역 <b>'+n(d.send)+'</b>번</div>'+
     (keys.length?'<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;">'+rows+'</table></div>':'<div style="color:var(--outline);">아직 기록이 없어요 (서버 업데이트 이후부터 쌓여요)</div>')+
     '<div style="margin-top:8px;color:var(--outline);font-size:12px;">채팅의 "읽을 때" 세 줄이 2주 넘게 거의 0이면, 지난 메시지가 모두 보낼 때 번역으로 넘어간 것이라 읽을 때 번역(채팅용)을 없애도 돼요. 내 사전·AI 다시 번역·시스템 안내는 계속 이 경로를 써요.</div>';
+  body.appendChild(sec);
+}
+// 운영자 전용: 만두 클래스 수업별 번역 원가 (감사 FN-13, B-13) — 예전에는 교수님 화면에 원가·AI 토큰이 보였다(단가도 화면에 고정).
+// 이제 교수님 화면은 문장 수·번역 언어 수만, 원가는 여기서만. 서버 /api/admin/class-usage(mandu-server server/class_usage.py)가
+// 수업마다 기록된 모델의 단가로 계산한다. 수업은 마지막 변경 7일 뒤 지워지므로 최근 수업만 보인다. 수업 이름은 교수님이 쓴 글이라 _esc.
+async function _appendClassUsage(body){
+  const r=await _serverGet('/api/admin/class-usage');
+  if(!r.ok||!body.isConnected)return;
+  const d=r.data,t=d.total||{},n=function(v){return Math.round(v||0).toLocaleString();};
+  const won=function(v){return v==null?'단가 모름':(v<100?v.toFixed(1):n(v))+'원';};
+  const per=function(v){return v==null?'—':v.toFixed(2)+'원';};
+  const td='padding:5px 4px;border-bottom:1px solid var(--outline-variant);text-align:right;white-space:nowrap;';
+  const sub='color:var(--outline);font-size:11px;';
+  const ST={ready:'대기',live:'송출 중',paused:'일시정지',ended:'끝남'};
+  // 휴대폰에서도 원가가 먼저 보이게: 수업 · 문장 · 원가 · 문장당 · 언어 · 번역(모델·토큰)
+  let rows='<tr style="color:var(--outline);"><td style="'+td+'text-align:left;">수업</td><td style="'+td+'">문장</td><td style="'+td+'">원가</td><td style="'+td+'">문장당</td><td style="'+td+'">언어</td><td style="'+td+'text-align:left;">번역</td></tr>';
+  (d.rows||[]).forEach(function(x){
+    const eng=x.model
+      ?_esc(String(x.model).replace(/^claude-/,''))+'<div style="'+sub+'">토큰 입력 '+n(x.aiInTokens)+' · 출력 '+n(x.aiOutTokens)+(x.googleChars?' · 구글 '+n(x.googleChars)+'자':'')+'</div>'
+      :'구글 번역<div style="'+sub+'">'+n(x.googleChars)+'자</div>';
+    rows+='<tr><td style="'+td+'text-align:left;white-space:normal;">'+_esc(x.day)+' · '+_esc(x.code)+' <span style="color:var(--outline);">'+_esc(ST[x.status]||x.status)+'</span>'+
+      (x.title?'<div style="'+sub+'">'+_esc(x.title)+'</div>':'')+'</td>'+
+      '<td style="'+td+'">'+n(x.segments)+'</td><td style="'+td+'"><b>'+won(x.won)+'</b></td><td style="'+td+'">'+per(x.wonPerSeg)+'</td>'+
+      '<td style="'+td+'">'+(x.langs==null?'—':n(x.langs))+'</td><td style="'+td+'text-align:left;white-space:normal;min-width:110px;">'+eng+'</td></tr>';
+  });
+  const unknown=t.unknownModels||[];
+  const sec=document.createElement('div');
+  sec.innerHTML='<div style="font-weight:800;margin:20px 0 4px;">만두 클래스 수업별 번역 원가 (추정)</div>'+
+    '<div style="margin-bottom:6px;">남아 있는 수업 중 문장이 있는 수업 <b>'+n(t.classes)+'</b>개 · 문장 '+n(t.segments)+'개 · 원가 약 <b>'+n(t.won)+'원</b> · 문장당 약 '+per(t.wonPerSeg||0)+'</div>'+
+    (unknown.length?'<div style="margin-bottom:6px;color:var(--error);">단가를 모르는 모델: '+_esc(unknown.join(', '))+' — 이 수업들은 원가 합계에서 빠졌어요. 서버 server/class_usage.py 의 CLASS_MODEL_USD_PER_M 에 단가를 넣어 주세요.</div>':'')+
+    ((d.rows||[]).length?'<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;">'+rows+'</table></div>':'<div style="color:var(--outline);">아직 말한 문장이 있는 수업이 없어요</div>')+
+    '<div style="margin-top:8px;color:var(--outline);font-size:12px;">AI 번역은 수업마다 기록된 모델의 토큰 단가, 구글 번역은 100만 자당 $20, 환율 '+n(d.wonPerUsd)+'원 기준 추정치예요. '+
+    '"언어"는 그 수업에서 번역한 언어 수예요(이 기록을 시작하기 전 수업은 —). 수업은 마지막 변경 '+n(d.keepDays)+'일 뒤 지워져서 최근 수업만 보여요. 교수님 화면에는 원가 대신 문장 수·번역 언어 수만 보여요.</div>';
   body.appendChild(sec);
 }
 // 운영자 전용: 번역 반복 측정 — "번역 결과를 서버에 오래 저장해 두면 얼마나 아낄까?" (서버 /api/admin/cache-stats, mandu-server server/trstat.py)

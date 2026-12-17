@@ -96,12 +96,16 @@ const FAKE_QR = 'window.QRCode = function (el) { el.appendChild(document.createE
 const T0 = Date.now();
 const CLASS_DOCS = {
   // 진행 중인 수업(학생이 들어갈 곳) — 자막 2문장, 두 번째는 영어 번역 실패
-  'classes/123456': { owner: 'teacher-prof', title: '경영학원론', status: 'live', createdAt: { __ts: T0 - 3600e3 }, updatedAt: { __ts: T0 - 60e3 } },
+  // (교수님 이름 ownerName 은 예전 화면이 저장하던 것 — 새 교수님 화면은 수업을 다시 열면 지운다, 감사 SC-03)
+  'classes/123456': { owner: 'teacher-prof', ownerName: '김교수', title: '경영학원론', status: 'live', createdAt: { __ts: T0 - 3600e3 }, updatedAt: { __ts: T0 - 60e3 } },
+  'classes/123456/stats/usage': { segments: 2, langs: ['en'], srcChars: 30, trChars: 60, aiInTokens: 1200, aiOutTokens: 300, googleChars: 0, model: 'claude-haiku-5-5' },
   'classes/123456/segments/s1': { t: T0 - 120e3, ko: '오늘은 수요와 공급을 배웁니다.', tr: { en: 'Today we will learn about supply and demand.' } },
   'classes/123456/segments/s2': { t: T0 - 60e3, ko: '가격이 오르면 수요는 줄어듭니다.', tr: {}, why: { en: 'fail' } },
   // 끝난 내 수업(교수님 '지난 수업 자막'에 보임) · 다른 교수님 수업(안 보여야 함)
   'classes/111111': { owner: 'teacher-prof', title: '지난주 수업', status: 'ended', createdAt: { __ts: T0 - 3 * 864e5 }, updatedAt: { __ts: T0 - 3 * 864e5 } },
   'classes/222222': { owner: 'someone-else', title: '남의 수업', status: 'ended', createdAt: { __ts: T0 - 864e5 }, updatedAt: { __ts: T0 - 864e5 } },
+  // 일시정지 중이고 아직 자막이 없는 수업(다른 교수님 것 — 위 교수님의 지난 수업 목록 줄 수는 그대로)
+  'classes/654321': { owner: 'someone-else', title: '쉬는 시간', status: 'paused', createdAt: { __ts: T0 - 600e3 }, updatedAt: { __ts: T0 - 60e3 } },
 };
 const LANG_COUNT = 23;   // 학생 언어 버튼: 한국어(자막만) + 번역 언어 22개 (class/student.js LANGS)
 // 보여야 할 화면(#id)이 뜰 때까지 기다린다 — 안 뜨면 그때 보이는 화면을 알려 준다
@@ -116,8 +120,16 @@ async function waitView(page, id) {
 const expect = (ok, msg) => { if (!ok) throw new Error(msg); };
 const wrote = (page, kind, re) => page.evaluate(([k, s]) => window.__FAKE_FB_WRITES.some(([a, p]) => a === k && new RegExp(s).test(p)), [kind, re.source]);
 const CLASS_CASES = [
-  { name: '만두 클래스 교수님: 로그인 전 → 로그인 화면', path: '/class/teacher.html',
-    async run(page) { await waitView(page, 'vLogin'); } },
+  { name: '만두 클래스 교수님: 로그인 전 → 로그인 화면 · 구글 로그인 창이 막히면 한국어 안내', path: '/class/teacher.html',
+    async run(page) {
+      await waitView(page, 'vLogin');
+      // 로그인 오류는 쉬운 한국어로, 영문 코드 없이 (감사 UX-06) — 가짜 Firebase 의 구글 로그인은 늘 '팝업 막힘'
+      await page.click('#btnGoogle');
+      await page.waitForFunction(() => document.getElementById('loginErr').textContent.length > 0, null, { timeout: 8000 })
+        .catch(() => { throw new Error('구글 로그인 창이 막혔는데 안내가 없음'); });
+      const t = await page.textContent('#loginErr');
+      expect(/팝업 차단/.test(t) && !/auth\//.test(t), `로그인 오류 문구 "${t}" (기대: 한국어 안내, 영문 코드 없이)`);
+    } },
   { name: '만두 클래스 교수님: 이메일 로그인 → 지난 수업 목록 → [수업 만들기] → 수업 화면(코드·QR)', path: '/class/teacher.html',
     async run(page) {
       await waitView(page, 'vLogin');
@@ -133,6 +145,36 @@ const CLASS_CASES = [
       expect(await page.textContent('#classTitle') === '스모크 수업', '수업 화면에 수업 이름이 안 보임');
       expect(await page.locator('#qr canvas').count() === 1, 'QR 을 그리지 않음');
       expect(await wrote(page, 'set', new RegExp('^classes/' + code + '$')), '수업 문서를 만들지 않음');
+    } },
+  { name: '만두 클래스 교수님: [이어서 하기] → 사용량은 문장·번역 언어 수만 → [종료] 뒤 학생 수·사용량 받기를 끊음', path: '/class/teacher.html',
+    clock: true, init: () => localStorage.setItem('mandu_class_last', '123456'),
+    async run(page) {
+      page.on('dialog', d => d.accept());   // '수업을 종료할까요?'
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      await waitView(page, 'resumeBox');
+      await page.click('#btnResume');
+      await waitView(page, 'vRoom');
+      // 교수님 화면에는 번역 원가·AI 토큰이 없고 문장 수·번역 언어 수만 (감사 FN-13 — 원가는 운영자 화면)
+      await page.waitForFunction(() => document.getElementById('stats').textContent.length > 0, null, { timeout: 8000 })
+        .catch(() => { throw new Error('사용량이 안 보임'); });
+      const stats = await page.textContent('#stats');
+      expect(stats === '문장 2개 · 번역 언어 1개', `사용량 "${stats}" (기대: "문장 2개 · 번역 언어 1개", 원가·토큰 없이)`);
+      // 진행 중이던 수업을 다시 열면 일시정지로 바꾸며 예전 수업에 남은 교수님 이름을 지운다 (감사 SC-03)
+      const cls = await page.evaluate(async () => (await db.collection('classes').doc('123456').get()).data());
+      expect(cls.status === 'paused' && !('ownerName' in cls), `수업 문서: 상태 ${cls.status} · 교수님 이름 ${'ownerName' in cls ? '남음' : '없음'} (기대: paused · 없음)`);
+      const on = p => page.evaluate(x => window.__FAKE_FB_LISTENING(x), p);
+      expect(await on('classes/123456/languages') === 1 && await on('classes/123456/stats/usage') === 1, '학생 수·사용량을 받지 않음');
+      // [종료] → 마지막 문장 번역을 기다린 뒤(10초 + 5초) 학생 수·사용량 받기를 끊는다 (감사 CQ-03)
+      await page.click('#btnEnd');
+      // 종료 처리를 끝까지 마칠 때까지(수업 상태 저장 → 이어서 하기 기록 지우기 → 15초 뒤 끊기 예약) 기다린 뒤 시간을 감는다
+      await page.waitForFunction(() => document.getElementById('bannerText').textContent === '수업 종료' && localStorage.getItem('mandu_class_last') === null, null, { timeout: 8000 })
+        .catch(() => { throw new Error('[종료]를 눌러도 수업이 끝나지 않음'); });
+      expect(await on('classes/123456/languages') === 1, '수업을 끝내자마자 학생 수 받기를 끊음(마지막 문장 번역을 기다려야 함)');
+      await page.clock.fastForward(16000);
+      await page.waitForFunction(() => /더 세지 않아요/.test(document.getElementById('viewers').textContent), null, { timeout: 8000 })
+        .catch(() => { throw new Error('수업을 끝내고 15초가 지나도 학생 수 받기를 끊지 않음'); });
+      expect(await on('classes/123456/languages') === 0 && await on('classes/123456/stats/usage') === 0, '수업을 끝냈는데 학생 수·사용량을 계속 받음');
     } },
   { name: '만두 클래스 학생: 코드 입력 → 언어 고르기', path: '/class/student.html', locale: 'en-US',
     async run(page) {
@@ -153,6 +195,23 @@ const CLASS_CASES = [
       expect(await page.textContent('#list .seg .tr') === 'Today we will learn about supply and demand.', '첫 문장 영어 번역이 안 보임');
       expect(await page.locator('#list .seg .note.warn').count() === 1, '번역 실패 문장에 ⚠ 안내가 없음');
       expect(await wrote(page, 'set', /^classes\/123456\/languages\/en$/), '접속 언어(en)를 등록하지 않음');
+      expect(await page.getAttribute('#list', 'aria-live') === 'polite', '자막 목록에 aria-live="polite" 가 없음(화면 읽어 주기)');
+      // 한국어 원문을 끄면 '말하는 중'(live/now) 받기를 끊고, 다시 켜면 다시 받는다 (감사 PF-02 — 학생마다 1초에 한 번 읽기)
+      const live = () => page.evaluate(() => window.__FAKE_FB_LISTENING('classes/123456/live/now'));
+      expect(await live() === 1, '원문이 켜져 있는데 말하는 중 자막을 받지 않음');
+      await page.click('#btnKo');
+      expect(await live() === 0, '원문을 껐는데 말하는 중 자막을 계속 받음');
+      await page.click('#btnKo');
+      expect(await live() === 1, '원문을 다시 켰는데 말하는 중 자막을 다시 받지 않음');
+    } },
+  { name: '만두 클래스 학생: 일시정지 중인 수업(자막 없음) → \'기다리는 중\' 대신 일시정지 안내', path: '/class/student.html?room=654321', locale: 'en-US',
+    async run(page) {
+      await waitView(page, 'vLang');
+      await page.locator('#langs button', { hasText: 'English' }).click();
+      await waitView(page, 'vSubs');
+      // 감사 UX-06: 예전에는 일시정지 중에도 '수업 시작을 기다리고 있어요'
+      await page.waitForFunction(() => document.getElementById('empty').textContent === '⏸ Paused', null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`빈 자막 안내 "${await page.textContent('#empty')}" (기대: "⏸ Paused")`); });
     } },
 ];
 for (const c of ONLY === 'app' ? [] : CLASS_CASES) {
@@ -163,6 +222,8 @@ for (const c of ONLY === 'app' ? [] : CLASS_CASES) {
   page.on('console', m => { if (m.type() === 'error') errs.push('콘솔 오류: ' + m.text().slice(0, 200)); });
   page.on('response', r => { if (r.url().startsWith(BASE) && r.status() >= 400) missing.push(r.url().slice(BASE.length) + ' ' + r.status()); });
   await ctx.addInitScript(docs => { window.__FAKE_FB = { docs }; }, CLASS_DOCS);
+  if (c.init) await ctx.addInitScript(c.init);
+  if (c.clock) await page.clock.install();   // 시간을 앞으로 감아 볼 수 있게(page.clock.fastForward)
   // 바깥 주소는 모두 여기서 답한다 — 화면이 새 바깥 주소를 부르기 시작하면 '모르는 바깥 주소'로 알려 준다
   await ctx.route(u => !u.href.startsWith(BASE), route => {
     const u = new URL(route.request().url());

@@ -8,8 +8,6 @@ firebase.initializeApp(CLASS_FIREBASE);   // 설정 값은 common.js
 const auth = firebase.auth();
 const db = firebase.firestore();
 const LANG_NAMES = {en:'English',ja:'日本語',zh:'中文',es:'Español',fr:'Français',de:'Deutsch',vi:'Tiếng Việt',th:'ภาษาไทย',mn:'Монгол',hi:'हिन्दी',pt:'Português',ar:'العربية',id:'Indonesia',it:'Italiano',da:'Dansk',ru:'Русский',uz:'Oʻzbekcha',si:'සිංහල',ta:'தமிழ்',ne:'नेपाली',km:'ខ្មែរ',my:'မြန်မာ'};
-// 원가 추정 단가 (서버 기본 모델 claude-haiku-5-5: 입력 $0.10 / 출력 $0.50 per 1M 토큰, 구글 번역 $20 per 1M 글자)
-const PRICE = {aiIn:0.10/1e6, aiOut:0.50/1e6, google:20/1e6, krw:1400};
 const SHORT_MIN = 5;        // 5자 미만 조각은 다음 조각과 합친다
 const SHORT_WAIT = 1500;    // 1.5초 안에 다음 조각이 없으면 그냥 보낸다
 const LIVE_EVERY = 1000;    // 말하는 중 자막 전송 간격 (1초 — Firestore 문서당 권장 쓰기 속도 이내, 읽기 비용 절반)
@@ -53,8 +51,28 @@ auth.onAuthStateChanged(u => {
   checkTeacher();
   if (!classCode) goHome();
 });
-$('btnGoogle').onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => $('loginErr').textContent = '로그인 실패: ' + (e.code || e.message));
-$('btnEmail').onclick = () => auth.signInWithEmailAndPassword($('email').value.trim(), $('pw').value).catch(e => $('loginErr').textContent = '로그인 실패: ' + (e.code || e.message));
+// 로그인 오류를 쉬운 한국어로 (감사 UX-06) — 예전에는 'auth/invalid-credential' 같은 영문 코드만 보였다.
+// 문구는 메신저 로그인(js/account.js)과 같게. 교수님이 로그인 창을 닫은 것은 오류가 아니라 아무것도 띄우지 않는다.
+// 여기 없는 코드는 오류 알림으로 보내고(어떤 오류가 실제로 나는지 보려고), 화면에는 코드를 함께 보인다.
+const LOGIN_WRONG = '이메일 또는 비밀번호가 틀렸어요. Google로 가입하셨다면 [Google로 로그인]을 눌러 주세요.';
+const LOGIN_WHY = {
+  'auth/invalid-credential': LOGIN_WRONG, 'auth/invalid-login-credentials': LOGIN_WRONG,
+  'auth/wrong-password': LOGIN_WRONG, 'auth/user-not-found': LOGIN_WRONG,
+  'auth/invalid-email': '이메일 형식이 올바르지 않아요. 다시 확인해 주세요.',
+  'auth/missing-password': '비밀번호를 넣어 주세요.',
+  'auth/too-many-requests': '여러 번 틀려서 잠시 막혔어요. 잠시 후 다시 시도해 주세요.',
+  'auth/network-request-failed': '인터넷 연결을 확인하고 다시 시도해 주세요.',
+  'auth/popup-blocked': '로그인 창이 막혔어요. 주소창 오른쪽에서 팝업 차단을 풀고 다시 눌러 주세요.',
+  'auth/user-disabled': '사용이 중지된 계정이에요. 운영자에게 문의해 주세요.'
+};
+function loginFail(e) {
+  const code = (e && e.code) || '';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled') return;
+  if (!LOGIN_WHY[code]) classReport('로그인', code || e);
+  $('loginErr').textContent = LOGIN_WHY[code] || '로그인하지 못했어요. 잠시 후 다시 시도해 주세요. (' + (code || (e && e.message) || '?') + ')';
+}
+$('btnGoogle').onclick = () => { $('loginErr').textContent = ''; auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(loginFail); };
+$('btnEmail').onclick = () => { $('loginErr').textContent = ''; auth.signInWithEmailAndPassword($('email').value.trim(), $('pw').value).catch(loginFail); };
 $('btnLogout').onclick = () => { if (mode === 'live' && !confirm('송출 중입니다. 로그아웃할까요?')) return; stopRec(); auth.signOut(); location.reload(); };
 
 function showView(v) { ['vLogin','vHome','vRoom'].forEach(x => show(x, x === v)); }
@@ -137,7 +155,8 @@ $('btnCreate').onclick = async () => {
       try { if ((await ref.get()).exists) continue; } catch (e) {}
       try {
         await ref.set({
-          owner: me.uid, ownerName: (me.displayName || '').slice(0, 60), title, status: 'ready',
+          // 교수님 이름(ownerName)은 넣지 않는다 (감사 SC-03) — 수업 문서는 코드를 아는 학생 누구나 읽는데 어디에도 쓰지 않았다
+          owner: me.uid, title, status: 'ready',
           createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp(),
           // 지울 날짜(보안 규칙상 꼭 넣는다). 실제 삭제는 서버가 마지막 변경 7일 뒤 자막 등 하위 문서까지 한다(감사 B-9, mandu-server
           // server/retention.py). 이 날짜는 콘솔의 자동 만료(TTL)를 켰을 때를 위한 예비 — TTL 은 하위 문서를 남기므로 서버보다 늦게 둔다
@@ -152,13 +171,18 @@ $('btnCreate').onclick = async () => {
   } finally { $('btnCreate').disabled = false; }
 };
 
+// 수업 문서 고치기 — 예전 수업에 저장돼 있던 교수님 이름(ownerName)도 함께 지운다 (감사 SC-03).
+// 시작·일시정지·종료·저장 허용을 바꿀 때 모두 이것을 쓴다(보안 규칙이 나중에 이름 칸을 막아도 예전 수업을 계속 쓸 수 있게).
+function classUpdate(fields) { return classRef.update({...fields, ownerName: FV.delete()}); }
+
 async function openClass(code) {
+  closeWatchers();   // 다른 수업을 보고 있었다면 그 수업의 학생 수·사용량 받기를 먼저 끊는다
   classCode = code;
   classRef = db.collection('classes').doc(code);
   try { localStorage.setItem(LAST_KEY, code); } catch (e) {}
   const d = (await classRef.get()).data() || {};
   mode = d.status === 'live' ? 'paused' : (d.status || 'ready');   // 새로 열면 송출은 멈춘 상태로 시작
-  if (d.status === 'live') classRef.update({status: 'paused', updatedAt: FV.serverTimestamp()}).catch(e => classReport('상태 변경', e));
+  if (d.status === 'live') classUpdate({status: 'paused', updatedAt: FV.serverTimestamp()}).catch(e => classReport('상태 변경', e));
   $('classTitle').textContent = d.title || '';
   $('allowSave').checked = d.allowSave !== false;   // 없으면 허용
   $('codeText').textContent = code;
@@ -180,7 +204,7 @@ $('btnQrFull').onclick = () => show('qrFull', true);
 $('allowSave').onchange = async () => {
   const on = $('allowSave').checked;
   try {
-    await classRef.update({allowSave: on});
+    await classUpdate({allowSave: on});
     try { localStorage.setItem(SAVE_KEY, on ? '1' : '0'); } catch (e) {}
   } catch (e) {
     $('allowSave').checked = !on;
@@ -191,13 +215,21 @@ $('allowSave').onchange = async () => {
 $('btnQrClose').onclick = () => show('qrFull', false);
 
 // ── 접속 학생(언어별) · 사용량 ────────────────────────────
-let viewerDocs = {};
+let viewerDocs = {}, viewerTimer = 0;
 function watchViewers() {
+  viewerDocs = {};
   unsubs.push(classRef.collection('languages').onSnapshot(snap => {
     snap.docChanges().forEach(ch => { viewerDocs[ch.doc.id] = ch.doc.data({serverTimestamps:'estimate'}).u || {}; });
     renderViewers();
   }, e => classReport('학생 수 표시', e)));
-  setInterval(renderViewers, 30000);
+  viewerTimer = setInterval(renderViewers, 30000);
+}
+// 수업을 닫을 때 받던 것(학생 수·사용량)과 30초 다시 세기를 모두 끊는다 (감사 CQ-03) — 예전에는 모아 두기만 하고 끊지 않아,
+// 끝난 수업 화면을 열어 둔 동안 학생이 나갈 때마다 계속 읽었다(읽을 때마다 Firestore 비용).
+function closeWatchers() {
+  unsubs.forEach(u => { try { u(); } catch (e) {} });
+  unsubs = [];
+  clearInterval(viewerTimer); viewerTimer = 0;
 }
 // 서버(_class_active_langs)와 같은 기준으로 센다: 5분 안의 신호만, 미래 시각은 무시, 학생 1명은 가장 최근 언어 1개로만 (감사 SC-01)
 // 미래 쪽은 5분까지 봐준다 — 서버는 정확한 시계라 1분이지만, 이 화면은 교수님 PC 시계를 쓰므로 PC 시계가 조금 늦어도 학생이 사라지지 않게
@@ -217,14 +249,13 @@ function renderViewers() {
   const chips = Object.keys(count).sort().map(lang => `<span class="chip">${LANG_NAMES[lang]} ${count[lang]}명</span>`);
   $('viewers').innerHTML = chips.length ? chips.join('') : '<span class="muted">아직 없음 — 학생이 없으면 번역하지 않습니다</span>';
 }
+// 사용량은 문장 수·번역 언어 수만 (감사 FN-13) — 번역 원가·AI 토큰은 교수님이 알 필요 없는 운영 정보라
+// 운영자 화면에서만 본다(단가는 서버가 모델에 맞춰 계산: mandu-server server/class_usage.py). 번역 언어(langs)는 서버가 쌓는다.
 function watchStats() {
   unsubs.push(classRef.collection('stats').doc('usage').onSnapshot(s => {
     const d = s.data(); if (!d) return;
-    const usd = (d.aiInTokens || 0) * PRICE.aiIn + (d.aiOutTokens || 0) * PRICE.aiOut + (d.googleChars || 0) * PRICE.google;
-    const per = d.segments ? usd / d.segments : 0;
-    $('stats').innerHTML = `문장 ${d.segments || 0}개 · 한국어 ${d.srcChars || 0}자 · 번역 ${d.trChars || 0}자<br>`
-      + `번역 원가(추정) 약 ${Math.round(usd * PRICE.krw * 10) / 10}원 · 문장당 약 ${(per * PRICE.krw).toFixed(2)}원`
-      + `<br><span style="opacity:.7">AI 토큰 입력 ${d.aiInTokens || 0} / 출력 ${d.aiOutTokens || 0} · 구글 ${d.googleChars || 0}자</span>`;
+    const langs = Array.isArray(d.langs) ? d.langs.length : 0;
+    $('stats').textContent = '문장 ' + (d.segments || 0) + '개' + (langs ? ' · 번역 언어 ' + langs + '개' : '');
   }, e => classReport('사용량 표시', e)));
 }
 
@@ -247,7 +278,7 @@ function render() {
 function setMic(t) { if (mode === 'live') $('micText').textContent = t; }
 
 async function setStatus(s) {
-  try { await classRef.update({status: s, updatedAt: FV.serverTimestamp()}); }
+  try { await classUpdate({status: s, updatedAt: FV.serverTimestamp()}); }
   catch (e) { console.warn('status', e); classReport('상태 변경', e); }
 }
 
@@ -277,6 +308,13 @@ $('btnEnd').onclick = async () => {
   await setStatus('ended');
   wakeOff();
   try { localStorage.removeItem(LAST_KEY); } catch (e) {}
+  // 번역 중이던 마지막 문장(최대 10초)까지 사용량에 반영된 뒤 학생 수·사용량 받기를 끊는다 (감사 CQ-03)
+  const endedRef = classRef;
+  setTimeout(() => {
+    if (mode !== 'ended' || classRef !== endedRef) return;   // 그사이 다른 수업을 열었으면 그 수업 것은 그대로 둔다
+    closeWatchers();
+    $('viewers').innerHTML = '<span class="muted">수업이 끝나 학생 수를 더 세지 않아요</span>';
+  }, TR_TIMEOUT + 5000);
 };
 window.addEventListener('beforeunload', e => { if (mode === 'live') { e.preventDefault(); e.returnValue = ''; } });
 
