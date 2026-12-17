@@ -272,6 +272,7 @@ function _attachMsgMenu(el,d,mine){
       items.push({icon:'flag',label:_L('이 메시지 신고하기','Report this message'),fn:function(){askReport({type:'message',targetUid:d.uid,messageText:d.text||d.imageUrl||d.fileUrl||(d.sticker?'[sticker] '+d.sticker:'')||'',messageTime:d.createdAt||null});}});
       if(currentUser&&!currentUser.isAnonymous&&!isBlocked(d.uid))items.push({icon:'block',label:_L('보낸 사람 차단하기','Block sender'),danger:true,fn:function(){blockUser(d.uid);}});
     }
+    if(mine&&_canEditMsg(d,w))items.push(_msgEditMenuItem(d,w));   // 보낸 메시지 고치기 (js/msg-edit.js)
     if(mine&&_canDeleteMsg(d,w))items.push(_msgDeleteMenuItem(d,w));   // 보낸 메시지 지우기 (js/msg-delete.js)
     if(items.length)_modSheet(_L('메시지','Message'),items);
   };

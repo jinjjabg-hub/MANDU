@@ -800,6 +800,16 @@ I18N_PACK("id",{
 "이 방에서 내 이름 (모두에게 보여요)":"Nama saya di obrolan ini (terlihat oleh semua)",
 "{name} (프로필 이름)":"{name} (nama profil)",
 "이 방에서 내 이름을 바꿨어요":"Nama Anda di obrolan ini telah diubah",
-"프로필 이름으로 돌아갔어요":"Kembali ke nama profil"
+"프로필 이름으로 돌아갔어요":"Kembali ke nama profil",
+"메시지 수정":"Edit pesan",
+"수정됨":"Diedit",
+"메시지 수정 중":"Mengedit pesan",
+"수정 취소":"Batalkan edit",
+"수정하는 중…":"Menyimpan…",
+"메시지를 수정했어요":"Pesan diedit",
+"수정하지 못했어요. 잠시 후 다시 해 주세요":"Tidak dapat mengedit. Coba lagi nanti.",
+"보낸 지 1시간이 지난 메시지는 수정할 수 없어요":"Pesan hanya dapat diedit dalam 1 jam setelah dikirim",
+"이 메시지는 더 수정할 수 없어요":"Pesan ini tidak dapat diedit lagi",
+"수정했지만 번역하지 못했어요. 상대에게는 원문으로 보여요":"Sudah diedit, tetapi tidak dapat diterjemahkan. Orang lain akan melihat teks aslinya."
 }
 });

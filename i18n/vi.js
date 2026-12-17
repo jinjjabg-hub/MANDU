@@ -800,6 +800,16 @@ I18N_PACK("vi",{
 "이 방에서 내 이름 (모두에게 보여요)":"Tên của tôi trong cuộc trò chuyện này (mọi người đều thấy)",
 "{name} (프로필 이름)":"{name} (tên hồ sơ)",
 "이 방에서 내 이름을 바꿨어요":"Đã đổi tên của bạn trong cuộc trò chuyện này",
-"프로필 이름으로 돌아갔어요":"Đã quay lại tên hồ sơ"
+"프로필 이름으로 돌아갔어요":"Đã quay lại tên hồ sơ",
+"메시지 수정":"Sửa tin nhắn",
+"수정됨":"Đã sửa",
+"메시지 수정 중":"Đang sửa tin nhắn",
+"수정 취소":"Hủy sửa",
+"수정하는 중…":"Đang lưu…",
+"메시지를 수정했어요":"Đã sửa tin nhắn",
+"수정하지 못했어요. 잠시 후 다시 해 주세요":"Không sửa được. Vui lòng thử lại sau.",
+"보낸 지 1시간이 지난 메시지는 수정할 수 없어요":"Chỉ có thể sửa tin nhắn trong vòng 1 giờ sau khi gửi",
+"이 메시지는 더 수정할 수 없어요":"Không thể sửa tin nhắn này thêm nữa",
+"수정했지만 번역하지 못했어요. 상대에게는 원문으로 보여요":"Đã sửa nhưng không dịch được. Người khác sẽ thấy văn bản gốc."
 }
 });

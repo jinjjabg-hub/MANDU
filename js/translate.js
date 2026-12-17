@@ -289,6 +289,7 @@ function renderMsg(d,skipTranslate){
   const w=document.createElement('div');
   w.className='msg-wrap '+(mine?'mine':'theirs');
   if(d._id)w.dataset.mid=d._id;
+  w.dataset.ec=String(Number(d.editCount)||0);   // 몇 번 고쳤는지 — 바뀌면 다시 그린다(js/chat.js → _repaintEdited)
   if(!mine){const s=document.createElement('div');s.className='msg-sender';s.textContent=_senderName(d.uid||d.asUid,d.displayName);w.appendChild(s);}   // 보낸 사람 이름: 메시지에 적힌 이름이 아니라 방의 멤버 이름(이름 흉내 막기, chat.js _memberLabel)
   const row=document.createElement('div');row.className='msg-row';
   const b=document.createElement('div');b.className='msg-bubble';
@@ -323,6 +324,7 @@ function renderMsg(d,skipTranslate){
   const timeEl=document.createElement('div');timeEl.className='msg-time';
   timeEl.textContent=d.createdAt?d.createdAt.toDate().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'';
   if(d.auto)timeEl.textContent=_L('자동 메시지','Auto message')+(timeEl.textContent?' · '+timeEl.textContent:'');
+  if(d.edited&&!d.deleted)timeEl.textContent=_msgEditedLabel()+(timeEl.textContent?' · '+timeEl.textContent:'');   // 보낸 사람이 고친 메시지 (js/msg-edit.js)
   row.appendChild(b);row.appendChild(timeEl);w.appendChild(row);container.appendChild(w);
   // 첫 화면 안내 메시지의 링크 버튼 (https 주소만)
   if(d.auto==='welcome'&&d.link){
@@ -483,6 +485,7 @@ async function sendImage(input){
 }
 
 async function sendMessage(){
+  if(_msgEditing){saveMsgEdit();return;}   // 메시지 수정 중이면 보내기 = 고친 글 저장 (js/msg-edit.js)
   const input=document.getElementById('msg-input');
   const text=input.value.trim();
   if(!text||!currentUser||!currentRoomId)return;

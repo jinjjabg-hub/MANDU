@@ -510,6 +510,12 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 /* 지운 메시지 (js/msg-delete.js) */
 .msg-bubble.msg-deleted-bubble{display:flex;align-items:center;gap:4px;background:none !important;color:var(--outline) !important;border:1.5px dashed var(--outline-variant) !important;font-style:italic;font-size:13px;}
 .msg-deleted-bubble .ms{font-size:15px;}
+/* 보낸 메시지 고치기(js/msg-edit.js): 입력창 위 '메시지 수정 중' 띠, 고치는 말풍선 강조 */
+.msg-edit-bar{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 14px;background:var(--primary-container,#e8f0fe);color:var(--on-primary-container,var(--primary));font-size:13px;font-weight:700;}
+.msg-edit-bar .ms{font-size:18px;}
+.msg-edit-bar-text{flex:1;min-width:0;}
+.msg-edit-bar-x{border:none;background:none;color:inherit;padding:6px;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;}
+.msg-wrap.msg-editing .msg-bubble{outline:2px solid var(--primary);outline-offset:2px;}
 .msg-sticker{width:132px;height:132px;object-fit:contain;display:block;-webkit-user-drag:none;user-select:none;}
 #profile-screen{flex:1;display:none;flex-direction:column;min-height:0;overflow-y:auto;overflow-x:hidden;width:100%;box-sizing:border-box;}
 .pe-hero{display:flex;flex-direction:column;align-items:center;padding:24px 20px;background:var(--surface);border-bottom:1.5px solid var(--outline-variant);gap:14px;}
