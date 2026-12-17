@@ -223,8 +223,29 @@ function _googleLoginErr(e){
   };
   showToast(m[code]||_L('Google 로그인에 실패했어요 ({code})','Google sign-in failed ({code})',{code:code||'?'}));
 }
+// ── 만 14세 이상 확인 (감사 PV-03, 개인정보 보호법 제22조의2) ─────────────
+// 가입이 될 수 있는 모든 버튼(구글·카카오·Apple·전화번호·이메일 가입·손님→구글 가입) 앞에서 _ageGate() 를 부른다.
+// 로그인 화면이 보이면 그 화면의 체크 상자로, 다른 화면(손님 대화 끝 화면 등)이면 확인 창으로 묻는다.
+// 한 번 확인하면 그 기기에 기억(mandu_age14) — 이메일 '로그인'(이미 가입한 계정)은 묻지 않는다.
+function _ageOk(){try{return localStorage.getItem('mandu_age14')==='1';}catch(e){return false;}}
+function _ageSet(v){try{if(v)localStorage.setItem('mandu_age14','1');else localStorage.removeItem('mandu_age14');}catch(e){}}
+function _ageGate(){
+  if(_ageOk())return true;
+  const box=document.getElementById('login-age-ok');
+  const wrap=document.getElementById('login-age-wrap');
+  if(box&&wrap&&wrap.offsetParent!==null){
+    wrap.style.background='var(--primary-container, rgba(107,56,212,.12))';
+    wrap.style.outline='2px solid var(--primary)';
+    setTimeout(function(){wrap.style.outline='';wrap.style.background='';},2500);
+    try{wrap.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}
+    showToast(legalMsg('login_age_need'));
+    return false;
+  }
+  if(confirm(legalMsg('login_age_confirm'))){_ageSet(true);if(box)box.checked=true;return true;}
+  return false;
+}
 // 카카오톡·네이버 등 앱 안 브라우저는 구글이 로그인을 막는다(정책) → 버튼은 보여주고, 누르면 Chrome·Safari로 다시 연다
-document.getElementById('loginBtn').onclick=function(){if(window.MANDU_INAPP){openInBrowser();return;}auth.signInWithPopup(provider).catch(_googleLoginErr);};
+document.getElementById('loginBtn').onclick=function(){if(!_ageGate())return;if(window.MANDU_INAPP){openInBrowser();return;}auth.signInWithPopup(provider).catch(_googleLoginErr);};
 
 // ── 이메일 로그인/회원가입 ─────────────────────────────────
 function togglePwVisible(){
@@ -259,6 +280,7 @@ async function emailLogin(){
   }
 }
 async function emailSignup(){
+  if(!_ageGate())return;
   const name=document.getElementById('signup-name-input').value.trim();
   const email=document.getElementById('signup-email-input').value.trim();
   const pw=document.getElementById('signup-pw-input').value;
@@ -798,6 +820,7 @@ function upgradeToGoogle(){
   ]);
 }
 function _linkGuestGoogle(){
+  if(!_ageGate())return;
   // 앱 안 브라우저는 구글 팝업이 막혀서, 지금 대화를 이어 가입하려면 기본 브라우저로 열어야 한다
   if(window.MANDU_INAPP){
     if(confirm(_L('구글로 가입하려면 Chrome·Safari에서 열어야 해요. 지금 열까요?\n(취소하면 카카오·이메일로 로그인할 수 있어요)','To sign up with Google, open this in Chrome/Safari. Open now?\n(Cancel to sign in with Kakao or email)')))openInBrowser();
