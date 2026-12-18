@@ -185,6 +185,8 @@ function loadRooms(){
         _lastSyncedUnread=badgeCount;
         db.collection('users').doc(currentUser.uid).set({unreadTotal:badgeCount},{merge:true}).catch(function(){});
       }
+      // 안 읽은 메시지가 하나도 없으면 알림창에 남은 만두 알림도 모두 지운다 (안드로이드 아이콘 숫자 = 알림 개수)
+      if(badgeCount===0&&document.visibilityState==='visible')_clearRoomNotifications('');
       if('setAppBadge' in navigator){
         if(badgeCount>0)navigator.setAppBadge(badgeCount).catch(function(){});
         else navigator.clearAppBadge().catch(function(){});
@@ -469,7 +471,13 @@ function _clearRoomNotifications(roomId){
     navigator.serviceWorker.getRegistrations().then(function(regs){
       regs.forEach(function(reg){
         if(!reg.getNotifications)return;
-        reg.getNotifications({tag:'room-'+roomId}).then(function(ns){ns.forEach(function(n){n.close();});}).catch(function(){});
+        // 태그로만 찾으면 놓치는 경우가 있어 전부 받아 방 번호(data.roomId)로도 확인한다. roomId 가 없으면 전부 지운다
+        reg.getNotifications().then(function(ns){
+          ns.forEach(function(n){
+            const rid=(n.data&&n.data.roomId)||'';
+            if(!roomId||n.tag==='room-'+roomId||rid===roomId)n.close();
+          });
+        }).catch(function(){});
       });
     }).catch(function(){});
   }catch(e){}
