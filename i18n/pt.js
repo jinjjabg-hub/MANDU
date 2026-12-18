@@ -810,6 +810,7 @@ I18N_PACK("pt",{
 "수정하지 못했어요. 잠시 후 다시 해 주세요":"Não foi possível editar. Tente novamente mais tarde.",
 "보낸 지 1시간이 지난 메시지는 수정할 수 없어요":"As mensagens só podem ser editadas até 1 hora após o envio",
 "이 메시지는 더 수정할 수 없어요":"Esta mensagem não pode mais ser editada",
-"수정했지만 번역하지 못했어요. 상대에게는 원문으로 보여요":"Editada, mas não foi possível traduzir. Os outros verão o texto original."
+"수정했지만 번역하지 못했어요. 상대에게는 원문으로 보여요":"Editada, mas não foi possível traduzir. Os outros verão o texto original.",
+"탈퇴한 회원":"Conta excluída"
 }
 });
