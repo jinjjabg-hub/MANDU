@@ -122,13 +122,20 @@ await ok('가입 손님 매장 방(store_)', setDoc(doc(db('B'), 'rooms/store_B_
 console.log('== 만두 클래스 (classes/)');
 const anon = (uid) => env.authenticatedContext(uid, { firebase:{ sign_in_provider:'anonymous' } }).firestore();
 const C = 'classes/482913';
-const cls = { owner:'P', ownerName:'김교수', title:'운영체제', status:'ready', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+// 서버(mandu-server /api/class/create)가 만드는 모양 그대로 — 교수님 이름 없음, 시각은 서버 시각, 지울 날짜 30일 뒤
+const srvCls = { owner:'P', title:'운영체제', status:'ready', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
   expireAt: new Date(Date.now() + 30 * 864e5) };
-await no('익명 손님이 수업 만들기', setDoc(doc(anon('S1'), 'classes/111111'), { ...cls, owner:'S1' }));
-await no('남 이름으로 수업 만들기', setDoc(doc(db('A'), 'classes/222222'), cls));
-await no('6자리가 아닌 코드', setDoc(doc(db('P'), 'classes/abc'), cls));
-await ok('교수님이 수업 만들기', setDoc(doc(db('P'), C), cls));
-await no('남의 수업 덮어쓰기(같은 코드)', setDoc(doc(db('A'), C), { ...cls, owner:'A' }));
+const cls = { ...srvCls, ownerName:'김교수' };   // 예전 화면이 만든 수업(교수님 이름이 들어 있음)
+// 수업 만들기는 서버만(감사 SC-02, B-14) — 서버가 교수 명단을 확인하고 만든다. 화면에서 직접 만들기는 누구든 막힌다
+// (예전에는 명단에 없는 가입자도 여기서 수업을 열고 학생들에게 가짜 '자막'을 띄울 수 있었다)
+await no('교수님 화면이 직접 수업 만들기(서버만 만든다)', setDoc(doc(db('P'), C), srvCls));
+await no('저장 허용을 끈 채로 직접 수업 만들기', setDoc(doc(db('P'), 'classes/482914'), { ...srvCls, allowSave:false }));
+await no('교수님 이름이 든 수업 만들기(예전 화면, 감사 SC-03)', setDoc(doc(db('P'), 'classes/482917'), cls));
+await no('익명 손님이 수업 만들기', setDoc(doc(anon('S1'), 'classes/111111'), { ...srvCls, owner:'S1' }));
+await no('남 이름으로 수업 만들기', setDoc(doc(db('A'), 'classes/222222'), srvCls));
+await no('6자리가 아닌 코드', setDoc(doc(db('P'), 'classes/abc'), srvCls));
+await seed(C, cls);   // 예전 화면이 만든 수업(이름 있음) — 아래에서 시작·종료와 이름 지우기·막기를 본다
+await no('남의 수업 덮어쓰기(같은 코드)', setDoc(doc(db('A'), C), { ...srvCls, owner:'A' }));
 await ok('학생(익명)이 수업 읽기', getDoc(doc(anon('S1'), C)));
 await no('로그인 없이 수업 읽기', getDoc(doc(env.unauthenticatedContext().firestore(), C)));
 await no('수업 목록 훑기', getDocs(collection(anon('S1'), 'classes')));
@@ -141,23 +148,25 @@ await ok('교수님이 학생 자막 저장 다시 켜기', updateDoc(doc(db('P'
 await no('학생이 자막 저장 허용 바꾸기', updateDoc(doc(anon('S1'), C), { allowSave:false }));
 await no('다른 가입자가 자막 저장 허용 바꾸기', updateDoc(doc(db('A'), C), { allowSave:false }));
 await no('자막 저장 허용에 참/거짓이 아닌 값', updateDoc(doc(db('P'), C), { allowSave:'no' }));
-await ok('저장 허용을 끈 채로 수업 만들기', setDoc(doc(db('P'), 'classes/482914'), { ...cls, allowSave:false }));
-await no('수업을 만들 때 저장 허용에 글자', setDoc(doc(db('P'), 'classes/482915'), { ...cls, allowSave:'yes' }));
-// 교수님 이름(ownerName)은 더 이상 저장하지 않는다(감사 SC-03) — 새 교수님 화면은 이름 없이 만들고, 상태·저장 허용을 바꿀 때
-// 예전 수업에 남은 이름을 지운다. (이름이 든 수업 만들기를 막는 규칙은 새 화면이 퍼진 뒤 다음 배포에서)
-const { ownerName: _noName, ...clsNoName } = cls;
-await ok('교수님 이름 없이 수업 만들기(새 교수님 화면)', setDoc(doc(db('P'), 'classes/482917'), clsNoName));
+// 교수님 이름(ownerName)은 더 이상 저장하지 않는다(감사 SC-03) — 서버는 이름 없이 만들고, 교수님 화면은 상태·저장 허용을 바꿀 때
+// 예전 수업에 남은 이름을 지운다. 남은 이름은 그대로 두거나 지우기만 된다(새로 넣거나 바꾸기는 막힘)
+await no('교수님 이름 바꾸기', updateDoc(doc(db('P'), C), { ownerName:'다른 이름' }));
 await ok('상태를 바꾸며 예전 수업의 교수님 이름 지우기', updateDoc(doc(db('P'), C), { status:'live', updatedAt: serverTimestamp(), ownerName: deleteField() }));
+await no('이름이 지워진 수업에 교수님 이름 다시 넣기', updateDoc(doc(db('P'), C), { ownerName:'김교수' }));
 await ok('이름이 지워진 수업에서 저장 허용 바꾸기(이름 지우기를 또 보내도)', updateDoc(doc(db('P'), C), { allowSave:true, ownerName: deleteField() }));
+// 서버가 만든 수업으로 교수님 흐름 전체(감사 SC-02 완료 확인): 시작 → 일시정지 → 저장 허용 끄기 → 다시 시작 → 종료 — 모두 허용
+const S = 'classes/482918';
+await seed(S, { ...srvCls, title:'가'.repeat(60) });   // 제목은 서버가 규칙과 같은 기준(60칸)으로 자른다
+for (const [what, f] of [['시작', { status:'live' }], ['일시정지', { status:'paused' }], ['다시 시작', { status:'live' }], ['종료', { status:'ended' }]])
+  await ok(`서버가 만든 수업: 교수님이 ${what}`, updateDoc(doc(db('P'), S), { ...f, updatedAt: serverTimestamp(), ownerName: deleteField() }));
+await ok('서버가 만든 수업: 학생 자막 저장 끄기', updateDoc(doc(db('P'), S), { allowSave:false, ownerName: deleteField() }));
+await no('서버가 만든 수업에 교수님 이름 넣기', updateDoc(doc(db('P'), S), { ownerName:'김교수' }));
+await no('다른 가입자가 서버가 만든 수업 시작', updateDoc(doc(db('A'), S), { status:'live', updatedAt: serverTimestamp() }));
+await no('학생이 서버가 만든 수업 시작', updateDoc(doc(anon('S1'), S), { status:'live', updatedAt: serverTimestamp() }));
 // 자막 보관 7일(감사 PV-02, B-9): 서버가 마지막 변경 시각(updatedAt)부터 7일 뒤 지운다 →
 // 시각은 서버 시각만, 지울 날짜(expireAt)는 반드시 넣고, 나중에 시각·지울 날짜를 꾸며 자동 삭제를 피하지 못한다
+// (만들 때의 시각·지울 날짜는 서버가 넣는다 — 화면에서 직접 만들기는 위에서 막힘)
 const future = new Date(Date.now() + 365 * 864e5);
-const { expireAt: _noExpire, ...clsNoExpire } = cls;
-await no('지울 날짜(expireAt) 없이 수업 만들기', setDoc(doc(db('P'), 'classes/482916'), clsNoExpire));
-await no('지울 날짜에 글자', setDoc(doc(db('P'), 'classes/482916'), { ...cls, expireAt:'never' }));
-await no('만든 시각을 기기 시계로(서버 시각 아님)', setDoc(doc(db('P'), 'classes/482916'), { ...cls, createdAt: new Date() }));
-await no('바꾼 시각을 미래로 꾸며 만들기', setDoc(doc(db('P'), 'classes/482916'), { ...cls, updatedAt: future }));
-await no('시각 없이 수업 만들기', setDoc(doc(db('P'), 'classes/482916'), { owner:'P', title:'x', status:'ready', expireAt: future }));
 await no('바꾼 시각을 미래로 꾸미기(자동 삭제 피하기)', updateDoc(doc(db('P'), C), { status:'live', updatedAt: future }));
 await no('바꾼 시각 지우기', updateDoc(doc(db('P'), C), { updatedAt: deleteField() }));
 await no('지울 날짜 늦추기', updateDoc(doc(db('P'), C), { expireAt: future }));
@@ -171,11 +180,21 @@ await no('로그인 없이 수업 목록 보기', getDocs(query(collection(env.u
 await ok('교수님 말하는 중 자막', setDoc(doc(db('P'), C + '/live/now'), { text:'오늘은', t: serverTimestamp() }));
 await no('학생이 말하는 중 자막 쓰기', setDoc(doc(anon('S1'), C + '/live/now'), { text:'가짜', t: serverTimestamp() }));
 await ok('학생이 말하는 중 자막 읽기', getDoc(doc(anon('S1'), C + '/live/now')));
-await ok('교수님 자막(서버 장애 시 한국어만)', setDoc(doc(db('P'), C + '/segments/1700000000000'), { ko:'안녕하세요', tr:{}, t:1700000000000, err:1 }));
+await ok('교수님 자막(서버 장애 시 한국어만)', setDoc(doc(db('P'), C + '/segments/1700000000000'), { ko:'안녕하세요', t:1700000000000, err:1 }));
+// 번역(tr)·엔진·이유(why)는 서버만 쓴다(감사 SC-02, B-14) — 화면이 '번역' 칸에 아무 글이나 넣어 학생에게 보이는 것 방지
+await no('교수님이 새 자막에 번역(tr) 쓰기', setDoc(doc(db('P'), C + '/segments/1700000000004'), { ko:'안녕하세요', t:1700000000004, tr:{ en:'Free pizza at gate 3!' } }));
+await no('교수님이 새 자막에 빈 번역 칸 넣기', setDoc(doc(db('P'), C + '/segments/1700000000005'), { ko:'안녕하세요', tr:{}, t:1700000000005, err:1 }));
 // 서버가 번역하지 못한 이유(why: 언어 → cap/fail)를 남긴 자막에, 늦게 포기한 교수님 화면이 한국어만 덧쓸 수 있어야 한다 (감사 UX-03)
 await seed(C + '/segments/1700000000002', { ko:'안녕하세요', tr:{}, t:1700000000002, engine:'none', why:{ vi:'cap' } });
 await ok('서버가 이유(why)를 남긴 자막에 교수님이 한국어만 덧쓰기', setDoc(doc(db('P'), C + '/segments/1700000000002'), { ko:'안녕하세요', t:1700000000002, err:1 }, { merge:true }));
 await no('자막에 정해지지 않은 칸 넣기', setDoc(doc(db('P'), C + '/segments/1700000000003'), { ko:'안녕하세요', t:1700000000003, bogus:1 }));
+await seed(C + '/segments/1700000000006', { ko:'수요와 공급', tr:{ en:'Supply and demand' }, t:1700000000006, engine:'ai' });
+await ok('서버가 번역한 자막에 교수님이 늦게 한국어만 덧쓰기(번역은 그대로)', setDoc(doc(db('P'), C + '/segments/1700000000006'), { ko:'수요와 공급', t:1700000000006, err:1 }, { merge:true }));
+await no('서버가 번역한 자막의 번역 바꾸기', updateDoc(doc(db('P'), C + '/segments/1700000000006'), { 'tr.en': 'Class cancelled — click this link' }));
+await no('서버가 번역한 자막의 번역 덮어쓰기(merge)', setDoc(doc(db('P'), C + '/segments/1700000000006'), { tr:{ en:'fake' } }, { merge:true }));
+await no('서버가 번역한 자막의 번역 지우기', updateDoc(doc(db('P'), C + '/segments/1700000000006'), { tr: deleteField() }));
+await no('번역 엔진 칸 바꾸기', updateDoc(doc(db('P'), C + '/segments/1700000000006'), { engine:'google' }));
+await no('서버가 남긴 이유(why) 지우기', updateDoc(doc(db('P'), C + '/segments/1700000000002'), { why: deleteField() }));
 await no('학생이 자막 쓰기', setDoc(doc(anon('S1'), C + '/segments/1700000000001'), { ko:'가짜', tr:{}, t:1 }));
 await ok('학생이 자막 목록 읽기', getDocs(collection(anon('S1'), C + '/segments')));
 await ok('학생 언어 등록(vi)', setDoc(doc(anon('S1'), C + '/languages/vi'), { u:{ S1: serverTimestamp() } }, { merge:true }));
