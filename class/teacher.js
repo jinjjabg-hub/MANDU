@@ -138,37 +138,40 @@ async function goHome() {
   } catch (e) {}
 }
 
-function randomCode() {
-  const a = new Uint32Array(1); crypto.getRandomValues(a);
-  return String(100000 + (a[0] % 900000));
-}
-
+// 수업 만들기는 서버가 한다 (감사 SC-02, B-14) — 서버(mandu-server class_translate.py /api/class/create)가 교수 명단을 확인하고
+// 6자리 코드로 수업 문서를 만든다(교수님 이름은 넣지 않는다, 감사 SC-03). 예전에는 이 화면이 문서를 직접 만들어서,
+// 명단에 없는 계정도 수업을 열고 학생들에게 가짜 '자막'(거짓 공지·외부 링크)을 띄울 수 있었다.
+// 잠든 서버가 깨어나는 30~60초는 기다린다(교수님 확인과 같은 70초). 5초가 넘으면 기다리는 중이라고 알린다.
+// 서버가 거절하면(명단 밖) 로그인 때와 같은 안내(B-6). 시작·일시정지·종료는 지금처럼 이 화면이 직접 고친다.
+const CREATE_TIMEOUT = 70000, CREATE_SLOW = 5000;
 $('btnCreate').onclick = async () => {
   if (teachOk === false) return notTeacher();
-  $('btnCreate').disabled = true;
-  const title = $('title').value.trim().slice(0, 60);
+  const btn = $('btnCreate'), msg = $('createMsg');
+  btn.disabled = true;
+  msg.classList.remove('err'); msg.textContent = '수업을 만드는 중…';
+  const slow = setTimeout(() => { msg.textContent = '서버를 기다리는 중이에요. 처음에는 1분쯤 걸릴 수 있어요…'; }, CREATE_SLOW);
+  const title = $('title').value.trim();   // 자르기는 서버가 보안 규칙과 같은 기준으로 한다
   let saveOff = false; try { saveOff = localStorage.getItem(SAVE_KEY) === '0'; } catch (e) {}
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), CREATE_TIMEOUT);
+  let code = null, why = '';
   try {
-    for (let i = 0; i < 10; i++) {
-      const code = randomCode();
-      const ref = db.collection('classes').doc(code);
-      try { if ((await ref.get()).exists) continue; } catch (e) {}
-      try {
-        await ref.set({
-          // 교수님 이름(ownerName)은 넣지 않는다 (감사 SC-03) — 수업 문서는 코드를 아는 학생 누구나 읽는데 어디에도 쓰지 않았다
-          owner: me.uid, title, status: 'ready',
-          createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp(),
-          // 지울 날짜(보안 규칙상 꼭 넣는다). 실제 삭제는 서버가 마지막 변경 7일 뒤 자막 등 하위 문서까지 한다(감사 B-9, mandu-server
-          // server/retention.py). 이 날짜는 콘솔의 자동 만료(TTL)를 켰을 때를 위한 예비 — TTL 은 하위 문서를 남기므로 서버보다 늦게 둔다
-          expireAt: firebase.firestore.Timestamp.fromMillis(Date.now() + 30 * 864e5),
-          ...(saveOff ? {allowSave: false} : {})
-        });
-        await openClass(code);
-        return;
-      } catch (e) { console.warn('create failed', code, e); classReport('수업 만들기', e); }
-    }
-    alert('수업을 만들지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
-  } finally { $('btnCreate').disabled = false; }
+    const res = await fetch(SERVER + '/api/class/create', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await me.getIdToken()},
+      body: JSON.stringify({title, allowSave: !saveOff}), signal: ctl.signal});
+    const j = await res.json().catch(() => ({}));
+    const reason = (j.detail || {}).code || '';
+    if (res.ok && /^[0-9]{6}$/.test(j.code || '')) code = j.code;
+    else if (res.status === 403 && reason === 'NOT_TEACHER') { msg.textContent = ''; notTeacher(); return; }
+    else why = 'HTTP ' + res.status + (reason ? ' ' + reason : '');
+  } catch (e) {
+    why = ctl.signal.aborted ? 'TIMEOUT' : e;
+  } finally { clearTimeout(timer); clearTimeout(slow); btn.disabled = false; }
+  if (code) { msg.textContent = ''; await openClass(code); return; }
+  classReport('수업 만들기', why);
+  msg.classList.add('err');
+  msg.textContent = why === 'TIMEOUT' ? '서버가 답하지 않아요. 잠시 후 다시 눌러 주세요.'
+    : typeof why === 'string' ? '수업을 만들지 못했어요. 잠시 후 다시 눌러 주세요. (' + why + ')'
+    : '수업을 만들지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
 };
 
 // 수업 문서 고치기 — 예전 수업에 저장돼 있던 교수님 이름(ownerName)도 함께 지운다 (감사 SC-03).

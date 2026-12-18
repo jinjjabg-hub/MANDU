@@ -107,6 +107,7 @@ const CLASS_DOCS = {
   // 일시정지 중이고 아직 자막이 없는 수업(다른 교수님 것 — 위 교수님의 지난 수업 목록 줄 수는 그대로)
   'classes/654321': { owner: 'someone-else', title: '쉬는 시간', status: 'paused', createdAt: { __ts: T0 - 600e3 }, updatedAt: { __ts: T0 - 60e3 } },
 };
+const NEW_CODE = '345678';   // 가짜 서버가 [수업 만들기]에 답하는 코드 (수업은 서버가 만든다, 감사 SC-02)
 const LANG_COUNT = 23;   // 학생 언어 버튼: 한국어(자막만) + 번역 언어 22개 (class/student.js LANGS)
 // 보여야 할 화면(#id)이 뜰 때까지 기다린다 — 안 뜨면 그때 보이는 화면을 알려 준다
 const VIEWS = ['vLogin', 'vHome', 'vRoom', 'teachWarn', 'vCode', 'vLang', 'vSubs'];
@@ -131,7 +132,7 @@ const CLASS_CASES = [
       expect(/팝업 차단/.test(t) && !/auth\//.test(t), `로그인 오류 문구 "${t}" (기대: 한국어 안내, 영문 코드 없이)`);
     } },
   { name: '만두 클래스 교수님: 이메일 로그인 → 지난 수업 목록 → [수업 만들기] → 수업 화면(코드·QR)', path: '/class/teacher.html',
-    async run(page) {
+    async run(page, srv) {
       await waitView(page, 'vLogin');
       await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
       await waitView(page, 'vHome');
@@ -141,10 +142,61 @@ const CLASS_CASES = [
       await page.fill('#title', '스모크 수업'); await page.click('#btnCreate');
       await waitView(page, 'vRoom');
       const code = await page.textContent('#codeText');
-      expect(/^\d{6}$/.test(code), `수업 코드 "${code}" (기대: 숫자 6자리)`);
+      expect(code === NEW_CODE, `수업 코드 "${code}" (기대: 서버가 준 ${NEW_CODE})`);
       expect(await page.textContent('#classTitle') === '스모크 수업', '수업 화면에 수업 이름이 안 보임');
       expect(await page.locator('#qr canvas').count() === 1, 'QR 을 그리지 않음');
-      expect(await wrote(page, 'set', new RegExp('^classes/' + code + '$')), '수업 문서를 만들지 않음');
+      // 수업은 서버가 만든다(감사 SC-02) — 화면은 로그인 정보와 이름·저장 허용만 보내고, 수업 문서를 직접 쓰지 않는다
+      expect(srv.creates.length === 1, `서버에 수업 만들기 요청 ${srv.creates.length}번 (기대: 1번)`);
+      const [rq] = srv.creates;
+      expect(rq.body.title === '스모크 수업' && rq.body.allowSave === true && /^Bearer \S/.test(rq.auth), `보낸 요청 ${JSON.stringify(rq)}`);
+      expect(!(await wrote(page, 'set', /^classes\/\d{6}$/)), '화면이 수업 문서를 직접 만들었음(서버가 만들어야 함)');
+      expect(await page.textContent('#createMsg') === '', '수업 화면으로 넘어갔는데 안내 글이 남아 있음');
+    } },
+  { name: '만두 클래스 교수님: [수업 만들기] 때 서버가 늦으면(잠든 서버) "기다리는 중" 안내 → 답이 오면 수업 화면', path: '/class/teacher.html',
+    clock: true, gate: true, init: () => localStorage.setItem('mandu_class_allow_save', '0'),
+    async run(page, srv) {
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      await waitView(page, 'vHome');
+      await page.click('#btnCreate');
+      await page.waitForFunction(() => /만드는 중/.test(document.getElementById('createMsg').textContent), null, { timeout: 8000 })
+        .catch(() => { throw new Error('[수업 만들기]를 눌렀는데 "만드는 중" 안내가 없음'); });
+      expect(await page.isDisabled('#btnCreate'), '서버를 기다리는 동안 [수업 만들기]를 또 누를 수 있음(수업이 두 개 생김)');
+      await page.clock.fastForward(6000);
+      await page.waitForFunction(() => /기다리는 중/.test(document.getElementById('createMsg').textContent), null, { timeout: 8000 })
+        .catch(() => { throw new Error('5초가 넘었는데 "서버를 기다리는 중" 안내가 없음'); });
+      srv.release();
+      await waitView(page, 'vRoom');
+      expect(srv.creates.length === 1 && srv.creates[0].body.allowSave === false, `학생 자막 저장을 끈 교수님인데 보낸 요청 ${JSON.stringify(srv.creates)}`);
+      expect(!(await page.isDisabled('#btnCreate')), '끝난 뒤에도 [수업 만들기]가 눌리지 않음');
+    } },
+  { name: '만두 클래스 교수님: 서버가 수업 만들기를 거절(명단 밖) → 명단 안내 · 수업 문서 없음', path: '/class/teacher.html',
+    createReply: () => ({ status: 403, body: { detail: { code: 'NOT_TEACHER', message: 'This account cannot run a class' } } }),
+    allowConsole: /Failed to load resource: the server responded with a status of 403/,
+    async run(page, srv) {
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      await waitView(page, 'vHome');
+      await page.click('#btnCreate');
+      await waitView(page, 'teachWarn');
+      expect(await page.isHidden('#vHome'), '거절됐는데 [수업 만들기] 화면이 그대로 보임');
+      expect((await page.textContent('#teachWho')).includes('prof@example.ac.kr'), '안내에 지금 로그인한 계정이 안 보임');
+      expect(srv.creates.length === 1 && !(await wrote(page, 'set', /^classes\//)), '거절됐는데 화면이 수업 문서를 썼음');
+    } },
+  { name: '만두 클래스 교수님: 서버 오류(503)면 "다시 눌러 주세요" 안내 · 버튼 다시 누를 수 있음', path: '/class/teacher.html',
+    createReply: () => ({ status: 503, body: { detail: { code: 'NO_FREE_CODE', message: 'try again' } } }), allowReports: /수업 만들기/,
+    allowConsole: /Failed to load resource: the server responded with a status of 503/,
+    async run(page, srv) {
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      await waitView(page, 'vHome');
+      await page.click('#btnCreate');
+      await page.waitForFunction(() => /만들지 못했어요/.test(document.getElementById('createMsg').textContent), null, { timeout: 8000 })
+        .catch(() => { throw new Error('서버 오류인데 안내가 없음'); });
+      expect(await page.isVisible('#vHome') && !(await page.isDisabled('#btnCreate')), '오류 뒤 다시 누를 수 없음');
+      expect((await page.getAttribute('#createMsg', 'class')).includes('err'), '오류 안내가 오류 색(빨강)이 아님');
+      expect(srv.reports.some(r => /수업 만들기/.test(r) && /503/.test(r)), '오류 알림(classReport)에 이유(HTTP 503)가 없음');
+      expect(!(await wrote(page, 'set', /^classes\//)), '서버가 실패했는데 화면이 수업 문서를 직접 만들었음');
     } },
   { name: '만두 클래스 교수님: [이어서 하기] → 사용량은 문장·번역 언어 수만 → [종료] 뒤 학생 수·사용량 받기를 끊음', path: '/class/teacher.html',
     clock: true, init: () => localStorage.setItem('mandu_class_last', '123456'),
@@ -218,14 +270,17 @@ for (const c of ONLY === 'app' ? [] : CLASS_CASES) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errs = [], missing = [], strange = [], reports = [];
+  // 가짜 서버가 받은 수업 만들기 요청 · 늦게 답하기(gate: 검사가 release() 할 때까지 답을 미룬다)
+  const srv = { creates: [], reports, release: () => {} };
+  const gate = c.gate ? new Promise(r => { srv.release = r; }) : null;
   page.on('pageerror', e => errs.push('스크립트 오류: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error') errs.push('콘솔 오류: ' + m.text().slice(0, 200)); });
+  page.on('console', m => { if (m.type() === 'error' && !(c.allowConsole && c.allowConsole.test(m.text()))) errs.push('콘솔 오류: ' + m.text().slice(0, 200)); });
   page.on('response', r => { if (r.url().startsWith(BASE) && r.status() >= 400) missing.push(r.url().slice(BASE.length) + ' ' + r.status()); });
   await ctx.addInitScript(docs => { window.__FAKE_FB = { docs }; }, CLASS_DOCS);
   if (c.init) await ctx.addInitScript(c.init);
   if (c.clock) await page.clock.install();   // 시간을 앞으로 감아 볼 수 있게(page.clock.fastForward)
   // 바깥 주소는 모두 여기서 답한다 — 화면이 새 바깥 주소를 부르기 시작하면 '모르는 바깥 주소'로 알려 준다
-  await ctx.route(u => !u.href.startsWith(BASE), route => {
+  await ctx.route(u => !u.href.startsWith(BASE), async route => {
     const u = new URL(route.request().url());
     const js = body => route.fulfill({ status: 200, contentType: 'text/javascript', body });
     if (u.host === 'www.gstatic.com' && u.pathname.endsWith('/firebase-app-compat.js')) return js(FAKE_FB);
@@ -233,8 +288,21 @@ for (const c of ONLY === 'app' ? [] : CLASS_CASES) {
     if (u.host === 'js.sentry-cdn.com') return js('');
     if (u.host === 'cdnjs.cloudflare.com' && u.pathname.includes('/qrcodejs/')) return js(FAKE_QR);
     if (u.host === 'mandu-server.onrender.com') {
+      const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
       if (u.pathname === '/api/errors/report') reports.push((route.request().postData() || '').slice(0, 300));
-      const ok = ['/api/ping', '/api/class/can-teach', '/api/errors/report'].includes(u.pathname);
+      // 수업 만들기(감사 SC-02): 진짜 서버처럼 수업 문서를 넣고 코드를 답한다 — 케이스의 createReply 가 있으면 그 답(거절·오류)
+      if (u.pathname === '/api/class/create' && route.request().method() === 'POST') {
+        const rq = route.request(), body = JSON.parse(rq.postData() || '{}');
+        srv.creates.push({ body, auth: rq.headers()['authorization'] || '' });
+        if (gate) await gate;
+        const reply = c.createReply && c.createReply(body);
+        if (reply) return route.fulfill({ status: reply.status, contentType: 'application/json', body: JSON.stringify(reply.body), headers: CORS });
+        const now = { __ts: Date.now() };
+        await page.evaluate(([p, d]) => window.__FAKE_FB_SERVER_WRITE(p, d), ['classes/' + NEW_CODE,
+          { owner: 'teacher-prof', title: body.title || '', status: 'ready', createdAt: now, updatedAt: now, ...(body.allowSave === false ? { allowSave: false } : {}) }]);
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: NEW_CODE }), headers: CORS });
+      }
+      const ok = ['/api/ping', '/api/class/can-teach', '/api/errors/report', '/api/class/create'].includes(u.pathname);
       if (!ok) strange.push(u.pathname);
       return route.fulfill({ status: ok ? 200 : 404, contentType: 'application/json', body: JSON.stringify({ ok }),
         headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } });
@@ -245,12 +313,13 @@ for (const c of ONLY === 'app' ? [] : CLASS_CASES) {
   const why = [];
   try {
     await page.goto(BASE + c.path, { waitUntil: 'load' });
-    await c.run(page);
+    await c.run(page, srv);
     await page.waitForTimeout(500);   // 늦게 나는 오류까지
   } catch (e) { why.push(e.message.split('\n')[0]); }
   if (missing.length) why.push('못 불러온 파일: ' + missing.join(', '));
   if (strange.length) why.push('모르는 바깥 주소 요청: ' + [...new Set(strange)].join(', '));
-  if (reports.length) why.push('화면이 오류를 알림(classReport): ' + reports.join(' | '));
+  const unexpected = reports.filter(r => !(c.allowReports && c.allowReports.test(r)));   // 그 케이스가 일부러 낸 오류 알림은 빼고
+  if (unexpected.length) why.push('화면이 오류를 알림(classReport): ' + unexpected.join(' | '));
   why.push(...errs);
   console.log(`${why.length ? '❌' : '✅'} ${c.name}${why.length ? '\n   - ' + why.join('\n   - ') : ''}`);
   if (why.length) failed++;
