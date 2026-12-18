@@ -99,7 +99,7 @@ function openInBrowser(){
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <!-- 화면 문구: 한국어·영어 + 필요한 언어 파일 하나만 받는다(원본 i18n.js → tests/frontend/i18n-build.mjs 가 만듦) -->
-<script src="i18n/core.js?v=19"></script>
+<script src="i18n/core.js?v=20"></script>
 <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
@@ -556,6 +556,14 @@ function openInBrowser(){
           <div class="settings-row-info">
             <div class="settings-row-label" data-l="Notification sound">알림음</div>
             <div class="settings-row-sub sound-sub">만두 (기본)</div>
+          </div>
+          <div class="settings-chevron"><span class="ms">chevron_right</span></div>
+        </div>
+        <div class="settings-row" onclick="testPushNotification()">
+          <div class="settings-icon-wrap"><span class="ms">notifications_active</span></div>
+          <div class="settings-row-info">
+            <div class="settings-row-label" data-l="Test notification">알림 테스트</div>
+            <div class="settings-row-sub" data-l="Check that notifications arrive with sound">알림이 소리와 함께 오는지 확인해요</div>
           </div>
           <div class="settings-chevron"><span class="ms">chevron_right</span></div>
         </div>
@@ -1070,6 +1078,14 @@ function openInBrowser(){
       </div>
       <div class="settings-chevron"><span class="ms">chevron_right</span></div>
     </div>
+    <div class="settings-row" onclick="testPushNotification()" style="border-top:1px solid var(--outline-variant);">
+      <div class="settings-icon-wrap"><span class="ms">notifications_active</span></div>
+      <div class="settings-row-info">
+        <div class="settings-row-label" data-l="Test notification">알림 테스트</div>
+        <div class="settings-row-sub" data-l="Check that notifications arrive with sound">알림이 소리와 함께 오는지 확인해요</div>
+      </div>
+      <div class="settings-chevron"><span class="ms">chevron_right</span></div>
+    </div>
   </div>
   <div class="settings-section-label" data-i18n="settings_section_account">계정</div>
   <button class="signout-btn" onclick="auth.signOut()" data-i18n="settings_signout">로그아웃</button>
@@ -1304,14 +1320,14 @@ function openInBrowser(){
 
 <script src="js/core.js?v=9"></script>
 <script src="js/error-report.js?v=2"></script>
-<script src="js/account.js?v=20"></script>
+<script src="js/account.js?v=21"></script>
 <script src="js/settings.js?v=11"></script>
 <script src="js/discover.js?v=5"></script>
 <script src="js/rooms.js?v=6"></script>
 <script src="js/store.js?v=8"></script>
 <script src="js/photo-translate.js?v=2"></script>
 <script src="js/login-extra.js?v=12"></script>
-<script src="js/chat.js?v=24"></script>
+<script src="js/chat.js?v=25"></script>
 <script src="js/translate-base.js?v=3"></script>
 <script src="js/referral.js?v=20"></script>
 <script src="js/translate.js?v=16"></script>

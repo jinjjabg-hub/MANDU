@@ -136,6 +136,8 @@ function initOnline(){
 }
 
 // ask: 아직 허용·거절을 안 한 사람에게 알림 허용을 물을지. 가입하자마자 묻지 않고 처음 대화방에 들어갈 때 묻는다(js/chat.js openRoom) — 가입 단계 줄이기
+let _fcmListenersOn=false;   // 알림 테스트로 initFCM 을 다시 불러도 듣는 장치가 겹치지 않게
+let _fcmSwReg=null;
 async function initFCM(ask){
   if(!messaging||!currentUser||isGuest)return;
   if(!('Notification' in window)||!('serviceWorker' in navigator))return;
@@ -152,9 +154,17 @@ async function initFCM(ask){
     if(token){
       await db.collection('users').doc(currentUser.uid).set({fcmToken:token},{merge:true});
     }
+    _fcmSwReg=swReg;
+    if(_fcmListenersOn)return;
+    _fcmListenersOn=true;
     messaging.onMessage(function(payload){
       // data-only 메시지로 전송됨 (백엔드 참고) — notification이 아니라 data에서 읽음
       const d=payload.data||{};
+      // 알림 테스트(설정)는 앱을 켜 둔 상태에서도 휴대폰 알림으로 띄운다 — 소리가 나는지 확인하는 용도
+      if(d.test==='1'&&_fcmSwReg){
+        _fcmSwReg.showNotification(d.title||'MANDU',{body:d.body||'',icon:'/icon-192.png',badge:'/icon-192.png',vibrate:[200,100,200],silent:false,tag:'mandu-test',renotify:true,data:{}}).catch(function(){});
+        return;
+      }
       // 지금 보고 있는 방의 메시지는 메시지 리스너가 이미 소리를 냄 → 중복 소리·토스트 방지
       const chatOpen=document.getElementById('chat-screen').style.display==='flex';
       if(chatOpen&&d.roomId&&d.roomId===currentRoomId)return;
@@ -180,8 +190,32 @@ async function initFCM(ask){
   }
 }
 
+// ── 알림 테스트 (설정 > 알림 테스트) ──
+// 내 폰으로 알림을 하나 보낸다. 알림이 아예 안 오면 권한·연결 문제, 오는데 소리가 안 나면 휴대폰 알림 설정 문제.
+async function testPushNotification(){
+  if(!currentUser||currentUser.isAnonymous||isGuest){showToast(_L('로그인한 뒤 사용할 수 있어요','Please sign in first'));return;}
+  const howTo=_L('휴대폰 설정 → 애플리케이션(앱) → MANDU → 알림에서\n알림을 켜고, 알림 종류마다 \'소리\'(소리 및 팝업)로 바꿔 주세요.','Open phone Settings → Apps → MANDU → Notifications,\nturn notifications on and set each category to make a sound.');
+  if(!messaging||!('Notification' in window)||!('serviceWorker' in navigator)){alert(_L('이 브라우저에서는 알림을 받을 수 없어요.','Notifications are not supported in this browser.'));return;}
+  if(Notification.permission==='denied'){alert(_L('만두 알림이 꺼져 있어요.','MANDU notifications are turned off.')+'\n\n'+howTo);return;}
+  showToast(_L('테스트 알림을 보내는 중…','Sending a test notification…'));
+  await initFCM(true);
+  if(Notification.permission!=='granted'){alert(_L('알림을 허용해야 메시지가 온 걸 알 수 있어요.','Allow notifications to know when messages arrive.')+'\n\n'+howTo);return;}
+  try{
+    const res=await _serverPost('/api/notify/test',{},true);
+    const d=res.data||{};
+    if(res.ok&&d.sent){
+      alert(_L('테스트 알림을 보냈어요. 몇 초 안에 알림이 와야 해요.\n\n알림은 왔는데 소리가 안 났다면:','A test notification was sent. It should arrive within a few seconds.\n\nIf it arrived without sound:')+'\n'+howTo);
+    }else if(res.status===429){
+      showToast(_L('잠시 뒤에 다시 해 보세요','Please try again in a moment'));
+    }else{
+      alert(_L('이 휴대폰으로 알림을 보낼 수 없어요. 앱을 껐다 켠 뒤 다시 해 보세요.','Could not send a notification to this phone. Restart the app and try again.')+'\n\n'+howTo);
+    }
+  }catch(e){showToast(_L('잠시 뒤에 다시 해 보세요','Please try again in a moment'));}
+}
+
 function markRead(roomId){
   if(!currentUser||!roomId)return;
+  _clearRoomNotifications(roomId);   // 읽었으면 그 방 알림도 알림창에서 지운다(아이콘 숫자도 같이 줄어듦)
   const update={readBy:{[currentUser.uid]:firebase.firestore.FieldValue.serverTimestamp()}};
   update.unreadCount={[currentUser.uid]:0}; // 중첩 객체로 (set(merge)에서 'unreadCount.uid' 키는 점 들어간 별도 칸이 됨)
   db.collection('rooms').doc(roomId).set(update,{merge:true});
