@@ -364,7 +364,7 @@ function _renderReferralAdmin(){
   const d=_refAdmin;if(!d)return;
   const P=d.people||{},rows=d.rows||[],byUid={},kids={};
   rows.forEach(function(x){byUid[x.uid]=x;(kids[x.referrerUid]=kids[x.referrerUid]||[]).push(x);});
-  const name=function(u){const p=P[u]||{};return (p.name||'?')+(p.manduid?' @'+p.manduid:'');};
+  const name=function(u){if(!u||u==='null')return _L('탈퇴한 회원','Deleted account');const p=P[u]||{};return (p.name||'?')+(p.manduid?' @'+p.manduid:'');};   // 추천인이 탈퇴하면 서버가 referrerUid 를 비운다(감사 PV-04)
   const chain=function(u){const out=[];let cur=byUid[u],n=0;while(cur&&n<30){out.unshift(name(cur.referrerUid));cur=byUid[cur.referrerUid];n++;}return out;};
   const paid=rows.filter(function(x){return x.firstPaidAt;}),todo=paid.filter(function(x){return !x.thankedAt;});
   document.getElementById('ref-admin-sum').innerHTML='';
