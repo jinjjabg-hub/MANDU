@@ -143,6 +143,12 @@ await no('다른 가입자가 자막 저장 허용 바꾸기', updateDoc(doc(db(
 await no('자막 저장 허용에 참/거짓이 아닌 값', updateDoc(doc(db('P'), C), { allowSave:'no' }));
 await ok('저장 허용을 끈 채로 수업 만들기', setDoc(doc(db('P'), 'classes/482914'), { ...cls, allowSave:false }));
 await no('수업을 만들 때 저장 허용에 글자', setDoc(doc(db('P'), 'classes/482915'), { ...cls, allowSave:'yes' }));
+// 교수님 이름(ownerName)은 더 이상 저장하지 않는다(감사 SC-03) — 새 교수님 화면은 이름 없이 만들고, 상태·저장 허용을 바꿀 때
+// 예전 수업에 남은 이름을 지운다. (이름이 든 수업 만들기를 막는 규칙은 새 화면이 퍼진 뒤 다음 배포에서)
+const { ownerName: _noName, ...clsNoName } = cls;
+await ok('교수님 이름 없이 수업 만들기(새 교수님 화면)', setDoc(doc(db('P'), 'classes/482917'), clsNoName));
+await ok('상태를 바꾸며 예전 수업의 교수님 이름 지우기', updateDoc(doc(db('P'), C), { status:'live', updatedAt: serverTimestamp(), ownerName: deleteField() }));
+await ok('이름이 지워진 수업에서 저장 허용 바꾸기(이름 지우기를 또 보내도)', updateDoc(doc(db('P'), C), { allowSave:true, ownerName: deleteField() }));
 // 자막 보관 7일(감사 PV-02, B-9): 서버가 마지막 변경 시각(updatedAt)부터 7일 뒤 지운다 →
 // 시각은 서버 시각만, 지울 날짜(expireAt)는 반드시 넣고, 나중에 시각·지울 날짜를 꾸며 자동 삭제를 피하지 못한다
 const future = new Date(Date.now() + 365 * 864e5);
@@ -179,6 +185,15 @@ await ok('내 접속 표시 지우기(나가기)', updateDoc(doc(anon('S2'), C +
 // 접속 표시 값은 서버 시각만(감사 SC-01) — 미래 시각으로 '계속 접속 중'인 척해 번역 언어를 늘리는 것 방지
 const yearLater = () => new Date(Date.now() + 365 * 864e5);
 await ok('1분마다 신호: 서버 시각으로 내 칸 다시 쓰기', setDoc(doc(anon('S1'), C + '/languages/vi'), { u:{ S1: serverTimestamp() } }, { merge:true }));
+// 접속 언어는 교수님만 읽는다(감사 SC-03) — 학생 화면은 쓰기만 한다. 다른 학생의 익명 번호·접속 시각이 보이지 않게.
+// 읽지 못해도 접속 표시(1분마다 신호)와 나가기는 계속 되어야 번역이 이어진다
+await no('학생이 접속 언어 읽기(다른 학생 번호·시각)', getDoc(doc(anon('S1'), C + '/languages/vi')));
+await no('학생이 접속 언어 목록 읽기', getDocs(collection(anon('S1'), C + '/languages')));
+await no('다른 가입자가 접속 언어 읽기', getDoc(doc(db('A'), C + '/languages/vi')));
+await ok('교수님이 접속 언어 읽기(언어별 학생 수)', getDocs(collection(db('P'), C + '/languages')));
+await ok('읽지 못해도 접속 표시 쓰기는 계속(1분마다 신호)', setDoc(doc(anon('S2'), C + '/languages/vi'), { u:{ S2: serverTimestamp() } }, { merge:true }));
+await ok('읽지 못해도 나가기(내 칸 지우기)는 계속', updateDoc(doc(anon('S2'), C + '/languages/vi'), { 'u.S2': deleteField() }));
+await ok('읽지 못해도 새 언어 등록은 계속', setDoc(doc(anon('S2'), C + '/languages/th'), { u:{ S2: serverTimestamp() } }, { merge:true }));
 await no('미래 시각으로 접속 표시(있는 언어 문서)', setDoc(doc(anon('S4'), C + '/languages/vi'), { u:{ S4: yearLater() } }, { merge:true }));
 await no('미래 시각으로 접속 표시(새 언어 문서)', setDoc(doc(anon('S4'), C + '/languages/ja'), { u:{ S4: yearLater() } }, { merge:true }));
 await no('내 칸을 미래 시각으로 바꾸기', updateDoc(doc(anon('S1'), C + '/languages/vi'), { 'u.S1': yearLater() }));

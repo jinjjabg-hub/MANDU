@@ -172,7 +172,7 @@ function openSubs() {
   // 이미 받은 자막은 새 언어로 다시 그린다
   segs.forEach((d, id) => paintSeg(id, d));
   renderStatus();
-  if (subsOn) return;
+  if (subsOn) { listenLive(); return; }   // 언어를 바꿨으면 '말하는 중'을 받을지 다시 정한다(한국어(자막만)은 늘 받는다)
   subsOn = true;
   classRef.onSnapshot({includeMetadataChanges: true}, s => {
     netCache = !!(s.metadata && s.metadata.fromCache); netCheck();
@@ -197,10 +197,20 @@ function netCheck() {
 window.addEventListener('offline', netCheck);
 window.addEventListener('online', netCheck);
 let subsFailed = false, unsubLive = null, unsubSegs = null;
-function listenSubs() {
-  if (unsubLive) unsubLive(); if (unsubSegs) unsubSegs();
+// '말하는 중'(live/now)은 교수님이 지금 하는 한국어 말이라, 한국어 원문을 끈 학생은 받지 않는다 (감사 PF-02).
+// 수업 중에는 1초마다 바뀌어 학생 한 명마다 1초에 한 번씩 읽기(Firestore 비용)가 생긴다. 원문을 다시 켜면 다시 받는다.
+// again: 연결이 거절됐다가 다시 받을 때처럼 새로 연결한다
+function listenLive(again) {
+  const want = !!classRef && (lang === KO[0] || koOn);
+  if (unsubLive && (!want || again)) { unsubLive(); unsubLive = null; }
+  if (!want) { liveText = ''; lastLiveShown = ''; setLiveHidden(); return; }
+  if (unsubLive) return;
   unsubLive = classRef.collection('live').doc('now').onSnapshot(s => { setLive((s.data() || {}).text || ''); },
     e => { subsFailed = true; if (status === 'live') classReport('자막 받기', e); });
+}
+function listenSubs() {
+  if (unsubSegs) unsubSegs();
+  listenLive(true);
   unsubSegs = classRef.collection('segments').orderBy('t').onSnapshot(snap => {
     const stick = atBottom();
     snap.docChanges().forEach(ch => {
@@ -271,7 +281,9 @@ function renderStatus() {
   const st = $('status');
   st.className = 'st' + (status === 'live' ? ' live' : '');
   st.textContent = status === 'live' ? '🔴 LIVE' : status === 'paused' ? '⏸ ' + tt('pause') : status === 'ended' ? '■ ' + tt('end') : '… ' + tt('wait');
-  $('empty').textContent = tt('wait');
+  // 자막이 아직 없을 때의 안내 (감사 UX-06): 일시정지 중에 '수업 시작을 기다리고 있어요'가 보이지 않게.
+  // 끝난 수업은 아래 '수업이 끝났어요' 띠가 알려 준다
+  $('empty').textContent = status === 'paused' ? '⏸ ' + tt('pause') : status === 'ended' ? '' : tt('wait');
   show('endBanner', status === 'ended');
   $('endText').textContent = tt('end');
   if (status !== 'live') setLiveHidden();
@@ -293,7 +305,7 @@ $('toLatest').onclick = () => { subs.scrollTo({top: subs.scrollHeight, behavior:
 // ── 한국어 원문 켜기/끄기 · 글자 크기 ─────────────────────────
 let koOn = store.get('mandu_class_ko') !== '0';
 function applyKo() { document.body.classList.toggle('noko', !koOn); $('btnKo').classList.toggle('on', koOn); }
-$('btnKo').onclick = () => { koOn = !koOn; store.set('mandu_class_ko', koOn ? '1' : '0'); applyKo(); };
+$('btnKo').onclick = () => { koOn = !koOn; store.set('mandu_class_ko', koOn ? '1' : '0'); applyKo(); if (subsOn) listenLive(); };
 applyKo();
 const SIZES = [20, 26, 34];
 let size = parseInt(store.get('mandu_class_size') || '1', 10);

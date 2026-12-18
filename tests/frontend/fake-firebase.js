@@ -6,6 +6,7 @@
 // 처음 데이터: 페이지보다 먼저 window.__FAKE_FB = { docs: { 'classes/123456': {...} }, failGet: ['경로'] } 를 넣는다(page.addInitScript).
 //   값 {__ts: 밀리초} 는 Firestore 시각(Timestamp)으로 바뀐다. 이메일 로그인은 아무 이메일·비밀번호나 받는다.
 // 화면이 쓴 내용은 window.__FAKE_FB_WRITES 에 [종류, 경로, 값] 으로 쌓인다(검사에서 확인용).
+// 지금 실시간으로 받고 있는 곳의 수는 window.__FAKE_FB_LISTENING('경로') — 받기를 제때 끊는지 보는 데 쓴다(감사 PF-02·CQ-03).
 (function () {
   'use strict';
   const cfg = window.__FAKE_FB || {};
@@ -80,6 +81,7 @@
   const docs = new Map(Object.entries(cfg.docs || {}).map(([p, d]) => [p, revive(d)]));
   const failGet = new Set(cfg.failGet || []);
   const listeners = new Set();
+  window.__FAKE_FB_LISTENING = p => [...listeners].filter(l => l.path === p).length;
   const parentOf = path => path.split('/').slice(0, -1).join('/');
   const notify = path => later(() => listeners.forEach(l => { if (l.path === path || l.path === parentOf(path)) l.fire(); }));
 

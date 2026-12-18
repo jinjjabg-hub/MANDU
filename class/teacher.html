@@ -16,7 +16,8 @@
 <style>
 :root{
   --bg:#f4f5f7;--card:#fff;--ink:#16181d;--sub:#5d6470;--line:#e3e6eb;
-  --brand:#1f8a5b;--brand-ink:#fff;--live:#e0312b;--pause:#7b818c;--warn:#b26a00;--warn-bg:#fff4e0;
+  /* 글자 대비 4.5:1 이상 (감사 UX-06): --brand 흰 글씨 4.33 → 5.33, --warn 안내 상자 바탕 위 3.89 → 5.86 */
+  --brand:#1a7a50;--brand-ink:#fff;--live:#e0312b;--pause:#7b818c;--warn:#8a5200;--warn-bg:#fff4e0;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
@@ -121,7 +122,7 @@ h3{margin:0 0 10px;font-size:16px}
       <input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password">
       <button class="btn ghost" id="btnEmail">이메일로 로그인</button>
       <div class="muted">카카오·전화번호로 가입하셨다면 <a href="../">만두 메신저</a>에서 먼저 로그인한 뒤 이 페이지를 다시 열어 주세요. (같은 브라우저면 자동 로그인)</div>
-      <div class="muted" id="loginErr" style="color:var(--live)"></div>
+      <div class="muted" id="loginErr" role="alert" style="color:var(--live)"></div>
     </div>
   </div>
 
@@ -201,6 +202,6 @@ h3{margin:0 0 10px;font-size:16px}
 </div>
 
 <script src="common.js?v=1"></script>
-<script src="teacher.js?v=1"></script>
+<script src="teacher.js?v=2"></script>
 </body>
 </html>
