@@ -7,6 +7,7 @@
 //   값 {__ts: 밀리초} 는 Firestore 시각(Timestamp)으로 바뀐다. 이메일 로그인은 아무 이메일·비밀번호나 받는다.
 // 화면이 쓴 내용은 window.__FAKE_FB_WRITES 에 [종류, 경로, 값] 으로 쌓인다(검사에서 확인용).
 // 지금 실시간으로 받고 있는 곳의 수는 window.__FAKE_FB_LISTENING('경로') — 받기를 제때 끊는지 보는 데 쓴다(감사 PF-02·CQ-03).
+// 가짜 서버가 문서를 넣을 때는 window.__FAKE_FB_SERVER_WRITE('경로', 값) — 화면이 쓴 기록에는 남지 않는다(수업 만들기, 감사 SC-02).
 (function () {
   'use strict';
   const cfg = window.__FAKE_FB || {};
@@ -82,6 +83,8 @@
   const failGet = new Set(cfg.failGet || []);
   const listeners = new Set();
   window.__FAKE_FB_LISTENING = p => [...listeners].filter(l => l.path === p).length;
+  // 서버가 쓴 것처럼 넣기(화면이 쓴 기록 __FAKE_FB_WRITES 에는 남기지 않는다) — 수업 만들기는 서버가 한다(감사 SC-02)
+  window.__FAKE_FB_SERVER_WRITE = (path, data) => { docs.set(path, revive(data)); notify(path); };
   const parentOf = path => path.split('/').slice(0, -1).join('/');
   const notify = path => later(() => listeners.forEach(l => { if (l.path === path || l.path === parentOf(path)) l.fire(); }));
 

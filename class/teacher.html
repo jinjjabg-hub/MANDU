@@ -63,6 +63,8 @@ input{font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line)
 .line{border-bottom:1px solid var(--line);padding:8px 2px;font-size:18px;line-height:1.5}
 .line .st{font-size:12px;color:var(--sub);margin-top:2px}
 .line .st.err{color:var(--live)}
+#createMsg:empty{display:none}
+#createMsg.err{color:var(--live)}
 #interim{color:var(--sub);font-size:18px;min-height:28px;padding:8px 2px;font-style:italic}
 .stats{font-size:13px;color:var(--sub);margin-top:12px;line-height:1.6}
 .opt{display:flex;align-items:center;gap:10px;text-align:left;font-size:15px;min-height:44px;cursor:pointer}
@@ -132,6 +134,8 @@ h3{margin:0 0 10px;font-size:16px}
     <div class="col">
       <input id="title" maxlength="60" placeholder="수업 이름 (예: 운영체제 3주차) — 비워도 됩니다">
       <button class="btn" id="btnCreate">수업 만들기</button>
+      <!-- 수업은 서버가 만든다(감사 SC-02) — 만드는 중·서버를 기다리는 중·안 됐을 때 안내 -->
+      <div class="muted" id="createMsg" role="status" aria-live="polite"></div>
       <div id="resumeBox" class="hidden">
         <div class="muted" style="margin:8px 0 6px">진행 중인 수업이 있어요</div>
         <button class="btn ghost" id="btnResume" style="width:100%"></button>
@@ -202,6 +206,6 @@ h3{margin:0 0 10px;font-size:16px}
 </div>
 
 <script src="common.js?v=1"></script>
-<script src="teacher.js?v=2"></script>
+<script src="teacher.js?v=3"></script>
 </body>
 </html>
