@@ -30,18 +30,18 @@ const _dState={
 function loadDiscover(){
   if(_discoverActiveTab==='business'&&!_discoverLoaded.business)loadDiscoverBusiness();
   else if(_discoverActiveTab==='global'&&!_discoverLoaded.global)loadDiscoverGlobal();
-  else if(_discoverActiveTab==='contacts')initDiscoverContacts();
 }
 
 function switchDiscoverTab(tab){
   _discoverActiveTab=tab;
-  ['business','global','contacts'].forEach(function(t){
+  // '지인찾기'(연락처) 탭은 뺐다(감사 PV-05): 만두는 전화번호를 저장하지 않아 연락처로 회원을 찾을 수 없어,
+  // 연락처를 고르게 해 놓고 늘 '찾지 못했어요'만 보여 줬다. 친구 찾기는 만두 ID 검색·QR로 한다.
+  ['business','global'].forEach(function(t){
     document.getElementById('dtab-'+t).classList.toggle('active',t===tab);
     document.getElementById('dpanel-'+t).classList.toggle('active',t===tab);
   });
   if(tab==='business'&&!_discoverLoaded.business)loadDiscoverBusiness();
   else if(tab==='global'&&!_discoverLoaded.global)loadDiscoverGlobal();
-  else if(tab==='contacts')initDiscoverContacts();
 }
 
 function _discoverMe(){return (currentUser&&usersMap[currentUser.uid])||{};}
@@ -179,39 +179,6 @@ function syncDiscoverProfile(forceDelete){
     bio:str(u.bio,100),
     updatedAt:firebase.firestore.FieldValue.serverTimestamp()
   }).catch(function(e){console.warn('탐색 프로필 저장 실패:',e&&e.code);});
-}
-
-function initDiscoverContacts(){
-  var inner=document.getElementById('contacts-panel-inner');
-  if(inner.dataset.init==='1')return;
-  inner.dataset.init='1';
-  if(navigator.contacts&&navigator.contacts.select){
-    inner.innerHTML=
-      '<div style="padding:20px 16px 12px;">'+
-        '<button onclick="pickContacts()" style="display:block;width:100%;padding:14px;background:var(--primary);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:\'Plus Jakarta Sans\',sans-serif;"><span class=ms-i>contacts</span> '+_L('연락처에서 찾기','Find from contacts')+'</button>'+
-      '</div>'+
-      '<div id="contacts-result"></div>';
-  }else{
-    inner.innerHTML='<div class="discover-empty"><span class="ms" style="font-size:44px;color:var(--primary-fixed-dim);">contacts</span><div style="font-size:14px;color:var(--outline);">'+_L('이 기기에서는 지원되지 않아요','Not supported on this device')+'</div></div>';
-  }
-}
-
-async function pickContacts(){
-  try{
-    var contacts=await navigator.contacts.select(['name','tel'],{multiple:true});
-    if(!contacts||!contacts.length)return;
-    var phones=[];
-    contacts.forEach(function(c){(c.tel||[]).forEach(function(p){phones.push(p.replace(/\D/g,''));});});
-    var result=document.getElementById('contacts-result');
-    result.innerHTML='<div class="discover-spinner"></div>';
-    // 만두는 가입 때 전화번호를 저장하지 않아 연락처 번호로 회원을 찾을 수 없다(전체 가입자 조회도 규칙상 금지)
-    var matched=[];
-    result.innerHTML='';
-    if(!matched.length){_discoverEmpty(result,'person_search',_L('연락처에서 MANDU 사용자를 찾지 못했어요','No MANDU users found in your contacts'));return;}
-    matched.forEach(function(d){var u=d.data();u.uid=d.id;result.appendChild(_buildDiscoverCard(u));});
-  }catch(e){
-    showToast(_L('연락처 접근에 실패했어요','Could not access contacts'));
-  }
 }
 
 async function discoverStartDM(uid){
