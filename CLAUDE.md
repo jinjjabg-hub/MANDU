@@ -21,6 +21,7 @@
 | `js/photo-translate.js` | 사진 속 글자 번역 |
 | `js/login-extra.js` | 추가 로그인(전화번호·Apple·카카오) |
 | `js/chat.js` | 그룹 초대, 대화방 목록, 친구, 방 만들기, 대화방 열기·메시지, 알림음, 대화 중 멤버 추가 |
+| `sounds/` | 알림음 mp3(만두 차임 + 목소리 5종). `js/chat.js`의 `NOTIF_SOUNDS`가 `file`로 쓰고, 처음 울릴 때 한 번 받아 둔다(못 받으면 기본음). 음원을 바꿀 때는 새 이름으로 넣고 `file`도 바꾼다(같은 이름이면 휴대폰이 예전 소리를 쓸 수 있다). 목소리(`voice`)는 '말하면 바로 보내기'(`js/voice-auto.js`)를 쓰는 동안엔 마이크에 잡히지 않게 기본음으로 바뀐다 |
 | `js/translate-base.js` | 플랜별 월 한도, 번역 건너뛰기, 기본 사전, 사용량 |
 | `js/referral.js` | 추천인 제도, 운영자 화면(추천 현황·번역 차감 시뮬레이션 — 그 안에 만두 클래스 수업별 번역 원가 `_appendClassUsage`, 서버 `/api/admin/class-usage`), 날짜 도우미(`getYearMonth` 등) |
 | `js/translate.js` | 번역 결과 저장·계정 백업, 메인 번역 함수, AI 번역 설정, 번역 표시·신고·다시 번역, 링크 미리보기 |
