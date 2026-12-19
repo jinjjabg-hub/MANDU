@@ -20,7 +20,7 @@
 | `js/store.js` | 매장용 기능, 매장 설정 화면 |
 | `js/photo-translate.js` | 사진 속 글자 번역 |
 | `js/login-extra.js` | 추가 로그인(전화번호·Apple·카카오) |
-| `js/chat.js` | 그룹 초대, 대화방 목록, 친구, 방 만들기, 대화방 열기·메시지, 알림음, 대화 중 멤버 추가 |
+| `js/chat.js` | 그룹 초대, 대화방 목록, 친구, 방 만들기(아무도 안 골라도 단체방을 만들고 바로 링크·QR 초대 — `createInviteRoom`. 멤버가 나 혼자인 단체방은 일부러 허용: `firestore.rules`·서버 `/api/rooms/invite`에 '2명 이상' 조건을 넣지 않는다), 대화방 열기·메시지, 알림음, 대화 중 멤버 추가 |
 | `js/translate-base.js` | 플랜별 월 한도, 번역 건너뛰기, 기본 사전, 사용량 |
 | `js/referral.js` | 추천인 제도, 운영자 화면(추천 현황·번역 차감 시뮬레이션 — 그 안에 만두 클래스 수업별 번역 원가 `_appendClassUsage`, 서버 `/api/admin/class-usage`), 날짜 도우미(`getYearMonth` 등) |
 | `js/translate.js` | 번역 결과 저장·계정 백업, 메인 번역 함수, AI 번역 설정, 번역 표시·신고·다시 번역, 링크 미리보기 |

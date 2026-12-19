@@ -607,6 +607,13 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 .create-lecture-text{display:flex;flex-direction:column;gap:2px;}
 .create-lecture-title{font-size:14px;font-weight:700;color:var(--on-surface);}
 .create-lecture-sub{font-size:12px;color:var(--outline);}
+/* 방 만들기: 단체방 만들고 링크·QR로 초대 (js/chat.js createInviteRoom) — 대화 중 '멤버 추가'의 초대 버튼과 같은 점선 모양 */
+.create-invite-row{display:flex;align-items:center;gap:12px;margin:0 16px 10px;padding:12px 14px;width:calc(100% - 32px);border:1px dashed var(--primary);border-radius:14px;background:var(--surface);color:var(--primary);font-family:inherit;text-align:start;cursor:pointer;flex-shrink:0;}
+.create-invite-row:disabled{opacity:.5;cursor:default;}
+.create-invite-row>.ms{flex-shrink:0;}
+.create-invite-text{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.create-invite-title{font-size:14px;font-weight:700;}
+.create-invite-sub{font-size:12px;color:var(--outline);}
 .plan-charge-rule{font-size:12px;color:var(--outline);text-align:center;margin-bottom:6px;}
 
 /* 사장님 대시보드 (js/store-dashboard.js) */

@@ -822,6 +822,10 @@ I18N_PACK("pt",{
 "보낸 지 1시간이 지난 메시지는 수정할 수 없어요":"As mensagens só podem ser editadas até 1 hora após o envio",
 "이 메시지는 더 수정할 수 없어요":"Esta mensagem não pode mais ser editada",
 "수정했지만 번역하지 못했어요. 상대에게는 원문으로 보여요":"Editada, mas não foi possível traduzir. Os outros verão o texto original.",
-"탈퇴한 회원":"Conta excluída"
+"탈퇴한 회원":"Conta excluída",
+"단체방 만들고 링크·QR로 초대하기":"Criar um grupo e convidar por link ou QR",
+"아무도 안 골라도 돼요. 초대받은 사람은 가입 없이 이름만 넣고 들어와요":"Não precisa escolher ninguém. Os convidados entram só com o nome, sem cadastro",
+"아무도 고르지 않았어요. 단체방을 만들고 링크·QR로 초대할까요?":"Você não escolheu ninguém. Criar um grupo e convidar por link ou QR?",
+"채팅방을 만들지 못했어요. 다시 시도해주세요":"Não foi possível criar a conversa. Tente novamente"
 }
 });
