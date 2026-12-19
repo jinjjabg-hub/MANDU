@@ -19,6 +19,8 @@ const _va={on:false,listening:false,rec:null,room:null,silent:0,idle:null,myTs:0
 
 function voiceAutoEnabled(){try{return localStorage.getItem('mandu_voice_auto')!=='0';}catch(e){return true;}}
 function _voiceAutoSetEnabled(on){try{localStorage.setItem('mandu_voice_auto',on?'1':'0');}catch(e){}}
+// 지금 켜져 있는지(내 차례든 상대 차례든) — js/chat.js 알림음이 이때는 목소리 대신 기본음을 쓴다(마이크에 잡히지 않게)
+function voiceAutoIsOn(){return !!_va.on;}
 
 // 안드로이드 크롬은 조각마다 '지금까지 말한 전체'를 다시 주기도 한다 → 앞 내용을 포함하면 바꿔 끼우고, 새 내용만 뒤에 붙인다
 function _voiceMerge(results){
