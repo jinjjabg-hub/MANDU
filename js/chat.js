@@ -444,24 +444,70 @@ function showCreate(){
 }
 
 async function createRoom(){
-  if(selectedUsers.length===0){showToast(_L('대화 상대를 선택하세요!','Choose who to chat with!'));return;}
+  // 아무도 안 골랐으면: 단체방을 만들고 링크·QR로 초대할지 묻는다 (동료가 아직 만두에 없을 때 — 예전엔 여기서 멈췄다)
+  if(selectedUsers.length===0){
+    if(confirm(_L('아무도 고르지 않았어요. 단체방을 만들고 링크·QR로 초대할까요?','You haven\'t picked anyone. Create a group and invite people by link or QR?')))await createInviteRoom();
+    return;
+  }
   const lectureEl=document.getElementById('create-lecture');
   const isLecture=!!(lectureEl&&lectureEl.checked);
   if(selectedUsers.length===1&&!isLecture){await startDM(selectedUsers[0]);return;}
-  const name=document.getElementById('group-name').value.trim()||'그룹 채팅';
-  const members=[currentUser.uid].concat(selectedUsers.map(function(u){return u.uid;}));
+  await _createGroupRoom(selectedUsers);
+}
+// 단체방 만들기 — 방 이름은 적은 것(없으면 '그룹 채팅'). users 가 비어 있으면 나 혼자인 단체방(firestore.rules: 내가 멤버면 된다).
+// 만들면 그 방을 열고 방 ID를 돌려준다. 못 만들면 안내하고 ''. 두 번 눌러 방이 두 개 생기지 않게 만드는 동안은 다시 받지 않는다.
+let _creatingRoom=false;
+async function _createGroupRoom(users){
+  if(_creatingRoom)return '';
+  const nameEl=document.getElementById('group-name'),lectureEl=document.getElementById('create-lecture');
+  const isLecture=!!(lectureEl&&lectureEl.checked);
+  const name=nameEl.value.trim()||'그룹 채팅';
+  const members=[currentUser.uid].concat(users.map(function(u){return u.uid;}));
   const memberNames={[currentUser.uid]:currentUser.displayName};
   const memberPhotos={[currentUser.uid]:currentUser.photoURL||''};
-  selectedUsers.forEach(function(u){memberNames[u.uid]=u.displayName;memberPhotos[u.uid]=u.photoURL||'';});
+  users.forEach(function(u){memberNames[u.uid]=u.displayName;memberPhotos[u.uid]=u.photoURL||'';});
   const roomDoc={
     type:'group',name:name,members:members,memberNames:memberNames,memberPhotos:memberPhotos,
     lastMessage:'',lastMessageTime:firebase.firestore.FieldValue.serverTimestamp()
   };
   // 강의 방: 번역 글자는 방장(만든 사람) 한도에서 차감. schoolId 는 나중에 학교 요금제를 붙일 자리(지금은 비움)
   if(isLecture){roomDoc.roomType='lecture';roomDoc.ownerUid=currentUser.uid;roomDoc.schoolId=null;}
+  const btn=document.getElementById('create-invite-btn');
+  _creatingRoom=true;if(btn)btn.disabled=true;
+  let ref;
+  try{ref=await db.collection('rooms').add(roomDoc);}
+  catch(e){
+    console.warn('방 만들기 실패:',e);
+    _reportError('promise','방 만들기 실패: '+((e&&(e.code||e.message))||e),'');   // 운영자 화면 '최근 7일 오류'에 보이게
+    showToast(_L('채팅방을 만들지 못했어요. 다시 시도해주세요','Could not create the chat. Please try again.'));
+    return '';
+  }finally{_creatingRoom=false;if(btn)btn.disabled=false;}
   if(lectureEl)lectureEl.checked=false;
-  const ref=await db.collection('rooms').add(roomDoc);
+  nameEl.value='';   // 다음에 방을 만들 때 이번 이름이 남아 있지 않게
   openRoom(ref.id,name,'',true);
+  return ref.id;
+}
+// 방 만들기 화면의 [단체방 만들고 링크·QR로 초대하기]: 고른 친구가 있으면 함께, 없으면 나 혼자인 단체방을 만들고
+// 그 방을 연 뒤 바로 초대 시트(showRoomInvite)를 띄운다. 링크·QR로 들어온 사람은 가입 없이 이름만 넣고 들어온다(/api/rooms/join).
+async function createInviteRoom(){
+  if(!currentUser||currentUser.isAnonymous){showToast(_L('로그인한 뒤 사용할 수 있어요','Please sign in first'));return;}
+  const roomId=await _createGroupRoom(selectedUsers.slice());
+  if(!roomId)return;
+  // 초대 시트는 방 정보(_currentRoomData)를 보고 열린다 — 방을 막 열었으니 방 정보가 올 때까지 잠깐 기다린다
+  if(await _waitRoomData(roomId))showRoomInvite();
+  else if(currentRoomId===roomId)showToast(_L('초대 링크를 만들지 못했어요. 잠시 후 다시 시도해주세요','Could not create the invite link. Please try again.'));
+}
+// openRoom 이 구독한 방 정보가 도착할 때까지 기다린다(최대 ms). 그 사이 다른 방으로 옮기면 false
+function _waitRoomData(roomId,ms){
+  const until=Date.now()+(ms||8000);
+  return new Promise(function(resolve){
+    (function check(){
+      if(currentRoomId!==roomId)return resolve(false);
+      if(_currentRoomData)return resolve(true);
+      if(Date.now()>until)return resolve(false);
+      setTimeout(check,150);
+    })();
+  });
 }
 
 // 방을 열면 그 방의 알림을 알림창에서 지운다 (안드로이드는 알림 개수가 아이콘 숫자가 되므로 함께 줄어든다)

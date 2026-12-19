@@ -99,8 +99,8 @@ function openInBrowser(){
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <!-- 화면 문구: 한국어·영어 + 필요한 언어 파일 하나만 받는다(원본 i18n.js → tests/frontend/i18n-build.mjs 가 만듦) -->
-<script src="i18n/core.js?v=20"></script>
-<link rel="stylesheet" href="style.css?v=19">
+<script src="i18n/core.js?v=21"></script>
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="mandu-logo" viewBox="0 0 200 200"><ellipse cx="100" cy="88" rx="72" ry="70" fill="#6b38d4"/>
@@ -774,6 +774,8 @@ function openInBrowser(){
   </div>
   <div class="create-field"><input class="create-input" id="group-name" placeholder="채팅방 이름 (여러 명일 때)" data-i18n-placeholder="create_group_name_placeholder"></div>
   <label class="create-lecture-row"><input type="checkbox" id="create-lecture"><span class="create-lecture-text"><span class="create-lecture-title" data-i18n="create_lecture_label">강의 방으로 만들기</span><span class="create-lecture-sub" data-i18n="create_lecture_sub">학생들이 보낸 메시지의 번역도 내(방장) 한도에서 차감돼요</span></span></label>
+  <!-- 아무도 안 골라도 단체방을 만들고 바로 링크·QR 초대 (js/chat.js createInviteRoom) — 동료가 아직 만두에 없을 때 -->
+  <button class="create-invite-row" id="create-invite-btn" onclick="createInviteRoom()"><span class="ms">qr_code_2</span><span class="create-invite-text"><span class="create-invite-title" data-l="Create a group and invite by link or QR">단체방 만들고 링크·QR로 초대하기</span><span class="create-invite-sub" data-l="No need to pick anyone. Invited people join with just a name, no sign-up">아무도 안 골라도 돼요. 초대받은 사람은 가입 없이 이름만 넣고 들어와요</span></span></button>
   <div class="section-lbl" data-i18n="create_select_user_label">대화 상대 선택</div>
   <div class="scroll-area" id="select-user-list"></div>
   <button class="create-done-btn" onclick="createRoom()" data-i18n="create_done_btn">채팅방 만들기</button>
@@ -1327,7 +1329,7 @@ function openInBrowser(){
 <script src="js/store.js?v=8"></script>
 <script src="js/photo-translate.js?v=2"></script>
 <script src="js/login-extra.js?v=12"></script>
-<script src="js/chat.js?v=25"></script>
+<script src="js/chat.js?v=26"></script>
 <script src="js/translate-base.js?v=3"></script>
 <script src="js/referral.js?v=20"></script>
 <script src="js/translate.js?v=16"></script>

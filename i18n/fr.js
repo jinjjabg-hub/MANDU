@@ -822,6 +822,10 @@ I18N_PACK("fr",{
 "보낸 지 1시간이 지난 메시지는 수정할 수 없어요":"Les messages ne peuvent être modifiés que dans l'heure suivant leur envoi",
 "이 메시지는 더 수정할 수 없어요":"Ce message ne peut plus être modifié",
 "수정했지만 번역하지 못했어요. 상대에게는 원문으로 보여요":"Modifié, mais la traduction a échoué. Les autres verront le texte original.",
-"탈퇴한 회원":"Compte supprimé"
+"탈퇴한 회원":"Compte supprimé",
+"단체방 만들고 링크·QR로 초대하기":"Créer un groupe et inviter par lien ou QR",
+"아무도 안 골라도 돼요. 초대받은 사람은 가입 없이 이름만 넣고 들어와요":"Inutile de choisir quelqu'un. Les invités rejoignent avec un simple nom, sans inscription",
+"아무도 고르지 않았어요. 단체방을 만들고 링크·QR로 초대할까요?":"Vous n'avez choisi personne. Créer un groupe et inviter par lien ou QR ?",
+"채팅방을 만들지 못했어요. 다시 시도해주세요":"Impossible de créer la discussion. Réessayez"
 }
 });
