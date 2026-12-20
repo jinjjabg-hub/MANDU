@@ -101,7 +101,7 @@ Caption box at bottom: "크게 말한다고 들리는 건 아니었다."
 
 ## 마지막 카드
 
-1편 마지막 카드 문구를 그대로 쓰되, 아래 한 줄을 더합니다.
+완성된 마지막 카드(`ending-card/ending-card.png` 사진, `ending-card.mp4` 영상)를 그대로 붙입니다. (선택) 이 편 기능을 한 줄 더 보여 주고 싶으면 캡션이나 6컷 자막에 아래 문구를 쓰세요.
 
 ```
 Add a small line under the headline: "한국어로 한 번 쓰면, 직원마다 자기 나라 말로"

@@ -98,7 +98,7 @@ Caption box at bottom: "그날 기사님은 미터기를 켜지 않았다."
 
 ## 마지막 카드
 
-1편 마지막 카드 문구를 그대로 씁니다(만두 캐릭터 + "말이 달라도, 마음은 바로 전해지게").
+완성된 마지막 카드를 그대로 붙입니다: `ending-card/ending-card.png`(사진) 또는 `ending-card/ending-card.mp4`(통통 튀는 영상).
 
 ## 인스타그램 글(캡션) 예시
 

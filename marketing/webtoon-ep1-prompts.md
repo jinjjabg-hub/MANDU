@@ -109,12 +109,14 @@ Caption box: "그 손님, 구독자 80만 여행 유튜버였다."
 
 ## 마지막 카드 (7장째)
 
+> **완성본이 있습니다**: `ending-card/ending-card.png`(사진)·`ending-card/ending-card.mp4`(통통 튀는 7초 영상). 아래 문구는 그림 AI로 따로 만들고 싶을 때만 쓰세요.
+
 ```
 Final card, vertical 4:5. Clean flat design, warm cream background.
 A cute steamed dumpling (mandu) mascot character in the center, smiling and waving,
 with small speech bubbles around it in many languages (Hello, こんにちは, 你好, Xin chào, Hola).
 Bold Korean headline at top: "말이 달라도, 마음은 바로 전해지게"
-Below: "만두 — 19개 언어 번역 메신저"
+Below: "만두 — 25개 언어 번역 메신저"
 Small text at bottom: "mandu.bizmy.net"
 ```
 

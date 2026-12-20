@@ -100,7 +100,7 @@ Caption box at bottom: "실력이 없던 게 아니었다. 들리지 않았을 �
 
 ## 마지막 카드
 
-1편 마지막 카드 문구를 그대로 쓰되, 아래 한 줄을 더하면 학교·교수님 대상 홍보가 됩니다.
+완성된 마지막 카드(`ending-card/ending-card.png` 사진, `ending-card.mp4` 영상)를 그대로 붙입니다. (선택) 이 편 기능을 한 줄 더 보여 주고 싶으면 캡션이나 6컷 자막에 아래 문구를 쓰세요.
 
 ```
 Add a small line under the headline: "만두 클래스 — 교수님 말이 22개 언어 실시간 자막으로"
