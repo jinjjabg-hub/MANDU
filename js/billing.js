@@ -281,12 +281,13 @@ function selectPlanCard(key,el){
 // 흐름: 서버 /prepare(주문·customerKey 발급) → 포트원 카드 등록창(결제대행사: NHN KCP) → redirectUrl 복귀
 //       → 서버 /confirm(빌링키 검증 + 첫 달 결제 + 플랜 기록) → 화면 갱신
 // 상점 ID·채널 키는 공개돼도 되는 값 (포트원 콘솔 > 결제 연동 > 연동 정보).
-// 지금 채널은 "MANDU KCP 테스트"(테스트 모드) — 카드사 심사·계약이 끝나면 실연동 채널 키로 교체.
-// 서버 환경변수 PORTONE_API_SECRET 은 같은 상점의 V2 API Secret 이어야 함. 채널 키가 비어 있으면 결제창을 열지 않음.
+// 정기결제(빌링)는 실연동 채널 "MANDU KCP 정기결제"(NHN KCP kcp_v2, 상점아이디 IPE7Z).
+// 정기자동결제 그룹 IPE7Z1057602 은 KCP 상점관리자에 '등록요청' 중 — 승인 여부 확인 필요.
+// 서버 환경변수 PORTONE_API_SECRET 은 같은 상점(실연동)의 V2 API Secret 이어야 함. 채널 키가 비어 있으면 결제창을 열지 않음.
 const PORTONE_STORE_ID='store-81501bc3-d46a-4bbf-8c19-c1d2265dfa2e';
-const PORTONE_CHANNEL_KEY='channel-key-e9829a19-f375-417e-aaaf-9850a36a1da4'; // KCP 테스트 채널 (정기결제·빌링)
-// 1회 결제(일반결제) 채널 — KCP는 정기결제와 일반결제의 사이트코드가 달라서 포트원 콘솔에 채널을 따로 추가한 뒤 그 키로 교체.
-// 따로 만들기 전까지는 같은 테스트 채널을 쓴다.
+const PORTONE_CHANNEL_KEY='channel-key-341fc621-0a29-4694-886c-6fbfbc67aa57'; // KCP 실연동 채널 (정기결제·빌링)
+// 1회 결제(일반결제) 채널 — KCP는 정기결제와 일반결제의 사이트코드가 달라서 채널을 따로 둔다.
+// 만두 일반결제 계약이 아직 없어(실연동 사이트코드 없음) 임시로 테스트 채널을 유지한다.
 const PORTONE_PAY_CHANNEL_KEY='channel-key-e9829a19-f375-417e-aaaf-9850a36a1da4';
 const PAY_API=SERVER_URL+'/api/pay';
 const PORTONE_SDK_URL='https://cdn.portone.io/v2/browser-sdk.js';
