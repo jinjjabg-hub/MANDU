@@ -10,6 +10,7 @@
 //  7) 사람이 입력한 값(이름·메시지·파일 이름 등)을 _esc() 없이 innerHTML 로 넣는 곳 (XSS 방지)
 //  8) 비밀 키(유료 API 키 등)가 저장소 파일에 들어간 곳, 브라우저가 구글 번역·사진 API를 직접 부르는 곳
 //  9) i18n/ 폴더(앱이 받는 언어 파일)가 원본 i18n.js 와 같은지 — 다르면 i18n-build.mjs 를 안 돌린 것
+// 11) 메시지 공감 이모지 목록이 앱(js/reactions.js)과 보안 규칙(firestore.rules)에서 같은지
 // 10) 번역 언어 목록이 곳마다 같은지 — 언어 선택 상자 5곳, 휴대폰 언어 감지(i18n.js), 링크 미리보기·소개 홈페이지의 "N개 언어"
 // 11) 만두 클래스 번역 언어 목록이 학생 화면·교수님 화면·보안 규칙에서 같은지, 학생 화면 문구(T)가 언어마다 다 있는지 (감사 CQ-01)
 // 12) 만두 클래스 두 화면(class/teacher.html·student.html)이 불러오는 파일: 있는지·?v= 표시, 문법, 없는 함수·변수,
@@ -266,6 +267,25 @@ function stripEsc(line) {
     if (stale.length || extra.length)
       bad('문구', `i18n/ 언어 파일이 원본 i18n.js 와 달라요(${[...stale, ...extra].slice(0, 4).join(', ')}${stale.length + extra.length > 4 ? ' 등' : ''}) — cd tests/frontend && node i18n-build.mjs 를 돌린 뒤 함께 커밋하세요`);
   }
+}
+
+// 11) 메시지 공감 이모지 — 앱 목록(js/reactions.js REACTIONS)·개수(REACTION_MAX)와 보안 규칙(firestore.rules)이 같은지.
+//     규칙에 빠진 이모지를 누르면 저장이 막혀 '공감을 남기지 못했어요'만 뜬다. 만두 스티커는 그림 파일이 있어야 한다.
+{
+  const K = '공감';
+  const rx = fs.readFileSync(path.join(ROOT, 'js/reactions.js'), 'utf8'), rules = fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8');
+  const items = t => [...(t || '').matchAll(/'([^']+)'/g)].map(m => m[1]);
+  const app = items((rx.match(/const REACTIONS=\[([\s\S]*?)\n\];/) || [])[1]);
+  const rule = items((rules.match(/function reactionList\(\) \{\s*return \[([\s\S]*?)\];/) || [])[1]);
+  if (!app.length || !rule.length) bad(K, 'js/reactions.js REACTIONS 또는 firestore.rules reactionList() 목록을 찾지 못했어요');
+  else {
+    if (new Set(app).size !== app.length) bad(K, 'js/reactions.js REACTIONS 에 같은 이모지가 두 번 있어요');
+    const miss = app.filter(x => !rule.includes(x)), extra = rule.filter(x => !app.includes(x));
+    if (miss.length || extra.length) bad(K, `js/reactions.js 와 firestore.rules reactionList() 의 이모지가 달라요(${[miss.length ? '규칙에 없음 ' + miss.join(' ') : '', extra.length ? '앱에 없음 ' + extra.join(' ') : ''].filter(Boolean).join(' / ')})`);
+    for (const x of app) if (/^mandu-/.test(x) && !fs.existsSync(path.join(ROOT, 'stickers', x + '.webp'))) bad(K, `stickers/${x}.webp 그림이 없어요`);
+  }
+  const max = (rx.match(/const REACTION_MAX=(\d+)/) || [])[1], ruleMax = (rules.match(/r is list && r\.size\(\) <= (\d+)/) || [])[1];
+  if (!max || max !== ruleMax) bad(K, `공감 개수가 달라요 — js/reactions.js REACTION_MAX ${max}, firestore.rules ${ruleMax}`);
 }
 
 // 10) 번역 언어 목록이 곳마다 같은지 (감사 MK-04) — 목록이 index.html 선택 상자 5곳과 i18n.js 에 따로 있고, 개수는 소개 문구에도 적혀 있다.
