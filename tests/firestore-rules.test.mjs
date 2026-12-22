@@ -1,5 +1,5 @@
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp, increment, arrayUnion, query, where, orderBy, getDocs, deleteField, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp, increment, arrayUnion, arrayRemove, query, where, orderBy, getDocs, deleteField, deleteDoc } from 'firebase/firestore';
 import { readFileSync } from 'fs';
 
 const env = await initializeTestEnvironment({ projectId: 'mandu-test',
@@ -328,6 +328,34 @@ await no('한도 안내 직접 쓰기', setDoc(doc(db('A'), 'users/A'), { quotaA
 await no('카카오 연결 표시 직접 쓰기', setDoc(doc(db('A'), 'users/A'), { kakaoLink:{ id:'1' } }, { merge:true }));
 await no('카카오 연결 기록 직접 쓰기', setDoc(doc(db('A'), 'kakao_links/1'), { uid:'A' }));
 await no('카카오 표 읽기', getDoc(doc(db('A'), 'kakao_pending/t')));
+console.log('== 메시지 공감 (js/reactions.js)');
+const rxPast = new Date(Date.now() - 3600e3), rxNow = new Date();
+await seed('rooms/RX', { type:'group', members:['A','B','N'], memberNames:{}, memberPhotos:{}, joinedAt:{ N: new Date(Date.now() - 60e3) } });
+await seed('rooms/RX/messages/m', { text:'안녕', uid:'A', createdAt: rxNow });
+await seed('rooms/RX/messages/old', { text:'옛날', uid:'A', createdAt: rxPast });
+await seed('rooms/RX/messages/del', { uid:'A', createdAt: rxNow, deleted:true, trDone:true });
+await seed('rooms/RX/messages/sys', { type:'system', text:'입장', createdAt: rxNow });
+const rx = (uid, m, data) => updateDoc(doc(db(uid), 'rooms/RX/messages/' + m), data);
+await ok('받은 메시지에 첫 공감', rx('B', 'm', { 'reactions.B': arrayUnion('❤️') }));
+await ok('공감 하나 더(만두 스티커)', rx('B', 'm', { 'reactions.B': arrayUnion('mandu-06') }));
+await ok('내 메시지에도 공감', rx('A', 'm', { 'reactions.A': arrayUnion('👍') }));
+await ok('공감 취소', rx('B', 'm', { 'reactions.B': arrayRemove('❤️') }));
+await no('남의 공감 지우기', rx('B', 'm', { 'reactions.A': deleteField() }));
+await no('남의 이름으로 공감', rx('B', 'm', { 'reactions.N': ['👍'] }));
+await no('공감 전체 덮어쓰기(남의 것 없애기)', rx('B', 'm', { reactions: { B:['👍'] } }));
+await no('목록에 없는 글자', rx('B', 'm', { 'reactions.B': ['광고 http://x.y'] }));
+await no('같은 공감 여러 번(숫자 부풀리기)', rx('B', 'm', { 'reactions.B': ['👍','👍'] }));
+await ok('10개까지', rx('B', 'm', { 'reactions.B': ['❤️','👍','✅','😂','😍','🙏','🥳','🫶','😘','🥰'] }));
+await no('11개', rx('B', 'm', { 'reactions.B': arrayUnion('😊') }));
+await no('공감하면서 글 바꾸기', rx('A', 'm', { 'reactions.A': ['✅'], text:'바꿈' }));
+await no('목록이 아닌 값', rx('B', 'm', { 'reactions.B': '👍' }));
+await no('방 밖 사람의 공감', rx('E', 'm', { 'reactions.E': ['👍'] }));
+await no('들어오기 전 메시지에 공감', rx('N', 'old', { 'reactions.N': ['👍'] }));
+await ok('들어온 뒤 메시지에 공감', rx('N', 'm', { 'reactions.N': ['👍'] }));
+await no('지운 메시지에 공감', rx('B', 'del', { 'reactions.B': ['👍'] }));
+await no('안내 글에 공감', rx('B', 'sys', { 'reactions.B': ['👍'] }));
+await no('공감을 미리 붙여 메시지 보내기', addDoc(collection(db('A'), 'rooms/RX/messages'), { text:'x', uid:'A', createdAt: serverTimestamp(), reactions:{ B:['❤️'] } }));
+
 console.log(`\n결과: 통과 ${pass} / 실패 ${fail}`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

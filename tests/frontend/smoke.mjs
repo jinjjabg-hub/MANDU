@@ -34,6 +34,8 @@ const CASES = [
     text: ['guest-start-btn', 'GUEST_T.th.start'] },
   { name: '한국어 휴대폰 → 언어 파일 안 받음', path: '/', onboarded: true, expect: 'login-screen', lang: 'ko', packs: [] },
   { name: '로그인 화면에서 화면 언어를 베트남어로 → 받은 뒤 적용', path: '/', onboarded: true, locale: 'en-US', expect: 'login-screen', switchTo: 'vi' },
+  // 메시지 공감(js/reactions.js): 저장(_saveReaction)만 가짜로 바꿔 칩·합계·내 것 표시·고르기·누른 사람 목록을 본다
+  { name: '메시지 공감 → 칩 표시·누르기·누른 사람 목록', path: '/', onboarded: true, expect: 'login-screen', reactions: true },
 ];
 const IGNORE = /net::ERR|Failed to load resource|CORS policy|ERR_NAME_NOT_RESOLVED|identitytoolkit|firestore\.googleapis|onrender\.com/i;
 
@@ -75,6 +77,27 @@ for (const c of ONLY === 'class' ? [] : CASES) {
     if (sw.error) why.push(`화면 언어 바꾸기 오류: ${sw.error}`);
     else if (sw.before !== 'undefined') why.push(`${c.switchTo} 파일을 처음부터 받아 둠(바꿀 때만 받아야 함)`);
     else if (sw.loaded !== 'object' || sw.uiLang !== c.switchTo || sw.sample !== sw.want) why.push(`화면 언어 바꾸기 실패: ${JSON.stringify(sw)}`);
+  }
+  if (c.reactions) {
+    const rx = await page.evaluate(() => {
+      const saved = [], q = s => document.querySelector('[data-mid=m1]').querySelectorAll(s);
+      currentUser = { uid: 'me' }; currentRoomId = 'r1'; _currentRoomData = { members: ['me', 'you'], memberNames: { me: '나', you: '<b>너</b>' } };
+      window._saveReaction = (room, msg, r, on) => { saved.push([room, msg, r, on].join()); return Promise.resolve(); };
+      const time = firebase.firestore.Timestamp.now();
+      renderMsg({ _id: 'm1', uid: 'you', text: '안녕', createdAt: time, trMode: 'send', trDone: true, reactions: { you: ['❤️', '<img>', 'mandu-06'], me: ['❤️'] } });
+      const chips = [...q('.rx-chip:not(.rx-tool)')].map(e => e.querySelector('.rx-n').textContent + (e.classList.contains('on') ? '*' : ''));
+      q('.rx-chip')[0].click();                                          // 내 ❤️ 취소
+      q('.rx-add')[0].click();                                           // 고르기 열기
+      const picks = document.querySelectorAll('.rx-grid .rx-pick').length;
+      document.querySelectorAll('.rx-grid .rx-pick')[1].click();         // 👍 남기기
+      q('.rx-tool')[1].click();                                          // 누른 사람
+      const people = [...document.querySelectorAll('.rx-person .rm-name')].map(e => e.textContent);
+      closeModSheet();
+      currentUser = null; currentRoomId = null; _currentRoomData = null;
+      return { chips: chips.join(), saved: saved.join(' '), all: picks === REACTIONS.length, people: people.join() };
+    }).catch(e => ({ error: e.message.split('\n')[0] }));
+    const want = { chips: '2*,1', saved: 'r1,m1,❤️,false r1,m1,👍,true', all: true, people: '<b>너</b>,나' };
+    if (JSON.stringify(rx) !== JSON.stringify(want)) why.push(`공감 결과 ${JSON.stringify(rx)} (기대: ${JSON.stringify(want)})`);
   }
   if (!r.vis.includes(c.expect)) why.push(`보여야 할 화면 ${c.expect} 대신 [${r.vis}]`);
   if (c.lang && r.lang !== c.lang) why.push(`화면 언어 ${r.lang} (기대: ${c.lang})`);

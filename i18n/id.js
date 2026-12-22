@@ -828,6 +828,11 @@ I18N_PACK("id",{
 "보낸 지 1시간이 지난 메시지는 수정할 수 없어요":"Pesan hanya dapat diedit dalam 1 jam setelah dikirim",
 "이 메시지는 더 수정할 수 없어요":"Pesan ini tidak dapat diedit lagi",
 "수정했지만 번역하지 못했어요. 상대에게는 원문으로 보여요":"Sudah diedit, tetapi tidak dapat diterjemahkan. Orang lain akan melihat teks aslinya.",
+"공감 남기기":"Beri reaksi",
+"공감 더 보기":"Reaksi lainnya",
+"공감한 사람":"Yang memberi reaksi",
+"한 메시지에 공감은 {n}개까지 남길 수 있어요":"Anda dapat memberi hingga {n} reaksi per pesan",
+"공감을 남기지 못했어요. 잠시 후 다시 해 주세요":"Tidak dapat memberi reaksi. Coba lagi nanti.",
 "탈퇴한 회원":"Akun yang dihapus"
 }
 });

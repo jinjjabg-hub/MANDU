@@ -507,6 +507,31 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 .sticker-item:active{background:var(--surface-container);transform:scale(.92);}
 .sticker-item img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;}
 .msg-bubble.sticker-bubble{padding:0;background:none !important;border:none !important;}
+/* 메시지 공감 (js/reactions.js): 칩 줄, 받은 메시지의 작은 단추, 고르기 */
+.rx-row{order:20;display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;}
+.mine .rx-row{justify-content:flex-end;}
+.rx-chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:30px;min-width:34px;padding:0 9px;border-radius:100px;border:1.5px solid transparent;background:var(--surface-container);color:var(--on-surface-variant);font-family:inherit;cursor:pointer;}
+.rx-chip.on{border-color:var(--primary);color:var(--primary);background:color-mix(in srgb,var(--primary) 14%,var(--surface));}
+.rx-chip:active,.rx-pick:active{transform:scale(.92);}
+.rx-n{font-size:12px;font-weight:700;}
+.rx-tool{padding:0;color:var(--outline);}
+.rx-tool .ms{font-size:18px;}
+.rx-ico{font-size:16px;line-height:1;display:inline-flex;align-items:center;justify-content:center;}
+.rx-ico img{width:22px;height:22px;object-fit:contain;display:block;}
+.msg-side{display:flex;flex-direction:column;align-items:flex-start;flex-shrink:0;}
+.rx-add{border:none;background:none;color:var(--outline);opacity:.7;padding:4px;margin:0 0 1px -4px;display:flex;cursor:pointer;border-radius:50%;}
+.rx-add .ms{font-size:18px;}
+.has-rx .rx-add,.msg-deleted .rx-add{display:none;}
+.rx-bar{display:flex;justify-content:space-between;gap:2px;padding:0 6px 8px;margin-bottom:4px;border-bottom:1px solid var(--outline-variant);}
+.rx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:4px;padding:0 6px 6px;}
+.rx-pick{border:none;background:none;border-radius:14px;height:46px;min-width:0;flex:1 1 0;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;color:var(--on-surface-variant);}
+.rx-pick .rx-ico{font-size:27px;}
+.rx-pick .rx-ico img{width:36px;height:36px;}
+.rx-pick.on{background:color-mix(in srgb,var(--primary) 18%,var(--surface));}
+.rx-more .ms{background:var(--surface-container);border-radius:50%;padding:5px;}
+.rx-person{padding:8px 12px;}
+.rx-person-list{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:50%;}
+.rx-person-list .rx-ico{font-size:20px;}
 /* 지운 메시지 (js/msg-delete.js) */
 .msg-bubble.msg-deleted-bubble{display:flex;align-items:center;gap:4px;background:none !important;color:var(--outline) !important;border:1.5px dashed var(--outline-variant) !important;font-style:italic;font-size:13px;}
 .msg-deleted-bubble .ms{font-size:15px;}

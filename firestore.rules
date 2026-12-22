@@ -205,7 +205,7 @@ service cloud.firestore {
           && request.resource.data.get('createdAt', null) == request.time
           && uploadUrlOk(request.resource.data.get('imageUrl', ''))
           && uploadUrlOk(request.resource.data.get('fileUrl', ''))
-          && !request.resource.data.keys().hasAny(['translations', 'trEngine', 'trDone', 'trCharged', 'trClaimAt', 'untranslated', 'trReason', 'trPaidBy', 'trLangs'])
+          && !request.resource.data.keys().hasAny(['translations', 'trEngine', 'trDone', 'trCharged', 'trClaimAt', 'untranslated', 'trReason', 'trPaidBy', 'trLangs', 'reactions'])   // 공감도 만들 때는 넣을 수 없다(남의 공감 꾸미기 방지)
           && request.resource.data.get('trMode', 'send') == 'send'
           && (
             (request.resource.data.get('uid', null) == request.auth.uid
@@ -227,8 +227,37 @@ service cloud.firestore {
               && autoLinkOk(request.resource.data,
                    get(/databases/$(database)/documents/public_profiles/$(request.resource.data.asUid)).data.get('store', {})))
           );
-        allow update, delete: if false;
+        // 고치기: 공감(reactions)만. 글·번역은 서버만 고친다. 볼 수 있는 메시지(들어온 뒤)에, 지운 메시지·안내 글이 아닐 때.
+        allow update: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.members
+          && (!(request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.get('joinedAt', {}))
+              || resource.data.createdAt >= get(/databases/$(database)/documents/rooms/$(roomId)).data.joinedAt[request.auth.uid])
+          && resource.data.get('deleted', false) != true
+          && resource.data.get('type', '') != 'system'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          && reactionsOk();
+        allow delete: if false;
       }
+    }
+
+    // 메시지 공감 — reactions.{uid} = ['❤️','👍']. 내 칸만, 정해 둔 이모지만, 겹치지 않게 10개까지(앱 js/reactions.js REACTION_MAX 와 같게).
+    function reactionsOk() {
+      return request.resource.data.reactions is map
+        && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid])
+        && myReactionsOk(request.resource.data.reactions.get(request.auth.uid, []));
+    }
+    function myReactionsOk(r) {
+      return r is list && r.size() <= 10 && r.toSet().size() == r.size() && r.hasOnly(reactionList());
+    }
+    // 앱 js/reactions.js REACTIONS 와 같은 목록 (다르면 자동 검사 tests/frontend/check.mjs 가 실패한다)
+    function reactionList() {
+      return [
+        '❤️','👍','✅','😂','😍','🙏','mandu-06',
+        '🥳','🫶','😘','🥰','😊','👏','🙌','👌','💪','🤝','✌️','🫡','🙇',
+        '😀','🤣','😎','🤩','🤗','😋','😅','😮','😱','🤔','👀','🥺','😢','😭','😴','😡',
+        '💯','🔥','🎉','⭐','💐','🎁','☕','🍀','❌','❓',
+        'mandu-01','mandu-02','mandu-05','mandu-09','mandu-11','mandu-12','mandu-14','mandu-15','mandu-16','mandu-17','mandu-20','mandu-24'
+      ];
     }
 
     function uploadUrlOk(u) {

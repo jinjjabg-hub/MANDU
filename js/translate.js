@@ -325,7 +325,12 @@ function renderMsg(d,skipTranslate){
   timeEl.textContent=d.createdAt?d.createdAt.toDate().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'';
   if(d.auto)timeEl.textContent=_L('자동 메시지','Auto message')+(timeEl.textContent?' · '+timeEl.textContent:'');
   if(d.edited&&!d.deleted)timeEl.textContent=_msgEditedLabel()+(timeEl.textContent?' · '+timeEl.textContent:'');   // 보낸 사람이 고친 메시지 (js/msg-edit.js)
-  row.appendChild(b);row.appendChild(timeEl);w.appendChild(row);container.appendChild(w);
+  row.appendChild(b);
+  if(!mine&&d._id){   // 받은 메시지: 시간 위에 작은 공감 단추 (js/reactions.js)
+    const side=document.createElement('div');side.className='msg-side';
+    side.appendChild(_reactionAddBtn(w,d));side.appendChild(timeEl);row.appendChild(side);
+  }else row.appendChild(timeEl);
+  w.appendChild(row);container.appendChild(w);
   // 첫 화면 안내 메시지의 링크 버튼 (https 주소만)
   if(d.auto==='welcome'&&d.link){
     const lu=_safeHttpsUrl(d.link);
@@ -339,6 +344,7 @@ function renderMsg(d,skipTranslate){
   // 사진 속 글자 번역 버튼은 숨김 (사진은 대부분 번역보다 공유 목적). 다시 켜려면 아래 줄의 주석만 풀면 된다.
   // if(d.imageUrl)_attachImageTranslate(w,d.imageUrl);
   _attachMsgMenu(b,d,mine);
+  _paintReactions(w,d);   // 공감 칩 (js/reactions.js)
   if(!d.imageUrl&&!d.fileUrl&&d.text)attachLinkPreview(w,d.text);
   if(mine){
     lastMyMsgWrap=w;

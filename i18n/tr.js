@@ -828,6 +828,11 @@ I18N_PACK("tr",{
 "보낸 지 1시간이 지난 메시지는 수정할 수 없어요":"Mesajlar yalnızca gönderildikten sonraki 1 saat içinde düzenlenebilir",
 "이 메시지는 더 수정할 수 없어요":"Bu mesaj artık düzenlenemez",
 "수정했지만 번역하지 못했어요. 상대에게는 원문으로 보여요":"Düzenlendi ancak çevrilemedi. Diğerleri orijinal metni görecek.",
+"공감 남기기":"İfade bırak",
+"공감 더 보기":"Diğer ifadeler",
+"공감한 사람":"İfade bırakanlar",
+"한 메시지에 공감은 {n}개까지 남길 수 있어요":"Bir mesaja en fazla {n} ifade bırakabilirsiniz",
+"공감을 남기지 못했어요. 잠시 후 다시 해 주세요":"İfade bırakılamadı. Lütfen daha sonra tekrar deneyin.",
 "탈퇴한 회원":"Silinmiş hesap"
 }
 });

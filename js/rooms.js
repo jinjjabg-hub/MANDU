@@ -274,7 +274,9 @@ function _attachMsgMenu(el,d,mine){
     }
     if(mine&&_canEditMsg(d,w))items.push(_msgEditMenuItem(d,w));   // 보낸 메시지 고치기 (js/msg-edit.js)
     if(mine&&_canDeleteMsg(d,w))items.push(_msgDeleteMenuItem(d,w));   // 보낸 메시지 지우기 (js/msg-delete.js)
-    if(items.length)_modSheet(_L('메시지','Message'),items);
+    const react=_canReact(d,w);
+    if(items.length||react)_modSheet(_L('메시지','Message'),items);
+    if(react)_addReactionBar(w,d);   // 맨 위 공감 줄 (js/reactions.js)
   };
   el.addEventListener('contextmenu',function(e){e.preventDefault();open();});
   let tm=null;

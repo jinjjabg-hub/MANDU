@@ -816,6 +816,7 @@ function loadMessages(keepLimit){
   container.innerHTML='';
   if(unsubMsg)unsubMsg();
   let firstLoad=true;
+  const bodySigs={};   // 메시지마다 공감을 뺀 내용 (js/reactions.js _msgBodySig)
   const AUTO_TRANSLATE_RECENT=20; // 방 열 때 자동번역은 최근 N개까지만 — 그 이전은 선택
   const banner=document.createElement('div');
   banner.style.cssText='text-align:center;margin:6px auto 16px;display:none;';
@@ -834,29 +835,36 @@ function loadMessages(keepLimit){
   unsubMsg=q.orderBy('createdAt','asc').limitToLast(msgLimit)
     .onSnapshot(function(snap){
       const changes=snap.docChanges().filter(function(c){return c.type==='added';});
-      // 보낸 사람이 메시지를 고치면(서버가 editCount 를 올림) 그 말풍선을 새 글로 다시 그린다 (js/msg-edit.js)
+      // 바뀐 메시지: 공감(js/reactions.js)만 바뀐 것은 칩만 다시 그리고, 아래의 번역·읽음 표시 등은 건드리지 않는다
+      const nearBottom=container.scrollHeight-container.scrollTop-container.clientHeight<80;
+      const mods=[],rxMods=[];
       snap.docChanges().forEach(function(c){
+        if(c.type==='removed'){delete bodySigs[c.doc.id];return;}
+        const sig=_msgBodySig(c.doc.data()),same=bodySigs[c.doc.id]===sig;
+        bodySigs[c.doc.id]=sig;
         if(c.type!=='modified')return;
+        rxMods.push(c);if(!same)mods.push(c);
+      });
+      // 보낸 사람이 메시지를 고치면(서버가 editCount 를 올림) 그 말풍선을 새 글로 다시 그린다 (js/msg-edit.js)
+      mods.forEach(function(c){
         const md=Object.assign(c.doc.data(),{_id:c.doc.id});if(!md.edited||md.deleted)return;
         const el=container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]');
         if(el&&el.dataset.ec!==String(Number(md.editCount)||0))_repaintEdited(el,md);
       });
       // 내가 보낸 메시지가 서버에 저장되면 진짜 보낸 시각으로 읽음 숫자를 다시 센다
-      snap.docChanges().forEach(function(c){
-        if(c.type!=='modified')return;
+      mods.forEach(function(c){
         const md=c.doc.data();if(md.uid!==currentUser.uid||!md.createdAt||!md.createdAt.toMillis)return;
         if(typeof voiceAutoMine==='function')voiceAutoMine(md.createdAt.toMillis());   // 차례대로 듣기(js/voice-auto.js)
         const el=container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]');
         if(el){el.dataset.ts=String(md.createdAt.toMillis());_paintReceipt(el);}
       });
       // 보낸 사람이 메시지를 지우면(서버가 deleted 로 바꿈) 그 자리를 '삭제된 메시지입니다'로 (js/msg-delete.js)
-      snap.docChanges().forEach(function(c){
-        if(c.type!=='modified'||!c.doc.data().deleted)return;
+      mods.forEach(function(c){
+        if(!c.doc.data().deleted)return;
         _paintDeleted(container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]'));
       });
       // 보낼 때 번역: 서버가 메시지에 번역을 붙이면(수정됨) 그 자리에 표시
-      snap.docChanges().forEach(function(c){
-        if(c.type!=='modified')return;
+      mods.forEach(function(c){
         const md=Object.assign(c.doc.data(),{_id:c.doc.id});if(md.trMode!=='send')return;
         const el=container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]');
         if(!el)return;
@@ -864,10 +872,13 @@ function loadMessages(keepLimit){
         renderServerTranslation(el,el.querySelector('.msg-bubble'),md,document.getElementById('my-lang').value,mine);
       });
       // AI 테스터 방: 서버가 내 메시지에 '테스터가 받은 번역'을 나중에 붙이면 그 자리에 표시
-      if(_isTesterRoom(currentRoomId))snap.docChanges().forEach(function(c){
-        if(c.type!=='modified')return;
+      if(_isTesterRoom(currentRoomId))mods.forEach(function(c){
         const el=container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]');
         if(el)_showTesterSeen(el,c.doc.data());
+      });
+      // 공감 칩 — 고친 메시지는 위에서 말풍선을 새로 만들므로 맨 나중에 그린다
+      rxMods.forEach(function(c){
+        _paintReactions(container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]'),Object.assign(c.doc.data(),{_id:c.doc.id}));
       });
       if(firstLoad){
         const total=changes.length;
@@ -919,7 +930,9 @@ function loadMessages(keepLimit){
       const wasFirst=firstLoad;
       firstLoad=false;
       // '이전 메시지 더 보기'로 다시 불러온 경우엔 맨 위에 머물러 이어서 읽게 한다
-      if(!(wasFirst&&msgLimit>MSG_PAGE))setTimeout(function(){container.scrollTop=container.scrollHeight;},300);
+      // 공감만 바뀌었으면 맨 아래를 보고 있을 때만 — 지난 대화를 읽는 중에 누가 공감을 눌러도 화면이 튀지 않게
+      const rxOnly=!wasFirst&&!changes.length&&!mods.length;
+      if(!(wasFirst&&msgLimit>MSG_PAGE)&&!(rxOnly&&!nearBottom))setTimeout(function(){container.scrollTop=container.scrollHeight;},300);
     },function(err){
       console.error('loadMessages 실패:',err);
       showToast(_L('메시지를 불러오지 못했어요','Couldn\'t load messages'));

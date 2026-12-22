@@ -828,6 +828,11 @@ I18N_PACK("pt",{
 "보낸 지 1시간이 지난 메시지는 수정할 수 없어요":"As mensagens só podem ser editadas até 1 hora após o envio",
 "이 메시지는 더 수정할 수 없어요":"Esta mensagem não pode mais ser editada",
 "수정했지만 번역하지 못했어요. 상대에게는 원문으로 보여요":"Editada, mas não foi possível traduzir. Os outros verão o texto original.",
+"공감 남기기":"Reagir",
+"공감 더 보기":"Mais reações",
+"공감한 사람":"Reações",
+"한 메시지에 공감은 {n}개까지 남길 수 있어요":"Você pode adicionar até {n} reações por mensagem",
+"공감을 남기지 못했어요. 잠시 후 다시 해 주세요":"Não foi possível reagir. Tente novamente mais tarde.",
 "탈퇴한 회원":"Conta excluída"
 }
 });

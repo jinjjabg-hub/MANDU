@@ -828,6 +828,11 @@ I18N_PACK("da",{
 "보낸 지 1시간이 지난 메시지는 수정할 수 없어요":"Beskeder kan kun redigeres inden for 1 time efter afsendelse",
 "이 메시지는 더 수정할 수 없어요":"Denne besked kan ikke længere redigeres",
 "수정했지만 번역하지 못했어요. 상대에게는 원문으로 보여요":"Redigeret, men kunne ikke oversættes. Andre ser den oprindelige tekst.",
+"공감 남기기":"Reager",
+"공감 더 보기":"Flere reaktioner",
+"공감한 사람":"Reaktioner",
+"한 메시지에 공감은 {n}개까지 남길 수 있어요":"Du kan tilføje op til {n} reaktioner pr. besked",
+"공감을 남기지 못했어요. 잠시 후 다시 해 주세요":"Kunne ikke reagere. Prøv igen senere.",
 "탈퇴한 회원":"Slettet konto"
 }
 });
