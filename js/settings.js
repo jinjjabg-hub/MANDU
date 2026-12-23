@@ -155,6 +155,7 @@ let _historyInited=false;
 function show(id){
   if(id!=='chat-screen'&&typeof voiceStopAll==='function')voiceStopAll();   // 대화방을 나가면 음성 듣기 멈춤(js/voice-auto.js)
   if(id!=='chat-screen'&&typeof cancelMsgEdit==='function')cancelMsgEdit();   // 고치던 메시지도 그만둔다(js/msg-edit.js)
+  if(id!=='chat-screen'&&typeof closeOneScreen==='function')closeOneScreen();   // 한 화면으로 대화도 닫는다(js/one-screen.js)
   SCREENS.forEach(function(s){document.getElementById(s).style.display='none';});
   const el=document.getElementById(id);
   el.style.display='flex';

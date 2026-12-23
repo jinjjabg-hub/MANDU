@@ -268,12 +268,12 @@ function _attachMsgMenu(el,d,mine){
     if(d.imageUrl)items.push({icon:'image',label:_L('이미지 주소 복사','Copy image link'),fn:function(){_copyText(d.imageUrl,_L('링크를 복사했어요','Link copied'));}});
     if(d.fileUrl)items.push({icon:'attach_file',label:_L('파일 링크 복사','Copy file link'),fn:function(){_copyText(d.fileUrl,_L('링크를 복사했어요','Link copied'));}});
     if(!mine&&w&&w._tr)items.push.apply(items,_translationMenuItems(w));
-    if(!mine&&d.uid){
+    if(!mine&&d.uid&&!d.spokenBy){   // 손님이 가게 기기에 한 말(spokenBy)은 보낸 계정이 가게라 신고·차단하지 않는다
       items.push({icon:'flag',label:_L('이 메시지 신고하기','Report this message'),fn:function(){askReport({type:'message',targetUid:d.uid,messageText:d.text||d.imageUrl||d.fileUrl||(d.sticker?'[sticker] '+d.sticker:'')||'',messageTime:d.createdAt||null});}});
       if(currentUser&&!currentUser.isAnonymous&&!isBlocked(d.uid))items.push({icon:'block',label:_L('보낸 사람 차단하기','Block sender'),danger:true,fn:function(){blockUser(d.uid);}});
     }
     if(mine&&_canEditMsg(d,w))items.push(_msgEditMenuItem(d,w));   // 보낸 메시지 고치기 (js/msg-edit.js)
-    if(mine&&_canDeleteMsg(d,w))items.push(_msgDeleteMenuItem(d,w));   // 보낸 메시지 지우기 (js/msg-delete.js)
+    if(_canDeleteMsg(d,w))items.push(_msgDeleteMenuItem(d,w));   // 보낸 메시지 지우기 (js/msg-delete.js)
     const react=_canReact(d,w);
     if(items.length||react)_modSheet(_L('메시지','Message'),items);
     if(react)_addReactionBar(w,d);   // 맨 위 공감 줄 (js/reactions.js)

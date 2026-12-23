@@ -103,6 +103,7 @@ async function joinByInvite(){
 }
 
 function handleBack(){
+  if(oneScreenIsOn()){closeOneScreen();return;}   // 한 화면으로 대화 중이면 그 화면만 닫는다 (js/one-screen.js)
   // 손님은 바로 첫 화면으로 보내지 않고 '대화 끝' 화면(가입·앱 받기)을 먼저 보여 준다 (js/guest-exit.js)
   if(isGuest){showGuestExit();}else{currentTab='chats';showMain();}
 }
@@ -133,6 +134,7 @@ function loadRooms(){
           if(!r.lastMessageTime||!r.lastMessageUid||r.lastMessageUid===currentUser.uid)return;
           if(chatOpen&&c.doc.id===currentRoomId)return; // 열린 방은 메시지 리스너가 소리를 냄
           if(isRoomMuted(c.doc.id))return; // 알림 끈 방
+          if(oneScreenLast(r))return; // 가게 기기 한 대로 마주 보고 하는 대화 — 소리 내지 않는다 (js/one-screen.js)
           const ms=r.lastMessageTime.toMillis();
           if(ms>(_roomLastSoundMs[c.doc.id]||0)&&ms>_roomsSoundReadyAt)playNotificationSound(c.doc.id);
         });
@@ -511,10 +513,10 @@ function _memberLabel(data,uid,fallback,opts){
 }
 function _senderName(uid,fallback){return _memberLabel(_currentRoomData,uid,fallback);}
 // 채팅 목록 미리보기: 단톡방이면 '보낸 사람: 내용'. 미리보기 글은 방 멤버가 적는 값이라, 누가 적었는지(lastMessageUid —
-// 보안 규칙상 미리보기를 바꾼 본인으로만 적힌다)를 앞에 보여 준다.
+// 보안 규칙상 미리보기를 바꾼 본인으로만 적힌다)를 앞에 보여 준다. 한 화면으로 대화(js/one-screen.js)는 가게 계정이 손님 말도 적으므로 이름을 빼고 글만.
 function _previewText(r){
   const msg=String(r.lastMessage||'');
-  if(r.type!=='group'||!r.lastMessageUid)return msg;
+  if(r.type!=='group'||!r.lastMessageUid||oneScreenLast(r))return msg;
   const who=r.lastMessageUid===currentUser.uid?_L('나','Me'):_memberLabel(r,r.lastMessageUid,'');
   return who+': '+msg;
 }
@@ -739,6 +741,7 @@ whenAllLoaded(function(){
   setTimeout(_checkEdgeToEdge,1500);setTimeout(_checkEdgeToEdge,4000);   // 로그인·화면 그려진 뒤 한 번 더(아래 메뉴 줄이 늦게 나타나는 경우)
 });
 function openRoom(roomId,name,photo,isGroup){
+  closeOneScreen();   // 다른 방 알림을 눌러 옮겨 왔을 때 (js/one-screen.js)
   _clearRoomNotifications(roomId);
   setTimeout(_checkEdgeToEdge,800);   // 입력창이 가려지는지 확인(위)
   // 알림 허용은 처음 대화방에 들어갈 때 묻는다(가입 직후에 묻지 않음 — js/account.js initFCM)
@@ -748,7 +751,7 @@ function openRoom(roomId,name,photo,isGroup){
   _updateChatBell();
   _chatRawName=name;_chatIsGroup=!!isGroup;
   _renderChatHeader(null);
-  updateRoomLangNote(null);
+  updateRoomLangNote(null);oneScreenOnRoom(null);
   const icon=document.getElementById('chat-icon');
   icon.textContent='';
   const safePhoto=_safeUrl(photo);
@@ -768,6 +771,7 @@ function openRoom(roomId,name,photo,isGroup){
     _renderChatHeader(data);
     updateReadReceipt(data.readBy||{});
     syncMyRoomLang(roomId,data);updateRoomLangNote(data); // 내 언어 적기 + "이 방은 N개 언어로 번역됩니다"
+    oneScreenOnRoom(data);   // [한 화면으로 대화] 단추 · 손님 폰의 대화 저장 안내 (js/one-screen.js)
   },function(err){console.error('room listener 실패:',err);});
 }
 
@@ -868,7 +872,7 @@ function loadMessages(keepLimit){
         const md=Object.assign(c.doc.data(),{_id:c.doc.id});if(md.trMode!=='send')return;
         const el=container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]');
         if(!el)return;
-        const mine=md.uid===currentUser.uid;
+        const mine=_speakerUid(md)===currentUser.uid;
         renderServerTranslation(el,el.querySelector('.msg-bubble'),md,document.getElementById('my-lang').value,mine);
       });
       // AI 테스터 방: 서버가 내 메시지에 '테스터가 받은 번역'을 나중에 붙이면 그 자리에 표시
@@ -916,19 +920,22 @@ function loadMessages(keepLimit){
           banner.appendChild(btn);
         }
       }else{
-        let gotOthers=false,othersMs=0;
+        let gotOthers=false,gotTurn=false,othersMs=0;
         changes.forEach(function(c){
           const md=Object.assign(c.doc.data(),{_id:c.doc.id});
           renderMsg(md);
-          if(md.uid!==currentUser.uid){gotOthers=true;if(md.createdAt&&md.createdAt.toMillis)othersMs=Math.max(othersMs,md.createdAt.toMillis());}
-          if(md.uid&&md.uid!==currentUser.uid&&!isRoomMuted(currentRoomId))playNotificationSound(currentRoomId);
+          if(md.uid!==currentUser.uid)gotOthers=true;
+          if(md.one){if(!oneScreenIsOn())oneScreenHeard(md);return;}   // 같은 자리에서 가게 기기에 한 말 — 소리·내 차례 없음 (js/one-screen.js)
+          if(md.uid!==currentUser.uid){gotTurn=true;if(md.createdAt&&md.createdAt.toMillis)othersMs=Math.max(othersMs,md.createdAt.toMillis());}
+          if(md.uid&&md.uid!==currentUser.uid&&!isRoomMuted(currentRoomId)&&!oneScreenIsOn())playNotificationSound(currentRoomId);
         });
         // 방을 열어 둔 채 받은 메시지도 '읽음'으로 기록한다 (예전엔 방을 다시 열어야만 읽음이 됐다)
         if(gotOthers&&!document.hidden)markRead(currentRoomId);
-        if(gotOthers&&typeof voiceAutoOnOthers==='function')voiceAutoOnOthers(othersMs);   // 말하면 바로 보내기: 상대 메시지가 오면 내 차례(js/voice-auto.js)
+        if(gotTurn&&typeof voiceAutoOnOthers==='function')voiceAutoOnOthers(othersMs);   // 말하면 바로 보내기: 상대 메시지가 오면 내 차례(js/voice-auto.js)
       }
       const wasFirst=firstLoad;
       firstLoad=false;
+      oneScreenOnMessages(roomIdNow,snap);   // 한 화면으로 대화가 열려 있으면 같은 대화를 두 언어로 그린다 (js/one-screen.js)
       // '이전 메시지 더 보기'로 다시 불러온 경우엔 맨 위에 머물러 이어서 읽게 한다
       // 공감만 바뀌었으면 맨 아래를 보고 있을 때만 — 지난 대화를 읽는 중에 누가 공감을 눌러도 화면이 튀지 않게
       const rxOnly=!wasFirst&&!changes.length&&!mods.length;

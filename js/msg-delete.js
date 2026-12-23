@@ -10,11 +10,11 @@ const MSG_DELETE_WINDOW_MS=60*60*1000;   // 서버 MSG_DELETE_WINDOW_SEC 와 같
 let _msgDeleting=false;
 function _msgDeletedLabel(){return _L('삭제된 메시지입니다','This message was deleted');}
 
-// 메뉴에 '삭제'를 보여 줄지: 내가 보낸 일반 메시지이고 1시간 안.
+// 메뉴에 '삭제'를 보여 줄지: 내가 보낸 일반 메시지이고 1시간 안. 한 화면으로 대화(js/one-screen.js)에서 손님이 한 말은 가게도 손님도 지울 수 있다.
 // 보낸 시각은 서버에 저장된 시각(w.dataset.ts — 저장되면 js/chat.js 가 고쳐 적는다)
 function _canDeleteMsg(d,w){
   if(!d||!w||!currentUser||!currentRoomId||!d._id||d.deleted||d.type==='system')return false;
-  if(d.uid!==currentUser.uid)return false;   // 매장 자동 메시지(인사말·부재 응답, asUid)는 지우지 않는다
+  if(d.uid!==currentUser.uid&&d.spokenBy!==currentUser.uid)return false;   // 매장 자동 메시지(인사말·부재 응답, asUid)는 지우지 않는다
   if(_isTesterRoom(currentRoomId))return false;
   const ts=Number(w.dataset.ts)||0;
   return !ts||Date.now()-ts<MSG_DELETE_WINDOW_MS;

@@ -207,6 +207,7 @@ service cloud.firestore {
           && uploadUrlOk(request.resource.data.get('fileUrl', ''))
           && !request.resource.data.keys().hasAny(['translations', 'trEngine', 'trDone', 'trCharged', 'trClaimAt', 'untranslated', 'trReason', 'trPaidBy', 'trLangs', 'reactions'])   // 공감도 만들 때는 넣을 수 없다(남의 공감 꾸미기 방지)
           && request.resource.data.get('trMode', 'send') == 'send'
+          && oneScreenOk(roomId)
           && (
             (request.resource.data.get('uid', null) == request.auth.uid
               && request.resource.data.get('text', '') is string
@@ -238,6 +239,23 @@ service cloud.firestore {
           && reactionsOk();
         allow delete: if false;
       }
+    }
+
+    // 한 화면으로 대화(앱 js/one-screen.js) — 가게 기기 한 대에 가게와 손님이 번갈아 말한 글.
+    //  one: 그 화면에서 남긴 글이라는 표시. spokenBy: 손님이 말한 글이면 그 방 손님(보낸 uid 는 가게 계정 그대로 남는다).
+    //  매장 방의 주인·직원만 적을 수 있고, 손님 말고 다른 사람이 말한 것처럼은 적을 수 없다. 글만 된다(사진·파일 안 됨).
+    function oneScreenOk(roomId) {
+      let d = request.resource.data;
+      let r = get(/databases/$(database)/documents/rooms/$(roomId)).data;
+      return !d.keys().hasAny(['one', 'spokenBy'])
+        || (d.get('one', false) == true
+            && !isAnon()
+            && !d.keys().hasAny(['imageUrl', 'fileUrl', 'sticker'])
+            && r.get('storeUid', null) != null
+            && r.get('customerUid', null) != null
+            && r.customerUid != request.auth.uid
+            && (r.storeUid == request.auth.uid || request.auth.uid in r.get('staff', []))
+            && d.get('spokenBy', r.customerUid) == r.customerUid);
     }
 
     // 메시지 공감 — reactions.{uid} = ['❤️','👍']. 내 칸만, 정해 둔 이모지만, 겹치지 않게 10개까지(앱 js/reactions.js REACTION_MAX 와 같게).

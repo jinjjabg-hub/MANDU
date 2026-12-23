@@ -833,6 +833,13 @@ I18N_PACK("tr",{
 "공감한 사람":"İfade bırakanlar",
 "한 메시지에 공감은 {n}개까지 남길 수 있어요":"Bir mesaja en fazla {n} ifade bırakabilirsiniz",
 "공감을 남기지 못했어요. 잠시 후 다시 해 주세요":"İfade bırakılamadı. Lütfen daha sonra tekrar deneyin.",
+"한 화면으로 대화":"Tek ekranda konuş",
+"끝내기":"Bitir",
+"글자로 쓰기":"Yazarak gir",
+"가게 화면에서 말함":"Mağazanın ekranında söylendi",
+"손님이 이 대화방을 한 번 열어야 쓸 수 있어요":"Önce müşterinin bu sohbeti açması gerekir",
+"손님과 쓰는 언어가 같아요":"Siz ve müşteri aynı dili kullanıyorsunuz",
+"손님 폰에 대화 저장 안내를 보냈어요":"Müşteriye sohbeti kaydetme bilgisi gönderildi",
 "탈퇴한 회원":"Silinmiş hesap"
 }
 });

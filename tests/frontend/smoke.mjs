@@ -36,6 +36,8 @@ const CASES = [
   { name: '로그인 화면에서 화면 언어를 베트남어로 → 받은 뒤 적용', path: '/', onboarded: true, locale: 'en-US', expect: 'login-screen', switchTo: 'vi' },
   // 메시지 공감(js/reactions.js): 저장(_saveReaction)만 가짜로 바꿔 칩·합계·내 것 표시·고르기·누른 사람 목록을 본다
   { name: '메시지 공감 → 칩 표시·누르기·누른 사람 목록', path: '/', onboarded: true, expect: 'login-screen', reactions: true },
+  // 한 화면으로 대화(js/one-screen.js): 음성 인식·저장·번역 요청만 가짜로 바꿔, 차례가 넘어가는 순서와 두 언어 말풍선·손님 폰의 저장 안내를 본다
+  { name: '한 화면으로 대화 → 두 언어 말풍선·차례 넘기기·손님 폰 저장 안내', path: '/', onboarded: true, expect: 'login-screen', oneScreen: true },
 ];
 const IGNORE = /net::ERR|Failed to load resource|CORS policy|ERR_NAME_NOT_RESOLVED|identitytoolkit|firestore\.googleapis|onrender\.com/i;
 
@@ -98,6 +100,43 @@ for (const c of ONLY === 'class' ? [] : CASES) {
     }).catch(e => ({ error: e.message.split('\n')[0] }));
     const want = { chips: '2*,1', saved: 'r1,m1,❤️,false r1,m1,👍,true', all: true, people: '<b>너</b>,나' };
     if (JSON.stringify(rx) !== JSON.stringify(want)) why.push(`공감 결과 ${JSON.stringify(rx)} (기대: ${JSON.stringify(want)})`);
+  }
+  if (c.oneScreen) {
+    const one = await page.evaluate(() => {
+      const recs = [], asked = [], docs = [], ended = [], room = 'guest_c1_shop', time = firebase.firestore.Timestamp.now();
+      window.SpeechRecognition = class { start() { recs.push(this); } stop() { this.onend(); } abort() {} };
+      window.requestSendTranslate = (r, id, text, src) => { asked.push(src + ':' + text); };
+      window.syncMyRoomLang = window.markRead = window._funnel = () => {};
+      const ref = id => ({ id: id || 'm' + docs.length, collection: () => ({ doc: ref }), set: d => { ended.push(Object.keys(d).join()); return Promise.resolve(); } });
+      db.collection = () => ({ doc: ref });                                // 진짜 Firestore 에는 아무것도 쓰지 않는다
+      db.batch = () => ({ set: (rf, d) => { if (d.text) docs.push({ id: rf.id, d: Object.assign({}, d, { createdAt: null }) }); }, commit: () => ({ then: f => { f(); return { catch() {} }; } }) });
+      const arrive = () => oneScreenOnMessages(room, { docs: docs.map(x => ({ id: x.id, data: () => x.d })) });
+      const mic = () => recs[recs.length - 1];
+      const say = text => { mic().onresult({ results: [[{ transcript: text }]] }); mic().onend(); arrive(); };
+      const translated = tr => { Object.assign(docs[docs.length - 1].d, { translations: tr, trDone: true }); arrive(); };
+      const shown = () => document.getElementById('one-screen-btn').style.display !== 'none';
+      const data = { storeUid: 'shop', customerUid: 'c1', members: ['c1', 'shop'], memberNames: { shop: '가게', c1: '<b>Emma</b>' }, memberLangs: { c1: 'en' } };
+      // 가게 기기
+      localStorage.setItem('mandu_lang_shop', 'ko');
+      currentUser = { uid: 'shop' }; currentRoomId = room; _currentRoomData = data;
+      oneScreenOnRoom(data); const button = shown();
+      openOneScreen(); oneMic('host'); say('맵기는 어떻게 해 드릴까요?');
+      const waits = recs.length;                                           // 번역이 오기 전에는 손님 마이크를 켜지 않는다
+      translated({ en: 'How <i>spicy</i>?' }); say('Medium, please.'); translated({ ko: '중간 맛으로 주세요.' });
+      const bubbles = [...document.querySelectorAll('#one-screen .one-list .one-msg')].map(e => e.classList[1] + ': ' + [...e.querySelectorAll('.one-who,.one-orig,.one-tr')].map(x => x.textContent).join(' / '));
+      const from = docs.map(x => x.d.uid + (x.d.spokenBy ? '→' + x.d.spokenBy : '')).join();
+      closeOneScreen(); const closed = !document.getElementById('one-screen');
+      // 손님 폰: 단추는 없고, 끝났다는 표시가 오면 저장 안내가 한 번만 뜬다
+      isGuest = true; currentUser = { uid: 'c1', isAnonymous: true };
+      const save = () => { oneScreenOnRoom(Object.assign({ oneEndedAt: time }, data)); const e = !!document.getElementById('guest-exit'); _guestExitClose(); return e; };
+      const guest = [save(), save(), shown()].join();
+      isGuest = false; currentUser = null; currentRoomId = null; _currentRoomData = null;
+      return { button, waits, mics: recs.map(x => x.lang).join(), asked: asked.join(' | '), bubbles, from, ended: ended.join(), closed, guest };
+    }).catch(e => ({ error: e.message.split('\n')[0] }));
+    const want = { button: true, waits: 1, mics: 'ko-KR,en-US,ko-KR', asked: 'ko:맵기는 어떻게 해 드릴까요? | en:Medium, please.',
+      bubbles: ['host: 가게 / 맵기는 어떻게 해 드릴까요? / How <i>spicy</i>?', 'guest: <b>Emma</b> / Medium, please. / 중간 맛으로 주세요.'],
+      from: 'shop,shop→c1', ended: 'oneEndedAt', closed: true, guest: 'true,false,false' };
+    if (JSON.stringify(one) !== JSON.stringify(want)) why.push(`한 화면 대화 결과 ${JSON.stringify(one)}\n     (기대: ${JSON.stringify(want)})`);
   }
   if (!r.vis.includes(c.expect)) why.push(`보여야 할 화면 ${c.expect} 대신 [${r.vis}]`);
   if (c.lang && r.lang !== c.lang) why.push(`화면 언어 ${r.lang} (기대: ${c.lang})`);

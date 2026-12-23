@@ -40,6 +40,7 @@
 | `js/msg-delete.js` | **보낸 메시지 지우기**: 내 메시지를 길게 누르면 '메시지 삭제'(보낸 지 1시간 안만, `MSG_DELETE_WINDOW_MS` — 서버 `server/message_delete.py`와 같게) → 서버 `/api/messages/delete`가 확인하고 글·사진·번역을 지움. 지운 자리는 모두의 화면에 '삭제된 메시지입니다'(`_paintDeleted` — `js/chat.js`가 바뀐 메시지를 받아, `js/translate.js` `renderMsg`가 처음 그릴 때 부른다), 방 목록 미리보기도(`lastMessageDeleted`) |
 | `js/msg-edit.js` | **보낸 메시지 고치기**: 내 글 메시지를 길게 누르면 '메시지 수정'(보낸 지 1시간 안·한 메시지 10번까지, `MSG_EDIT_WINDOW_MS`·`MSG_EDIT_MAX_TIMES` — 서버 `server/message_edit.py`와 같게) → 입력창에 원래 글 + '메시지 수정 중 ✕' 띠, 보내기 = 저장(`sendMessage`가 `saveMsgEdit`로 넘김) → 서버 `/api/messages/edit`가 글을 바꾸고 새로 보낸 메시지처럼 다시 번역·차감. 모두의 화면은 `js/chat.js`가 바뀐 메시지를 받아 `_repaintEdited`로 다시 그리고 시간 옆에 '수정됨'(`js/translate.js` `renderMsg`) |
 | `js/reactions.js` | **메시지 공감**(카카오톡처럼 ❤️ 👍 만두 스티커): 받은 메시지 시간 위 작은 단추·길게 누르기 메뉴 맨 위 줄·이미 붙은 칩을 누르면 남기고, 다시 누르면 취소. 칩 줄의 + = 전체 고르기, 사람 = 누가 눌렀는지. 메시지 문서 `reactions.{내 uid}`에 앱이 바로 적는다(서버를 거치지 않음, 번역 글자 차감 없음, 알림 없음) — `firestore.rules` `reactionsOk`가 내 칸만·정해 둔 이모지만·10개까지 허용. 그리기는 `_paintReactions`(`js/chat.js`가 바뀐 메시지를 받아, `js/translate.js` `renderMsg`가 처음 그릴 때). **이모지를 더하거나 빼면** `REACTIONS`와 `firestore.rules` `reactionList()`를 함께(다르면 자동 검사 실패) |
+| `js/one-screen.js` | **한 화면으로 대화**: QR로 들어온 매장 손님 방 위쪽 단추(가게 주인·직원 기기에만 보임) → 가게 기기 하나를 손님과 같이 보며 번갈아 말하는 큰 화면. 말풍선마다 말한 그대로 + 번역, 아래 말하기 단추 2개(왼쪽 손님 언어·오른쪽 가게 언어) + ⌨. 말이 끝나면 방에 저장(보낼 때 번역 그대로, 차감도 같음) → 번역이 화면에 뜨면 상대 언어 마이크가 자동으로 켜진다. 메시지에 `one:true`, 손님이 한 말이면 `spokenBy`(손님 uid, 보낸 `uid`는 가게) — `firestore.rules` `oneScreenOk`가 가게 쪽만 허용하고, 말한 사람은 `js/translate.js` `_speakerUid`로 본다. 서버도 `spokenBy`를 본다(`mandu-server` `send_translate.py` `_msg_speaker`, `message_delete.py`, `message_edit.py`). 같은 자리라 푸시·알림음 없음(방에 `oneMsgAt`). 끝내면 방에 `oneEndedAt` → 가입 안 한 손님 폰에 '가입하고 대화 저장' 안내(`js/guest-exit.js`). 말하기 단추 글자 `ONE_T`는 번역 언어 전부(자동 검사가 확인). 횟수는 `/api/funnel/event`(`talk_one_*`) |
 | `js/app-start.js` | 약관·환불·해지 안내, 서버 깨우기, **앱 시작 코드**(페이지를 열면 바로 실행), 서비스 워커 등록 |
 | `js/pwa.js` | 앱 설치 유도 배너 |
 | `js/ready.js` | **맨 마지막 파일.** `whenAllLoaded`로 미뤄 둔 일(로그인 상태 처리 등)을 실행 |
@@ -96,7 +97,7 @@
 - 정적 검사 `tests/frontend/check.mjs`: 파일 목록·순서, `sw.js` 캐시 목록, `?v=` 표시, 문법, 없는 함수·변수, 화면 버튼이 부르는 함수, 불러오는 순서 문제, 사람이 입력한 값(이름·메시지 등)을 `_esc()` 없이 `innerHTML`로 넣는 곳,
   비밀 키(Firebase 웹 설정 키 말고 다른 구글 API 키·AI 키 등)가 파일에 들어간 곳과 화면 코드가 구글 번역·사진 API를 직접 부르는 곳 — **이 저장소는 공개라 키는 서버(Render 환경변수)에만 둔다**
   `i18n/` 파일이 원본 `i18n.js`와 같은지(`i18n-build.mjs`를 안 돌렸는지),
-  번역 언어 목록이 곳마다 같은지 — `index.html`의 언어 선택 상자 5곳(`#my-lang`·`#pe-lang`·`#pe-ui-lang`·`#dict-from`·`#dict-to`), `i18n.js`의 `detectBrowserLang`, 링크 미리보기·소개 홈페이지의 "N개 언어".
+  번역 언어 목록이 곳마다 같은지 — `index.html`의 언어 선택 상자 5곳(`#my-lang`·`#pe-lang`·`#pe-ui-lang`·`#dict-from`·`#dict-to`), `i18n.js`의 `detectBrowserLang`, 한 화면으로 대화의 말하기 단추 글자(`js/one-screen.js` `ONE_T`), 링크 미리보기·소개 홈페이지의 "N개 언어".
   **번역 언어를 더하거나 뺄 때**는 이 곳들과 화면 문구가 없는 언어의 대신 쓸 화면 언어(`js/ui-lang.js` `UI_LANG_FALLBACK`, `i18n.js` `_i18nStart`), 서버 목록(`mandu-server`의 `server/rooms.py` `JOIN_LANGS`, `server/translate_engine.py` `LANG_NAMES`)도 함께 고친다
   만두 클래스(`class/`) 번역 언어가 학생 화면 `LANGS`·교수님 화면·`firestore.rules`에서 같은지, 학생 화면 문구 `T`가 언어마다 빠짐없는지(감사 CQ-01),
   만두 클래스 두 화면이 불러오는 파일이 있는지·`?v=` 표시, 문법, 없는 함수·변수(다른 화면에만 있는 함수 포함), 같은 이름을 두 파일에서 만든 곳, 수업 이름·자막을 `innerHTML`로 넣는 곳(감사 CQ-02)
