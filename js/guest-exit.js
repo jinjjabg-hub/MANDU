@@ -7,13 +7,13 @@
 //       앱부터 받으면 앱에서 새 계정으로 시작해 지금 대화가 이어지지 않는다. 그래서 앱 받기는 가입한 뒤 다시 권한다.
 // 기록: 버튼마다 서버 /api/funnel/event 로 알린다(mandu-server server/funnel_stats.py) → 운영자 화면 '손님 → 가입 전환'.
 
-// 버튼 누른 기록 보내기 — 응답을 기다리지 않고, 실패해도 화면에는 영향 없다
-function _funnel(ev){
+// 버튼 누른 기록 보내기 — 응답을 기다리지 않고, 실패해도 화면에는 영향 없다. n: 모아 보낼 때 횟수(js/one-screen.js)
+function _funnel(ev,n){
   try{
     if(!currentUser)return;
     currentUser.getIdToken().then(function(tok){
       return fetch(SERVER_URL+'/api/funnel/event',{method:'POST',keepalive:true,
-        headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({ev:ev})});
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({ev:ev,n:Math.min(n||1,50)})});
     }).catch(function(){});
   }catch(e){}
 }
@@ -41,11 +41,12 @@ function _gxBtn(cls,icon,label,sub,fn){
   b.appendChild(t);b.onclick=fn;return b;
 }
 
-// 손님이 대화방에서 뒤로가기를 누르면 (js/chat.js handleBack)
+// 손님이 대화방에서 뒤로가기를 누르면 (js/chat.js handleBack) · 가게 기기에서 한 화면으로 대화를 끝내면 (js/one-screen.js)
 function showGuestExit(){
   const card=_guestExitShell();
   const hn=document.getElementById('guest-host-name');
-  const host=(hn&&hn.textContent&&hn.textContent!=='—')?hn.textContent:'';
+  const rd=_currentRoomData||{},inRoom=(rd.memberNames||{})[rd.storeUid];   // 다시 들어온 손님은 첫 화면을 거치지 않아 이름 칸이 비어 있다 → 방에 적힌 가게 이름
+  const host=(hn&&hn.textContent&&hn.textContent!=='—')?hn.textContent:(inRoom?_senderName(rd.storeUid):'');
   card.appendChild(_gxEl('div','guest-exit-title',host?_L('{name}님과의 대화','Your chat with {name}',{name:host}):_L('대화를 마칠까요?','Leaving the chat?')));
   const warn=_gxEl('div','guest-exit-warn');
   [['schedule',_L('가입하지 않으면 이 대화는 시간이 지나면 사라져요','Without an account, this chat will disappear after a while')],

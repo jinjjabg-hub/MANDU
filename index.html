@@ -99,8 +99,8 @@ function openInBrowser(){
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <!-- 화면 문구: 한국어·영어 + 필요한 언어 파일 하나만 받는다(원본 i18n.js → tests/frontend/i18n-build.mjs 가 만듦) -->
-<script src="i18n/core.js?v=22"></script>
-<link rel="stylesheet" href="style.css?v=20">
+<script src="i18n/core.js?v=23"></script>
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="mandu-logo" viewBox="0 0 200 200"><ellipse cx="100" cy="88" rx="72" ry="70" fill="#6b38d4"/>
@@ -840,6 +840,7 @@ function openInBrowser(){
       <option value="km">🇰🇭 ខ្មែរ (Khmer)</option>
       <option value="my">🇲🇲 မြန်မာ (Burmese)</option>
     </select>
+    <button class="one-btn" id="one-screen-btn" type="button" onclick="openOneScreen()" style="display:none;"><span class="ms">record_voice_over</span><span data-l="Talk on one screen">한 화면으로 대화</span></button>
   </div>
   <div id="messages"></div>
   <div class="room-lang-note" id="room-lang-note" style="display:none;"></div>
@@ -1321,31 +1322,32 @@ function openInBrowser(){
 <script src="js/core.js?v=9"></script>
 <script src="js/error-report.js?v=2"></script>
 <script src="js/account.js?v=21"></script>
-<script src="js/settings.js?v=11"></script>
+<script src="js/settings.js?v=12"></script>
 <script src="js/discover.js?v=5"></script>
-<script src="js/rooms.js?v=7"></script>
-<script src="js/store.js?v=8"></script>
+<script src="js/rooms.js?v=8"></script>
+<script src="js/store.js?v=9"></script>
 <script src="js/photo-translate.js?v=2"></script>
 <script src="js/login-extra.js?v=12"></script>
-<script src="js/chat.js?v=27"></script>
+<script src="js/chat.js?v=28"></script>
 <script src="js/translate-base.js?v=3"></script>
-<script src="js/referral.js?v=20"></script>
-<script src="js/translate.js?v=17"></script>
+<script src="js/referral.js?v=21"></script>
+<script src="js/translate.js?v=18"></script>
 <script src="js/chat-tools.js?v=16"></script>
 <script src="js/mydict.js?v=8"></script>
 <script src="js/ui-lang.js?v=9"></script>
 <script src="js/billing.js?v=15"></script>
 <script src="js/open-in-app.js?v=1"></script>
-<script src="js/send-translate.js?v=5"></script>
+<script src="js/send-translate.js?v=6"></script>
 <script src="js/store-dashboard.js?v=1"></script>
 <script src="js/store-qr-print.js?v=2"></script>
 <script src="js/community.js?v=1"></script>
-<script src="js/guest-exit.js?v=1"></script>
+<script src="js/guest-exit.js?v=2"></script>
 <script src="js/help.js?v=1"></script>
 <script src="js/voice-auto.js?v=3"></script>
-<script src="js/msg-delete.js?v=1"></script>
+<script src="js/msg-delete.js?v=2"></script>
 <script src="js/msg-edit.js?v=1"></script>
 <script src="js/reactions.js?v=1"></script>
+<script src="js/one-screen.js?v=1"></script>
 <script src="js/app-start.js?v=6"></script>
 <script src="js/pwa.js?v=1"></script>
 <script src="js/ready.js?v=1"></script>

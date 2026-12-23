@@ -265,6 +265,9 @@ async function submitTranslationReport(w,reason,extra){
   }
 }
 
+// 이 글을 말한 사람. 보통은 보낸 사람(uid)이고, 한 화면으로 대화(js/one-screen.js)에서 손님이 한 말은 손님(spokenBy — 보낸 uid 는 가게 계정).
+// 자동 메시지(인사말·부재 응답)는 uid 없이 asUid(매장 주인)로 기록된다 — 주인 화면에서는 내 메시지로 보인다
+function _speakerUid(d){return d.spokenBy||d.uid||d.asUid;}
 function renderMsg(d,skipTranslate){
   const container=document.getElementById('messages');
   if(d.type==='system'){
@@ -280,9 +283,8 @@ function renderMsg(d,skipTranslate){
     }
     return;
   }
-  // 자동 메시지(인사말·부재 응답)는 uid 없이 asUid(매장 주인)로 기록된다 — 주인 화면에서는 내 메시지로 보인다
-  const mine=d.uid===currentUser.uid||(!!d.asUid&&d.asUid===currentUser.uid);
-  if(!mine&&isBlocked(d.uid))return;
+  const mine=_speakerUid(d)===currentUser.uid;
+  if(!mine&&isBlocked(_speakerUid(d)))return;
   const myLang=document.getElementById('my-lang').value;
   const ctx=_recentCtx.slice(-4); // 이 메시지 바로 앞 대화 (AI 번역 문맥)
   if(d.text&&!d.imageUrl&&!d.fileUrl){_recentCtx.push(String(d.text).slice(0,300));if(_recentCtx.length>20)_recentCtx.shift();}
@@ -290,7 +292,7 @@ function renderMsg(d,skipTranslate){
   w.className='msg-wrap '+(mine?'mine':'theirs');
   if(d._id)w.dataset.mid=d._id;
   w.dataset.ec=String(Number(d.editCount)||0);   // 몇 번 고쳤는지 — 바뀌면 다시 그린다(js/chat.js → _repaintEdited)
-  if(!mine){const s=document.createElement('div');s.className='msg-sender';s.textContent=_senderName(d.uid||d.asUid,d.displayName);w.appendChild(s);}   // 보낸 사람 이름: 메시지에 적힌 이름이 아니라 방의 멤버 이름(이름 흉내 막기, chat.js _memberLabel)
+  if(!mine){const s=document.createElement('div');s.className='msg-sender';s.textContent=_senderName(_speakerUid(d),d.displayName);w.appendChild(s);}   // 보낸 사람 이름: 메시지에 적힌 이름이 아니라 방의 멤버 이름(이름 흉내 막기, chat.js _memberLabel)
   const row=document.createElement('div');row.className='msg-row';
   const b=document.createElement('div');b.className='msg-bubble';
   const stickerSrc=stickerUrl(d.sticker);
@@ -324,6 +326,7 @@ function renderMsg(d,skipTranslate){
   const timeEl=document.createElement('div');timeEl.className='msg-time';
   timeEl.textContent=d.createdAt?d.createdAt.toDate().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'';
   if(d.auto)timeEl.textContent=_L('자동 메시지','Auto message')+(timeEl.textContent?' · '+timeEl.textContent:'');
+  if(d.spokenBy)timeEl.textContent=_L('가게 화면에서 말함',"Said on the shop's screen")+(timeEl.textContent?' · '+timeEl.textContent:'');   // 손님이 가게 기기에 한 말 (js/one-screen.js)
   if(d.edited&&!d.deleted)timeEl.textContent=_msgEditedLabel()+(timeEl.textContent?' · '+timeEl.textContent:'');   // 보낸 사람이 고친 메시지 (js/msg-edit.js)
   row.appendChild(b);
   if(!mine&&d._id){   // 받은 메시지: 시간 위에 작은 공감 단추 (js/reactions.js)
@@ -346,9 +349,9 @@ function renderMsg(d,skipTranslate){
   _attachMsgMenu(b,d,mine);
   _paintReactions(w,d);   // 공감 칩 (js/reactions.js)
   if(!d.imageUrl&&!d.fileUrl&&d.text)attachLinkPreview(w,d.text);
+  w.dataset.ts=String(d.createdAt&&d.createdAt.toMillis?d.createdAt.toMillis():Date.now());   // 보낸 시각 — 읽음 숫자·지우기·고치기 가능 시간
   if(mine){
     lastMyMsgWrap=w;
-    w.dataset.ts=String(d.createdAt&&d.createdAt.toMillis?d.createdAt.toMillis():Date.now());
     const r=document.createElement('div');r.className='read-receipt';w.appendChild(r);
     _paintReceipt(w);   // 안 읽은 사람 수 (js/account.js)
     _showTesterSeen(w,d);

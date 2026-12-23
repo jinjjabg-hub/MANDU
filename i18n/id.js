@@ -833,6 +833,13 @@ I18N_PACK("id",{
 "공감한 사람":"Yang memberi reaksi",
 "한 메시지에 공감은 {n}개까지 남길 수 있어요":"Anda dapat memberi hingga {n} reaksi per pesan",
 "공감을 남기지 못했어요. 잠시 후 다시 해 주세요":"Tidak dapat memberi reaksi. Coba lagi nanti.",
+"한 화면으로 대화":"Bicara di satu layar",
+"끝내기":"Selesai",
+"글자로 쓰기":"Ketik saja",
+"가게 화면에서 말함":"Diucapkan di layar toko",
+"손님이 이 대화방을 한 번 열어야 쓸 수 있어요":"Pelanggan harus membuka chat ini dulu",
+"손님과 쓰는 언어가 같아요":"Anda dan pelanggan memakai bahasa yang sama",
+"손님 폰에 대화 저장 안내를 보냈어요":"Cara menyimpan chat dikirim ke pelanggan",
 "탈퇴한 회원":"Akun yang dihapus"
 }
 });

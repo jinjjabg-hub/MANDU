@@ -833,6 +833,13 @@ I18N_PACK("vi",{
 "공감한 사람":"Người đã bày tỏ cảm xúc",
 "한 메시지에 공감은 {n}개까지 남길 수 있어요":"Bạn có thể thêm tối đa {n} cảm xúc cho mỗi tin nhắn",
 "공감을 남기지 못했어요. 잠시 후 다시 해 주세요":"Không thể bày tỏ cảm xúc. Vui lòng thử lại sau.",
+"한 화면으로 대화":"Nói chuyện trên một màn hình",
+"끝내기":"Kết thúc",
+"글자로 쓰기":"Nhập bằng chữ",
+"가게 화면에서 말함":"Nói trên màn hình của cửa hàng",
+"손님이 이 대화방을 한 번 열어야 쓸 수 있어요":"Khách cần mở cuộc trò chuyện này trước",
+"손님과 쓰는 언어가 같아요":"Bạn và khách dùng cùng một ngôn ngữ",
+"손님 폰에 대화 저장 안내를 보냈어요":"Đã gửi hướng dẫn lưu trò chuyện cho khách",
 "탈퇴한 회원":"Tài khoản đã xóa"
 }
 });

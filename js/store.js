@@ -99,6 +99,10 @@ async function openStoreRoom(host,hostUid){
   };
   if(firstOpen)data.lastMessage='';
   if(anon)data.isGuestRoom=true;
+  // 내 언어도 방을 만들 때 같이 적는다 — 나중에 따로 적으면(syncMyRoomLang) 그 사이에 가게가 보낸 글이 번역되지 않고,
+  // [한 화면으로 대화](js/one-screen.js)도 손님 언어를 몰라 열리지 않는다
+  const lang=_myStoredLang();
+  if(lang)data.memberLangs={[me]:lang};
   if(staff.length){
     data.type='group';data.name=myName;data.members=[me,hostUid].concat(staff);
     const docs=await Promise.all(staff.map(function(u){return _profileRef(u).get().catch(function(){return null;});}));

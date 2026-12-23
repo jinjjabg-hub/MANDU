@@ -11,7 +11,7 @@
 //  8) 비밀 키(유료 API 키 등)가 저장소 파일에 들어간 곳, 브라우저가 구글 번역·사진 API를 직접 부르는 곳
 //  9) i18n/ 폴더(앱이 받는 언어 파일)가 원본 i18n.js 와 같은지 — 다르면 i18n-build.mjs 를 안 돌린 것
 // 11) 메시지 공감 이모지 목록이 앱(js/reactions.js)과 보안 규칙(firestore.rules)에서 같은지
-// 10) 번역 언어 목록이 곳마다 같은지 — 언어 선택 상자 5곳, 휴대폰 언어 감지(i18n.js), 링크 미리보기·소개 홈페이지의 "N개 언어"
+// 10) 번역 언어 목록이 곳마다 같은지 — 언어 선택 상자 5곳, 휴대폰 언어 감지(i18n.js), 한 화면으로 대화 단추 글자(js/one-screen.js), 링크 미리보기·소개 홈페이지의 "N개 언어"
 // 11) 만두 클래스 번역 언어 목록이 학생 화면·교수님 화면·보안 규칙에서 같은지, 학생 화면 문구(T)가 언어마다 다 있는지 (감사 CQ-01)
 // 12) 만두 클래스 두 화면(class/teacher.html·student.html)이 불러오는 파일: 있는지·?v= 표시, 문법, 없는 함수·변수,
 //     같은 이름을 두 파일에서 만든 곳(화면 코드 전체가 멈춘다), 사람이 쓴 값(수업 이름·자막 등)을 innerHTML 로 넣는 곳 (감사 CQ-02·AR-01)
@@ -316,6 +316,15 @@ function stripEsc(line) {
   else {
     const d = diff([...sup.matchAll(/'([^']+)'/g)].map(x => x[1]).concat('zh-TW'), base);
     if (d) bad('언어 목록', `i18n.js detectBrowserLang 의 supported 목록이 #my-lang 과 달라요(${d}) — 휴대폰 언어로 자동으로 고를 수 있게 같이 고치세요`);
+  }
+  // 한 화면으로 대화의 말하기 단추 글자 — 손님·가게가 각자 자기 언어로 읽는다. 빠지면 그 언어 손님에게 영어로 나온다
+  const oneT = (fs.readFileSync(path.join(ROOT, 'js/one-screen.js'), 'utf8').match(/const ONE_T=(\{[\s\S]*?\n\});/) || [])[1];
+  if (!oneT) bad('언어 목록', 'js/one-screen.js 의 ONE_T 를 찾지 못했어요');
+  else {
+    const T = new Function('return ' + oneT)();
+    const d = diff(Object.keys(T), base);
+    if (d) bad('언어 목록', `js/one-screen.js ONE_T 의 언어가 #my-lang 과 달라요(${d}) — 단추 글자 4개를 그 언어로 넣으세요`);
+    for (const l in T) if (T[l].length !== 4 || T[l].some(x => !String(x || '').trim())) bad('언어 목록', `js/one-screen.js ONE_T.${l} 는 글자 4개가 모두 있어야 해요`);
   }
   // 소개 문구의 언어 개수. 10 이상인 숫자만 본다 — "영어·일본어 2개 언어", "7개 언어로 대화했어요" 같은 예시는 지원 언어 수가 아니다
   for (const f of ['index.html', 'home/index.html']) {

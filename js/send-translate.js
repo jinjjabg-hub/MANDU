@@ -65,9 +65,10 @@ function openPlanChange(){
 
 // ── 보낸 뒤 서버에 번역 요청 ──
 // Render 무료 서버는 잠들면 깨는 데 최대 1분 → 연결 실패·서버 오류면 몇 번 다시 시도
-async function requestSendTranslate(roomId,msgId,text){
+// src: 어느 언어로 말했는지 알 때(js/one-screen.js 말하기 단추). 없으면 글을 보고 정한다
+async function requestSendTranslate(roomId,msgId,text,src){
   if(!currentUser||!roomId||!msgId)return;
-  const body=JSON.stringify({room:roomId,msg:msgId,src:detectLang(text)||''});
+  const body=JSON.stringify({room:roomId,msg:msgId,src:src||detectLang(text)||''});
   const waits=[2000,4000,8000,15000,30000];
   for(let attempt=0;attempt<=waits.length;attempt++){
     try{

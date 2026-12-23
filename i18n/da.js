@@ -833,6 +833,13 @@ I18N_PACK("da",{
 "공감한 사람":"Reaktioner",
 "한 메시지에 공감은 {n}개까지 남길 수 있어요":"Du kan tilføje op til {n} reaktioner pr. besked",
 "공감을 남기지 못했어요. 잠시 후 다시 해 주세요":"Kunne ikke reagere. Prøv igen senere.",
+"한 화면으로 대화":"Tal på én skærm",
+"끝내기":"Afslut",
+"글자로 쓰기":"Skriv i stedet",
+"가게 화면에서 말함":"Sagt på butikkens skærm",
+"손님이 이 대화방을 한 번 열어야 쓸 수 있어요":"Kunden skal først åbne denne chat",
+"손님과 쓰는 언어가 같아요":"Du og kunden bruger samme sprog",
+"손님 폰에 대화 저장 안내를 보냈어요":"Kunden kan nu se, hvordan chatten gemmes",
 "탈퇴한 회원":"Slettet konto"
 }
 });

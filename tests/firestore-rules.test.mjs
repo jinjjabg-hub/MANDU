@@ -243,6 +243,11 @@ const anonU = (uid) => env.authenticatedContext(uid, { firebase:{ sign_in_provid
 await ok('익명 손님: 자기 손님방', setDoc(doc(anonU('G5'), 'rooms/guest_G5_H'), { type:'direct', members:['G5','H'], storeUid:'H', customerUid:'G5', isGuestRoom:true, lastMessageTime: serverTimestamp() }, { merge:true }));
 await ok('익명 손님: 카카오 로그인 가게(uid에 밑줄)의 손님방', setDoc(doc(anonU('G5'), 'rooms/guest_G5_kakao_123'), { type:'direct', members:['G5','kakao_123'], storeUid:'kakao_123', customerUid:'G5', isGuestRoom:true, lastMessageTime: serverTimestamp() }, { merge:true }));
 await ok('익명 손님: 카카오 가게 손님방 다시 열기', setDoc(doc(anonU('G5'), 'rooms/guest_G5_kakao_123'), { type:'direct', members:['G5','kakao_123'], storeUid:'kakao_123', customerUid:'G5', isGuestRoom:true, lastMessageTime: serverTimestamp() }, { merge:true }));
+// 방을 만들 때 손님 언어도 같이 적는다(js/store.js openStoreRoom) — 이 규칙이 막으면 손님이 가게에 들어오지 못한다
+const langRoom = (langs) => ({ type:'direct', members:['G9','H'], storeUid:'H', customerUid:'G9', isGuestRoom:true, memberLangs:langs, lastMessageTime: serverTimestamp() });
+await no('익명 손님: 방을 만들며 가게 언어까지 적기', setDoc(doc(anonU('G9'), 'rooms/guest_G9_H'), langRoom({ G9:'en', H:'ja' }), { merge:true }));
+await ok('익명 손님: 방을 만들며 내 언어 적기', setDoc(doc(anonU('G9'), 'rooms/guest_G9_H'), langRoom({ G9:'en' }), { merge:true }));
+await ok('익명 손님: 언어를 바꾼 뒤 QR로 다시 들어오기', setDoc(doc(anonU('G9'), 'rooms/guest_G9_H'), langRoom({ G9:'ja' }), { merge:true }));
 await no('익명 계정: 남의 손님방 ID(카카오 가게)', setDoc(doc(anonU('G6'), 'rooms/guest_G7_kakao_123'), { members:['G6','G7','kakao_123'], storeUid:'kakao_123', customerUid:'G7', isGuestRoom:true }));
 await no('익명 계정: 아무 회원을 넣은 그룹 방', setDoc(doc(anonU('G6'), 'rooms/SPAM1'), { type:'group', members:['G6','A','B','K'] }));
 await no('익명 계정: 1:1 방', setDoc(doc(anonU('G6'), 'rooms/A_G6'), { type:'direct', members:['A','G6'] }));
@@ -355,6 +360,31 @@ await ok('들어온 뒤 메시지에 공감', rx('N', 'm', { 'reactions.N': ['�
 await no('지운 메시지에 공감', rx('B', 'del', { 'reactions.B': ['👍'] }));
 await no('안내 글에 공감', rx('B', 'sys', { 'reactions.B': ['👍'] }));
 await no('공감을 미리 붙여 메시지 보내기', addDoc(collection(db('A'), 'rooms/RX/messages'), { text:'x', uid:'A', createdAt: serverTimestamp(), reactions:{ B:['❤️'] } }));
+
+console.log('== 한 화면으로 대화 (가게 기기에서 손님도 말하기, js/one-screen.js)');
+await seed('rooms/guest_OG_OH', { type:'group', members:['OG','OH','OS','OF'], memberNames:{OG:'Emma',OH:'가게',OS:'직원',OF:'초대된 친구'}, storeUid:'OH', customerUid:'OG', staff:['OS'], isGuestRoom:true });
+await seed('rooms/OA_OB', { type:'direct', members:['OA','OB'], memberNames:{OA:'가',OB:'나'} });
+const one = (d, uid, room, extra) => addDoc(collection(d, `rooms/${room}/messages`),
+  { text:'No onions, please', uid, displayName:'x', createdAt: serverTimestamp(), trMode:'send', one:true, ...extra });
+await ok('사장님 기기: 사장님이 말한 글', one(db('OH'), 'OH', 'guest_OG_OH', {}));
+await ok('사장님 기기: 손님이 말한 글', one(db('OH'), 'OH', 'guest_OG_OH', { spokenBy:'OG' }));
+await ok('직원 기기: 손님이 말한 글', one(db('OS'), 'OS', 'guest_OG_OH', { spokenBy:'OG' }));
+await no('가게 쪽이 아닌 멤버(초대된 친구)가 손님 말로 적기', one(db('OF'), 'OF', 'guest_OG_OH', { spokenBy:'OG' }));
+await no('직원이 말한 것처럼 적기', one(db('OH'), 'OH', 'guest_OG_OH', { spokenBy:'OS' }));
+await no('방 밖 사람이 말한 것처럼 적기', one(db('OH'), 'OH', 'guest_OG_OH', { spokenBy:'E' }));
+await no('보낸 사람(uid)을 손님으로 적기', one(db('OH'), 'OG', 'guest_OG_OH', { spokenBy:'OG' }));
+await no('one 표시 없이 손님 말로 적기', addDoc(collection(db('OH'), 'rooms/guest_OG_OH/messages'), { text:'x', uid:'OH', createdAt: serverTimestamp(), spokenBy:'OG' }));
+await no('손님이 말한 것처럼 사진 올리기', one(db('OH'), 'OH', 'guest_OG_OH', { spokenBy:'OG', text:'', imageUrl:'https://res.cloudinary.com/dei44zkfy/image/upload/v1/x.jpg' }));
+await no('손님(익명)이 가게 말로 적기', one(anonU('OG'), 'OG', 'guest_OG_OH', { spokenBy:'OH' }));
+await no('손님(익명) 폰에서 한 화면 글', one(anonU('OG'), 'OG', 'guest_OG_OH', {}));
+await no('손님(회원) 폰에서 한 화면 글', one(db('OG'), 'OG', 'guest_OG_OH', { spokenBy:'OG' }));
+await no('일반 1:1 방에서 상대가 말한 것처럼 적기', one(db('OA'), 'OA', 'OA_OB', { spokenBy:'OB' }));
+await no('방 밖 사람이 적기', one(db('E'), 'E', 'guest_OG_OH', { spokenBy:'OG' }));
+await ok('보통 메시지는 예전 그대로(가게)', addDoc(collection(db('OH'), 'rooms/guest_OG_OH/messages'), { text:'안녕하세요', uid:'OH', displayName:'가게', createdAt: serverTimestamp(), trMode:'send' }));
+await ok('보통 메시지는 예전 그대로(손님)', addDoc(collection(anonU('OG'), 'rooms/guest_OG_OH/messages'), { text:'Hello', uid:'OG', displayName:'Emma', createdAt: serverTimestamp(), trMode:'send' }));
+await ok('직원 기기: 방 미리보기 + 같은 자리에서 한 말이라는 표시(oneMsgAt)', setDoc(doc(db('OS'), 'rooms/guest_OG_OH'),
+  { lastMessage:'No onions, please', lastMessageTime: serverTimestamp(), lastMessageUid:'OS', oneMsgAt: serverTimestamp() }, { merge:true }));
+await ok('가게가 끝냈다는 표시(oneEndedAt)', setDoc(doc(db('OH'), 'rooms/guest_OG_OH'), { oneEndedAt: serverTimestamp() }, { merge:true }));
 
 console.log(`\n결과: 통과 ${pass} / 실패 ${fail}`);
 await env.cleanup();
