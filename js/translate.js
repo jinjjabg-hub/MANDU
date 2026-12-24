@@ -82,7 +82,7 @@ async function translate(text,targetLang,opts){
 // opts.engine='ai' 로 AI 번역을 강제(다시 번역), opts.context 로 바로 앞 대화를 문맥으로 넘긴다
 async function translateEx(text,targetLang,opts){
   opts=opts||{};
-  const none={text:'',engine:''};
+  const none={text:'',engine:''},failed={text:'',engine:'',failed:true};   // failed: 번역해야 하는데 못 했다 → 원문 아래 [다시 번역] (js/send-translate.js _trFailLine)
   if(!text||!targetLang)return none;
 
   // 1단계: 스킵 필터
@@ -153,11 +153,11 @@ async function translateEx(text,targetLang,opts){
             :scope==='off'?_L('이 가게는 손님 번역을 쓰지 않아요','This store has turned off translation for customers')
             :_G('daily'));
         }
-        return none;
+        return isGuest?none:failed;
       }
       if(!res.ok){
         if(res.status>=500&&attempt<waits.length){await new Promise(function(r){setTimeout(r,waits[attempt]);});continue;}
-        return none;  // 4xx(잘못된 요청 등)는 다시 해도 같은 결과
+        return failed;
       }
       const data=await res.json();
       if(data.limit&&!_usage80WarnShown&&data.used/data.limit>=0.8){
@@ -169,10 +169,10 @@ async function translateEx(text,targetLang,opts){
       return out;
     }catch(e){
       if(attempt<waits.length){await new Promise(function(r){setTimeout(r,waits[attempt]);});continue;}
-      return none;
+      return failed;
     }
   }
-  return none;
+  return failed;
 }
 
 // ── AI 번역 설정 (기기별 저장) ──────────────────────────────────
@@ -205,7 +205,7 @@ function _showTranslation(w,b,line,orig,r,target,ctx){
   const noDict=!!r.noDict;
   r=_myDictOverride(orig,target,r);
   b.textContent=r.text;
-  line.textContent='';
+  line.textContent='';line.classList.remove('fail');
   const ic=document.createElement('span');ic.className='ms';ic.textContent=r.mine?'edit_note':r.engine==='ai'?'auto_awesome':'translate';
   line.appendChild(ic);line.appendChild(document.createTextNode(orig));
   w._tr={orig:orig,translated:r.text,engine:r.engine,target:target,ctx:ctx||[],bubble:b,line:line};
@@ -376,16 +376,8 @@ function renderMsg(d,skipTranslate){
     if(skipTranslate){
       return {bubble:b,wrap:w,text:d.text,myLang:myLang,ctx:ctx,msg:d._id};
     }
-    const loadingOrig=document.createElement('div');loadingOrig.className='msg-translated';
-    loadingOrig.innerHTML='<span class="ms">translate</span>'+t('translating_loading');
-    w.appendChild(loadingOrig);
-    translateEx(d.text,myLang,{context:ctx,source:'chat',msg:d._id}).then(function(r){
-      if(r.text&&r.text!==d.text){
-        _showTranslation(w,b,loadingOrig,d.text,r,myLang,ctx);
-      }else{
-        loadingOrig.remove();
-      }
-    });
+    const loadingOrig=document.createElement('div');w.appendChild(loadingOrig);
+    _readTimeTranslate(w,b,loadingOrig,d,myLang,ctx);
   }
 }
 

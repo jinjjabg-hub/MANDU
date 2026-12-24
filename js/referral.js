@@ -172,6 +172,7 @@ async function _appendRouteStats(body){
   const sec=document.createElement('div');
   sec.innerHTML='<div style="font-weight:800;margin:20px 0 4px;">번역 경로별 호출 수 (지난 30일)</div>'+
     '<div style="margin-bottom:6px;">채팅 읽을 때 번역 <b>'+n(d.readChat)+'</b>번 · 보낼 때 번역 <b>'+n(d.send)+'</b>번</div>'+
+    (d.speed&&d.speed.n?'<div style="margin-bottom:6px;">번역 속도(최근 7일, 서버가 쓴 시간): 평균 <b>'+(d.speed.ms/d.speed.n/1000).toFixed(1)+'초</b> · 3초 넘은 번역 '+n(d.speed.slow)+'번 / '+n(d.speed.n)+'번 <span style="color:var(--outline);">(잠든 서버가 깨어나는 시간은 빠져 있어요)</span></div>':'')+
     (keys.length?'<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;">'+rows+'</table></div>':'<div style="color:var(--outline);">아직 기록이 없어요 (서버 업데이트 이후부터 쌓여요)</div>')+
     '<div style="margin-top:8px;color:var(--outline);font-size:12px;">채팅의 "읽을 때" 세 줄이 2주 넘게 거의 0이면, 지난 메시지가 모두 보낼 때 번역으로 넘어간 것이라 읽을 때 번역(채팅용)을 없애도 돼요. 내 사전·AI 다시 번역·시스템 안내는 계속 이 경로를 써요.</div>';
   body.appendChild(sec);

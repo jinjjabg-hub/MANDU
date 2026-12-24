@@ -29,7 +29,7 @@
 | `js/mydict.js` | 내 사전: 로그인 때 불러오기(`loadMyDict`), 찾기(`lookupMyDict`), 번역을 화면에 그리기 직전 적용(`_myDictOverride` — 보낼 때 번역 메시지·기기에 고정된 번역 포함), 저장·바꾸기(`upsertMyDictEntry`) |
 | `js/ui-lang.js` | 화면 언어 적용(문구 자체는 `i18n.js`). 아직 안 받은 언어면 받은 뒤 다시 적용 |
 | `js/billing.js` | 사용량 화면, 이번 달 사용 내역, 요금제, 정기결제·1회 결제 |
-| `js/send-translate.js` | **보낼 때 번역**: 서버(`/api/messages/translate`)에 번역 요청, 받은 번역 표시, 방별 내 언어(`memberLangs`) 기록, "이 방은 N개 언어로 번역됩니다", 사장님 한도 임박 안내 |
+| `js/send-translate.js` | **보낼 때 번역**: 서버(`/api/messages/translate`)에 번역 요청, 받은 번역 표시, 방별 내 언어(`memberLangs`) 기록, 번역이 1분 안에 안 오면 원문 아래 [다시 번역](`_trWait`·`_trFailLine`, 받는 사람이 눌러도 됨 — 서버 `_may_retry`), "이 방은 N개 언어로 번역됩니다", 사장님 한도 임박 안내 |
 | `js/store-dashboard.js` | 사장님 대시보드: 매장 설정 맨 위 "이번 기간 매장 현황"(번역한 손님 수·언어·글자, 남은 한도). 서버 `/api/store/dashboard` |
 | `js/store-qr-print.js` | 가게용 테이블 QR 인쇄물(A6): 가게 이름 + QR + 여러 언어 안내를 그려 이미지 저장·인쇄(PDF) |
 | `js/open-in-app.js` | 손님 링크·QR을 만두 앱이 깔린 사람이 브라우저로 열면 앱(로그인된 계정)으로 넘기기 |
@@ -41,7 +41,7 @@
 | `js/msg-edit.js` | **보낸 메시지 고치기**: 내 글 메시지를 길게 누르면 '메시지 수정'(보낸 지 1시간 안·한 메시지 10번까지, `MSG_EDIT_WINDOW_MS`·`MSG_EDIT_MAX_TIMES` — 서버 `server/message_edit.py`와 같게) → 입력창에 원래 글 + '메시지 수정 중 ✕' 띠, 보내기 = 저장(`sendMessage`가 `saveMsgEdit`로 넘김) → 서버 `/api/messages/edit`가 글을 바꾸고 새로 보낸 메시지처럼 다시 번역·차감. 모두의 화면은 `js/chat.js`가 바뀐 메시지를 받아 `_repaintEdited`로 다시 그리고 시간 옆에 '수정됨'(`js/translate.js` `renderMsg`) |
 | `js/reactions.js` | **메시지 공감**(카카오톡처럼 ❤️ 👍 만두 스티커): 받은 메시지 시간 위 작은 단추·길게 누르기 메뉴 맨 위 줄·이미 붙은 칩을 누르면 남기고, 다시 누르면 취소. 칩 줄의 + = 전체 고르기, 사람 = 누가 눌렀는지. 메시지 문서 `reactions.{내 uid}`에 앱이 바로 적는다(서버를 거치지 않음, 번역 글자 차감 없음, 알림 없음) — `firestore.rules` `reactionsOk`가 내 칸만·정해 둔 이모지만·10개까지 허용. 그리기는 `_paintReactions`(`js/chat.js`가 바뀐 메시지를 받아, `js/translate.js` `renderMsg`가 처음 그릴 때). **이모지를 더하거나 빼면** `REACTIONS`와 `firestore.rules` `reactionList()`를 함께(다르면 자동 검사 실패) |
 | `js/one-screen.js` | **한 화면으로 대화**: QR로 들어온 매장 손님 방 위쪽 단추(가게 주인·직원 기기에만 보임) → 가게 기기 하나를 손님과 같이 보며 번갈아 말하는 큰 화면. 말풍선마다 말한 그대로 + 번역, 아래 말하기 단추 2개(왼쪽 손님 언어·오른쪽 가게 언어) + ⌨. 말이 끝나면 방에 저장(보낼 때 번역 그대로, 차감도 같음) → 번역이 화면에 뜨면 상대 언어 마이크가 자동으로 켜진다. 메시지에 `one:true`, 손님이 한 말이면 `spokenBy`(손님 uid, 보낸 `uid`는 가게) — `firestore.rules` `oneScreenOk`가 가게 쪽만 허용하고, 말한 사람은 `js/translate.js` `_speakerUid`로 본다. 서버도 `spokenBy`를 본다(`mandu-server` `send_translate.py` `_msg_speaker`, `message_delete.py`, `message_edit.py`). 같은 자리라 푸시·알림음 없음(방에 `oneMsgAt`). 끝내면 방에 `oneEndedAt` → 가입 안 한 손님 폰에 '가입하고 대화 저장' 안내(`js/guest-exit.js`). 말하기 단추 글자 `ONE_T`는 번역 언어 전부(자동 검사가 확인). 횟수는 `/api/funnel/event`(`talk_one_*`) |
-| `js/app-start.js` | 약관·환불·해지 안내, 서버 깨우기, **앱 시작 코드**(페이지를 열면 바로 실행), 서비스 워커 등록 |
+| `js/app-start.js` | 약관·환불·해지 안내, 서버 깨우기(10분 넘게 쉬었다 돌아올 때 포함 `wakeServerIfIdle`), **앱 시작 코드**(페이지를 열면 바로 실행), 서비스 워커 등록 |
 | `js/pwa.js` | 앱 설치 유도 배너 |
 | `js/ready.js` | **맨 마지막 파일.** `whenAllLoaded`로 미뤄 둔 일(로그인 상태 처리 등)을 실행 |
 | `sw.js` | 오프라인 캐시(서비스 워커) |
