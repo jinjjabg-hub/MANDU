@@ -39,7 +39,7 @@ function _helpCats(){
     {icon:'help',title:_L('문제 해결','Troubleshooting'),items:[
       {id:'push',title:_L('알림이 안 와요','Not getting notifications'),body:_L('휴대폰 설정에서 만두 알림이 켜져 있는지 확인하세요. 대화방별로 알림을 꺼 둔 곳은 없는지도 살펴보세요.','Check in your phone settings that MANDU notifications are on, and that you have not muted any rooms.')},
       {id:'install',title:_L('홈 화면에 앱 추가','Add to Home screen'),body:_L('브라우저로 쓰고 있다면 홈 화면에 추가해 앱처럼 바로 열 수 있어요.','If you use MANDU in a browser, add it to your Home screen to open it like an app.'),go:handleInstallClick,hide:inApp},
-      {id:'ttl',title:_L('손님 대화가 사라져요','Guest chat disappeared'),body:_L("손님과의 대화방은 정한 기간 동안 대화가 없으면 자동으로 삭제돼요. 기간은 '{ttl}'에서 바꿀 수 있어요.",'Chats with guests are deleted automatically after the set time without messages. You can change it in "{ttl}".',{ttl:_L('게스트 대화방 자동 삭제','Auto-delete guest chats')}),go:openGuestTtlPicker},
+      {id:'ttl',title:_L('손님 대화가 사라져요','Guest chat disappeared'),body:_L("가입하지 않은 손님과의 대화방은 정한 기간 동안 대화가 없으면 자동으로 삭제돼요. 손님이 그 대화방에서 Google로 가입하면 삭제되지 않아요. 기간은 '{ttl}'에서 바꿀 수 있어요.",'Chats with guests who have not signed up are deleted automatically after the set time without messages. If the guest signs up with Google in that chat, it is not deleted. You can change the time in "{ttl}".',{ttl:_L('게스트 대화방 자동 삭제','Auto-delete guest chats')}),go:openGuestTtlPicker},
       {id:'contact',title:_L('문의하기','Contact us'),body:_L('해결되지 않으면 메일로 알려 주세요. 3영업일 이내에 답해 드려요.','If it is still not solved, email us. We reply within 3 business days.'),
         go:function(){window.location.href='mailto:jinjjabg@gmail.com?subject='+encodeURIComponent('[MANDU] '+_L('문의하기','Contact us'));}}
     ]}
@@ -49,7 +49,7 @@ function _helpCats(){
 function _helpGuestCats(){
   return [{icon:'waving_hand',title:_L('처음 오셨나요?','New here?'),items:[
     {id:'g_translate',title:_L('번역은 어떻게 되나요','How does translation work?'),body:_L('내가 쓴 말은 상대의 언어로, 상대의 말은 내 언어로 자동 번역돼요.','What you write is translated into their language automatically, and what they write into yours.')},
-    {id:'g_keep',title:_L('대화는 얼마나 보관되나요','How long is the chat kept?'),body:_L('가입하지 않으면 대화방은 일정 기간 뒤 삭제돼요. 가입하면 계속 볼 수 있어요.','Without an account, the chat is deleted after a while. With an account you can keep it.')},
+    {id:'g_keep',title:_L('대화는 얼마나 보관되나요','How long is the chat kept?'),body:_L('가입하지 않으면 대화방은 일정 기간 뒤 삭제되고, 휴대폰이나 브라우저를 바꾸면 이어서 볼 수 없어요. 대화방에서 Google로 가입하면 이 대화를 계속 볼 수 있어요.',"Without an account, the chat is deleted after a while and can't be opened on another phone or browser. Sign up with Google inside the chat and you can keep viewing it.")},
     {id:'g_signup',title:_L('가입하면 뭐가 좋아요?','What do I get by signing up?'),body:_L('대화가 저장되고, 답장 알림을 받고, 앱에서 이어서 볼 수 있어요.','Your chats are saved, you get reply notifications, and you can continue in the app.')}
   ]}];
 }

@@ -118,11 +118,52 @@ function updateUIAfterLogin(){
   initKakaoLinkRow(); // 설정 → 카카오 로그인 연결 (js/login-extra.js)
 }
 
+// ── 번역·화면 언어를 계정에도 저장 ── users/{uid}.trLang(번역 언어)·uiLang(화면 언어)
+// 왜: 언어를 기기(localStorage)에만 두면, 휴대폰을 바꿨을 때 새 휴대폰 언어로 정해져서 이미 번역된 대화를 다른 언어로
+//     다시 번역하고 글자 수도 또 깎였다. 기기마다 다르게 쓰던 언어는 그대로 둔다 — 그 기기에 저장된 언어가 없을 때만 되살린다.
+function _knownLang(selectId,l){   // 언어 선택 상자에 있는 언어인지
+  return typeof l==='string'&&/^[A-Za-z-]{2,8}$/.test(l)&&!!document.querySelector('#'+selectId+' option[value="'+l+'"]');
+}
+function _deviceLangs(){
+  const out={};
+  try{
+    const l=localStorage.getItem('mandu_lang_'+currentUser.uid),u=localStorage.getItem('mandu_ui_lang_'+currentUser.uid)||l;
+    if(_knownLang('my-lang',l))out.trLang=l;
+    if(_knownLang('pe-ui-lang',u))out.uiLang=u;
+  }catch(e){}
+  return out;
+}
+function saveAccountLang(){
+  if(!currentUser||currentUser.isAnonymous)return;   // 손님은 기기에만 — 가입하면 그때 저장한다
+  const d=_deviceLangs();
+  if(!Object.keys(d).length)return;
+  db.collection('users').doc(currentUser.uid).set(d,{merge:true}).catch(function(e){console.warn('언어 저장 실패:',e);});
+}
+// 로그인 직후(js/account.js), 화면을 그리기 전에 부른다
+async function restoreAccountLang(userData){
+  try{
+    const kl='mandu_lang_'+currentUser.uid,ku='mandu_ui_lang_'+currentUser.uid;
+    if(!userData.trLang&&userData.manduid){   // 이 기능이 생기기 전부터 쓰던 회원: 지금 쓰는 언어(없으면 휴대폰 언어)를 한 번 올려 둔다
+      if(!localStorage.getItem(kl))localStorage.setItem(kl,detectBrowserLang());
+      saveAccountLang();
+      return;
+    }
+    if(localStorage.getItem(kl))return;
+    if(!_knownLang('my-lang',userData.trLang))return;
+    localStorage.setItem(kl,userData.trLang);
+    const ui=_knownLang('pe-ui-lang',userData.uiLang)?userData.uiLang:userData.trLang;
+    if(!localStorage.getItem(ku))localStorage.setItem(ku,ui);
+    // 그 언어의 문구 파일을 받은 뒤 화면을 그린다. 인터넷이 느려도 로그인이 막히지 않게 3초까지만 기다린다
+    await Promise.race([new Promise(function(r){_i18nLoad(localStorage.getItem(ku),r);}),new Promise(function(r){setTimeout(r,3000);})]);
+  }catch(e){console.warn('언어 되살리기 실패:',e);}
+}
+
 function saveLang(){
   if(!currentUser)return;
   const lang=document.getElementById('my-lang').value;
   localStorage.setItem('mandu_lang_'+currentUser.uid,lang);
   if(currentUser.isAnonymous)try{localStorage.setItem('mandu_guest_lang',lang);}catch(e){} // 이 기기의 다음 게스트 입장에도 쓴다
+  saveAccountLang();
   syncAllRoomLangs(); // 방마다 내 언어를 적어 둔다 — 보낼 때 서버가 이 언어로 번역 (js/send-translate.js)
 }
 function saveProfileLang(){
@@ -131,6 +172,7 @@ function saveProfileLang(){
   localStorage.setItem('mandu_lang_'+currentUser.uid,lang);
   document.getElementById('my-lang').value=lang;
   document.getElementById('hero-lang').textContent=(LANG_FLAGS[lang]||'')+lang.toUpperCase();
+  saveAccountLang();
   syncAllRoomLangs();
   showToast(_L('번역 언어가 변경됐어요!','Translation language changed!'));
 }
@@ -138,6 +180,7 @@ function saveUILang(){
   if(!currentUser)return;
   const lang=document.getElementById('pe-ui-lang').value;
   localStorage.setItem('mandu_ui_lang_'+currentUser.uid,lang);
+  saveAccountLang();
   // 처음 고른 언어면 그 언어의 문구 파일을 받은 뒤 적용한다(i18n.js '언어별 파일로 나눠 받기')
   _i18nLoad(lang,function(){
     applyUILanguage(lang);

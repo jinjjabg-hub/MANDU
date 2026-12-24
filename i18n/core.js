@@ -85,7 +85,7 @@ const UI_T={
 "create_select_user_label":"대화 상대 선택",
 "create_done_btn":"채팅방 만들기",
 "chat_autotranslate_on":"자동번역 ON",
-"upgrade_banner_title":"MANDU가 마음에 드셨나요?",
+"upgrade_banner_title":"휴대폰을 바꾸면 이 대화를 볼 수 없어요. Google로 가입하면 계속 볼 수 있어요",
 "upgrade_banner_sub":"가입하면 모든 기능을 무료로 사용할 수 있어요!",
 "upgrade_banner_btn":"가입하기",
 "emoji_search_placeholder":"이모지 검색...",
@@ -263,7 +263,7 @@ const UI_T={
 "create_select_user_label":"Select participants",
 "create_done_btn":"Create Chat",
 "chat_autotranslate_on":"Auto-translate ON",
-"upgrade_banner_title":"Enjoying MANDU?",
+"upgrade_banner_title":"You can't open this chat on a new phone. Sign up with Google to keep it",
 "upgrade_banner_sub":"Sign up to unlock all features for free!",
 "upgrade_banner_btn":"Sign Up",
 "emoji_search_placeholder":"Search emoji...",
@@ -437,7 +437,7 @@ const GUEST_T={
 }
 };
 const L_T={};
-const I18N_PACKS={"ja":"a1503847e9","zh":"29572d1e57","es":"9119bc50d9","fr":"4b5210c4f9","de":"b50fd2ae43","vi":"32fb173dc7","th":"3989a088f9","mn":"43ca52e921","hi":"9b2e40ae55","pt":"0460166221","ar":"039e1d26f8","id":"9a36c375af","it":"91099e4fa8","da":"962a66defb","ru":"9ad84c7fde","zh-TW":"b389de07e3","tr":"315b2becb6"};
+const I18N_PACKS={"ja":"8c4507d1a3","zh":"549f3c0918","es":"03301a32ef","fr":"80717d0cd8","de":"bbed982367","vi":"d01fef5f8f","th":"7c17da654c","mn":"448281c3e8","hi":"df0f9f0777","pt":"1b93d838a0","ar":"2401422c41","id":"2e141daa66","it":"e319732312","da":"10b0e53a23","ru":"e54528fb15","zh-TW":"1f6e9497f3","tr":"cfd6e1f1d1"};
 
 // 화면 문구: _L(한국어, 영어) — 한국어·영어 말고 다른 화면 언어는 위의 L_T[언어]['한국어 문구']에서 찾고, 없으면 영어.
 // 숫자 같은 바뀌는 값은 {n}처럼 적고 세 번째 값으로 넘긴다: _L('{n}명','{n} people',{n:3})
