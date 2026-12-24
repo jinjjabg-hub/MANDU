@@ -50,6 +50,7 @@ function showGuestExit(){
   card.appendChild(_gxEl('div','guest-exit-title',host?_L('{name}님과의 대화','Your chat with {name}',{name:host}):_L('대화를 마칠까요?','Leaving the chat?')));
   const warn=_gxEl('div','guest-exit-warn');
   [['schedule',_L('가입하지 않으면 이 대화는 시간이 지나면 사라져요','Without an account, this chat will disappear after a while')],
+   ['phonelink_off',_L('휴대폰이나 브라우저를 바꾸면 이 대화를 이어서 볼 수 없어요',"You can't continue this chat on another phone or browser")],
    ['notifications_off',_L('답장이 와도 알림을 받을 수 없어요',"You won't be notified when they reply")]].forEach(function(x){
     const row=_gxEl('div','guest-exit-warn-row');row.appendChild(_gxEl('span','ms',x[0]));row.appendChild(_gxEl('span','',x[1]));warn.appendChild(row);
   });

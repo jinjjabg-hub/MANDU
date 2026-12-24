@@ -478,9 +478,11 @@ async function selectInitialLang(lang){
   if(!_pendingNewUser)return;
   const user=_pendingNewUser;
   localStorage.setItem('mandu_lang_'+user.uid,lang);
-  localStorage.setItem('mandu_ui_lang_'+user.uid,lang);
-  await new Promise(function(r){_i18nLoad(lang,r);});   // 고른 언어의 문구 파일을 받은 뒤 적용(i18n.js '언어별 파일로 나눠 받기')
-  applyUILanguage(lang);
+  if(!localStorage.getItem('mandu_ui_lang_'+user.uid))localStorage.setItem('mandu_ui_lang_'+user.uid,lang);
+  const ui=localStorage.getItem('mandu_ui_lang_'+user.uid)||lang;   // 손님 때 쓰던 화면 언어가 있으면 그대로
+  saveAccountLang();
+  await new Promise(function(r){_i18nLoad(ui,r);});   // 고른 언어의 문구 파일을 받은 뒤 적용(i18n.js '언어별 파일로 나눠 받기')
+  applyUILanguage(ui);
   try{
     const autoId=await autoCreateManduid(user);
     if(autoId===false){_pendingNewUser=null;return;} // 기존 계정으로 로그인하러 감
@@ -590,6 +592,7 @@ auth.onAuthStateChanged(async function(user){
     // 만두 ID 확인 — 서버에서 직접 읽기 (캐시 무시)
     const userDoc=await db.collection('users').doc(user.uid).get({source:'server'});
     const userData=userDoc.data()||{};
+    await restoreAccountLang(userData);   // 새 휴대폰이면 계정에 저장해 둔 번역·화면 언어를 되살린다 (js/settings.js)
 
     if(!userData.manduid){
       // 혹시 manduid_index에 있는지 역방향 조회 (다른 기기 로그인 버그 방지)
@@ -608,7 +611,8 @@ auth.onAuthStateChanged(async function(user){
       // 최초 가입 → 휴대폰 언어로 자동 설정 (나중에 프로필에서 변경 가능)
       // 휴대폰 언어가 지원 목록에 없을 때만 언어 선택 화면을 보여줌
       _pendingNewUser=user;
-      const devLang=detectBrowserLang(null);
+      // 손님으로 쓰다 가입한 사람은 손님 때 쓰던 언어를 이어 쓴다
+      const devLang=localStorage.getItem('mandu_lang_'+user.uid)||detectBrowserLang(null);
       if(devLang){await selectInitialLang(devLang);}
       else{show('lang-screen');}
       return;
@@ -873,11 +877,14 @@ function _linkGuestGoogle(){
         photoURL:currentUser.photoURL,email:currentUser.email,
         isGuest:false,lastSeen:firebase.firestore.FieldValue.serverTimestamp()
       },{merge:true});
+      saveAccountLang();   // 새 휴대폰에서도 같은 언어로 (js/settings.js)
     })
     .catch(function(e){
       const code=(e&&e.code)||'';
       // 이 Google 계정은 이미 만두 회원 → 그 계정으로 로그인 (예전엔 로그인 창을 한 번 더 띄우다 '창이 막혔어요' 오류가 났다)
       if((code==='auth/credential-already-in-use'||code==='auth/email-already-in-use')&&e.credential){
+        // 로그인하면 손님 계정이 바뀌어 지금 대화로 돌아올 수 없다 → 먼저 묻는다(취소하면 지금 대화에 그대로 남는다)
+        if(!confirm(_L('이미 만두 회원인 Google 계정이에요. 이 계정으로 로그인하면 지금 대화는 옮겨지지 않아요. 로그인할까요?','This Google account is already a MANDU member. If you sign in with it, this chat will not be moved. Sign in?')))return;
         auth.signInWithCredential(e.credential).catch(_googleLoginErr);return;
       }
       _googleLoginErr(e);
