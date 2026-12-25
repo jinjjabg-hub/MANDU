@@ -844,6 +844,25 @@ I18N_PACK("it",{
 "손님 폰에 대화 저장 안내를 보냈어요":"Il cliente vedrà come salvare questa chat",
 "탈퇴한 회원":"Account eliminato",
 "번역하지 못했어요":"Impossibile tradurre",
-"다시 번역":"Traduci di nuovo"
+"다시 번역":"Traduci di nuovo",
+"1년 보관":"Conserva per 1 anno",
+"30일 보관":"Conserva per 30 giorni",
+"계속 보관":"Conserva per sempre",
+"상대의 답을 기다리는 중":"In attesa di risposta",
+"상대의 제안 보기":"Vedi la proposta",
+"대화 보관 기간":"Cronologia della chat",
+"제안 취소하기":"Annulla la mia proposta",
+"기간이 지난 메시지는 두 사람 모두에게서 지워져요. 기간을 줄이려면 상대가 동의해야 하고, 다시 늘리는 것은 언제든 바로 할 수 있어요.":"I messaggi più vecchi vengono eliminati per entrambi. Per ridurre il periodo serve il consenso dell'altra persona; allungarlo è possibile subito in ogni momento.",
+"저장했어요":"Salvato",
+"상대에게 제안하기":"Proponi all'altra persona",
+"제안했어요. 상대가 동의하면 적용돼요":"Proposta inviata. Sarà applicata quando l'altra persona accetterà",
+"지금 지워질 메시지는 없어요. 앞으로 이 기간이 지난 메시지는 사진·번역과 함께 두 사람 모두에게서 지워지고, 되돌릴 수 없어요.":"Ora non verrà eliminato alcun messaggio. D'ora in poi i messaggi oltre questo periodo saranno eliminati per entrambi, con foto e traduzioni, e non si potranno recuperare.",
+"지금까지의 메시지 {n}개({a} ~ {b})가 사진·번역과 함께 두 사람 모두에게서 지워져요. 동의하고 하루 뒤부터 지워지고, 지워진 뒤에는 되돌릴 수 없어요.":"{n} messaggi esistenti ({a} – {b}) saranno eliminati per entrambi, con foto e traduzioni. L'eliminazione inizia un giorno dopo il consenso e non si può annullare.",
+"상대가 이 대화의 보관 기간을 바꾸자고 했어요: {p}":"L'altra persona propone di cambiare la cronologia di questa chat: {p}",
+"거절하기":"Rifiuta",
+"동의하기":"Accetta",
+"대화 보관 기간이 바뀌었어요: {p}. 기간이 지난 메시지는 하루 뒤부터 지워져요":"La cronologia della chat è cambiata: {p}. I vecchi messaggi saranno eliminati da domani",
+"이 대화는 계속 보관해요":"Questa chat sarà conservata per sempre",
+"처리하지 못했어요. 잠시 후 다시 시도해주세요":"Operazione non riuscita. Riprova più tardi"
 }
 });

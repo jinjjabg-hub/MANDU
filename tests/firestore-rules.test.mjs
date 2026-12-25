@@ -386,6 +386,21 @@ await ok('직원 기기: 방 미리보기 + 같은 자리에서 한 말이라는
   { lastMessage:'No onions, please', lastMessageTime: serverTimestamp(), lastMessageUid:'OS', oneMsgAt: serverTimestamp() }, { merge:true }));
 await ok('가게가 끝냈다는 표시(oneEndedAt)', setDoc(doc(db('OH'), 'rooms/guest_OG_OH'), { oneEndedAt: serverTimestamp() }, { merge:true }));
 
+console.log('== 대화 보관 기간 (keep·keepAsk 는 서버만)');
+const KP = { days:30, by:'A', members:['A','B'], from:new Date(0) };
+await seed('rooms/A_B', { type:'direct', members:['A','B'], memberNames:{}, memberPhotos:{} });
+await seed('rooms/KP', { type:'group', members:['A','B'], memberNames:{}, memberPhotos:{}, keep:KP, keepAsk:{ id:'x', days:30, by:'A' } });
+await no('보관 기간을 앱이 직접 정하기', updateDoc(doc(db('A'), 'rooms/A_B'), { keep:KP }));
+await no('merge 로 정하기', setDoc(doc(db('A'), 'rooms/A_B'), { keep:KP }, { merge:true }));
+await no('제안을 앱이 직접 적기', updateDoc(doc(db('A'), 'rooms/A_B'), { keepAsk:{ id:'x', days:30, by:'B' } }));
+await no('정해진 기간 바꾸기(30→1일)', updateDoc(doc(db('B'), 'rooms/KP'), { 'keep.days':1 }));
+await no('시작하는 때 당기기', updateDoc(doc(db('B'), 'rooms/KP'), { 'keep.from':new Date(0) , 'keep.by':'B' }));
+await no('보관 기간 칸 지우기(서버를 거치지 않고)', updateDoc(doc(db('B'), 'rooms/KP'), { keep: deleteField() }));
+await no('방을 만들 때 미리 넣기', setDoc(doc(db('KA'), 'rooms/KA_KB'), { type:'direct', members:['KA','KB'], memberNames:{}, memberPhotos:{}, lastMessage:'', keep:KP }));
+await no('방을 만들 때 제안 넣기', setDoc(doc(db('KA'), 'rooms/KA_KB'), { type:'direct', members:['KA','KB'], memberNames:{}, memberPhotos:{}, lastMessage:'', keepAsk:{ id:'x', days:30, by:'KB' } }));
+await ok('방 만들기는 예전 그대로', setDoc(doc(db('KA'), 'rooms/KA_KB'), { type:'direct', members:['KA','KB'], memberNames:{}, memberPhotos:{}, lastMessage:'' }));
+await ok('보관 기간이 있는 방에서 미리보기·읽음 쓰기', setDoc(doc(db('B'), 'rooms/KP'), { lastMessage:'hi', lastMessageUid:'B', lastMessageTime: serverTimestamp(), readBy:{ B: serverTimestamp() } }, { merge:true }));
+
 console.log(`\n결과: 통과 ${pass} / 실패 ${fail}`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

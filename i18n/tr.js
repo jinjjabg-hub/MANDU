@@ -844,6 +844,25 @@ I18N_PACK("tr",{
 "손님 폰에 대화 저장 안내를 보냈어요":"Müşteriye sohbeti kaydetme bilgisi gönderildi",
 "탈퇴한 회원":"Silinmiş hesap",
 "번역하지 못했어요":"Çevrilemedi",
-"다시 번역":"Yeniden çevir"
+"다시 번역":"Yeniden çevir",
+"1년 보관":"1 yıl sakla",
+"30일 보관":"30 gün sakla",
+"계속 보관":"Her zaman sakla",
+"상대의 답을 기다리는 중":"Yanıt bekleniyor",
+"상대의 제안 보기":"Öneriyi gör",
+"대화 보관 기간":"Sohbet saklama süresi",
+"제안 취소하기":"Önerimi iptal et",
+"기간이 지난 메시지는 두 사람 모두에게서 지워져요. 기간을 줄이려면 상대가 동의해야 하고, 다시 늘리는 것은 언제든 바로 할 수 있어요.":"Süresi geçen mesajlar ikinizden de silinir. Süreyi kısaltmak için karşı tarafın onayı gerekir; uzatmak ise her zaman hemen yapılabilir.",
+"저장했어요":"Kaydedildi",
+"상대에게 제안하기":"Karşı tarafa öner",
+"제안했어요. 상대가 동의하면 적용돼요":"Öneri gönderildi. Karşı taraf onaylayınca geçerli olur",
+"지금 지워질 메시지는 없어요. 앞으로 이 기간이 지난 메시지는 사진·번역과 함께 두 사람 모두에게서 지워지고, 되돌릴 수 없어요.":"Şu anda silinecek mesaj yok. Bundan sonra bu süreyi geçen mesajlar fotoğraf ve çevirileriyle birlikte ikinizden de silinir ve geri alınamaz.",
+"지금까지의 메시지 {n}개({a} ~ {b})가 사진·번역과 함께 두 사람 모두에게서 지워져요. 동의하고 하루 뒤부터 지워지고, 지워진 뒤에는 되돌릴 수 없어요.":"Mevcut {n} mesaj ({a} – {b}) fotoğraf ve çevirileriyle birlikte ikinizden de silinecek. Silme işlemi onaydan bir gün sonra başlar ve geri alınamaz.",
+"상대가 이 대화의 보관 기간을 바꾸자고 했어요: {p}":"Karşı taraf bu sohbetin saklama süresini değiştirmeyi öneriyor: {p}",
+"거절하기":"Reddet",
+"동의하기":"Kabul et",
+"대화 보관 기간이 바뀌었어요: {p}. 기간이 지난 메시지는 하루 뒤부터 지워져요":"Sohbet saklama süresi değişti: {p}. Eski mesajlar bir gün sonra silinmeye başlar",
+"이 대화는 계속 보관해요":"Bu sohbet her zaman saklanır",
+"처리하지 못했어요. 잠시 후 다시 시도해주세요":"İşlem yapılamadı. Lütfen daha sonra tekrar deneyin"
 }
 });

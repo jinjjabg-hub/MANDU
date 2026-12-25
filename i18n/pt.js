@@ -844,6 +844,25 @@ I18N_PACK("pt",{
 "손님 폰에 대화 저장 안내를 보냈어요":"O cliente verá como salvar este chat",
 "탈퇴한 회원":"Conta excluída",
 "번역하지 못했어요":"Não foi possível traduzir",
-"다시 번역":"Traduzir de novo"
+"다시 번역":"Traduzir de novo",
+"1년 보관":"Guardar por 1 ano",
+"30일 보관":"Guardar por 30 dias",
+"계속 보관":"Guardar para sempre",
+"상대의 답을 기다리는 중":"Aguardando resposta",
+"상대의 제안 보기":"Ver a proposta",
+"대화 보관 기간":"Histórico da conversa",
+"제안 취소하기":"Cancelar minha proposta",
+"기간이 지난 메시지는 두 사람 모두에게서 지워져요. 기간을 줄이려면 상대가 동의해야 하고, 다시 늘리는 것은 언제든 바로 할 수 있어요.":"As mensagens mais antigas são apagadas para os dois. Para reduzir o prazo é preciso o consentimento da outra pessoa; aumentar pode ser feito na hora, a qualquer momento.",
+"저장했어요":"Salvo",
+"상대에게 제안하기":"Propor à outra pessoa",
+"제안했어요. 상대가 동의하면 적용돼요":"Proposta enviada. Vale quando a outra pessoa concordar",
+"지금 지워질 메시지는 없어요. 앞으로 이 기간이 지난 메시지는 사진·번역과 함께 두 사람 모두에게서 지워지고, 되돌릴 수 없어요.":"Nenhuma mensagem será apagada agora. A partir de agora, as mensagens que passarem desse prazo serão apagadas para os dois, com fotos e traduções, sem volta.",
+"지금까지의 메시지 {n}개({a} ~ {b})가 사진·번역과 함께 두 사람 모두에게서 지워져요. 동의하고 하루 뒤부터 지워지고, 지워진 뒤에는 되돌릴 수 없어요.":"{n} mensagens existentes ({a} – {b}) serão apagadas para os dois, com fotos e traduções. A exclusão começa um dia após o consentimento e não pode ser desfeita.",
+"상대가 이 대화의 보관 기간을 바꾸자고 했어요: {p}":"A outra pessoa propôs mudar o histórico desta conversa: {p}",
+"거절하기":"Recusar",
+"동의하기":"Concordar",
+"대화 보관 기간이 바뀌었어요: {p}. 기간이 지난 메시지는 하루 뒤부터 지워져요":"O histórico da conversa mudou: {p}. As mensagens antigas serão apagadas a partir de amanhã",
+"이 대화는 계속 보관해요":"Esta conversa será guardada para sempre",
+"처리하지 못했어요. 잠시 후 다시 시도해주세요":"Não foi possível concluir. Tente novamente mais tarde"
 }
 });
