@@ -48,7 +48,7 @@ async function _pickKeep(room,days,cur){
   _modSheet(_keepName(days)+'\n'+_keepRange(p),[{icon:'send',label:_L('상대에게 제안하기','Ask the other person'),fn:async function(){
     const r=await _keepCall(room,{action:'set',days:days});
     if(r&&r.state==='asked')showToast(_L('제안했어요. 상대가 동의하면 적용돼요','Request sent. It applies once the other person agrees.'));
-  }}]);
+  }},{icon:'download',label:_L('대화 내보내기','Export chat'),fn:openChatExport}]);   // 지워지기 전에 파일로 남길 수 있게 (js/chat-export.js)
 }
 // 지금 기준으로 지워질 메시지 수·날짜
 function _keepRange(p){
@@ -65,7 +65,8 @@ async function _showKeepAsk(room,ask){
   if(!p||room!==currentRoomId||!now||now.id!==ask.id)return;
   _modSheet(_L('상대가 이 대화의 보관 기간을 바꾸자고 했어요: {p}','The other person asked to change this chat\'s history setting: {p}',{p:_keepName(ask.days)})+'\n'+_keepRange(p),[
     {icon:'close',label:_L('거절하기','Decline'),fn:function(){_keepCall(room,{action:'decline',ask:ask.id});}},
-    {icon:'check',label:_L('동의하기','Agree'),danger:true,fn:function(){_keepCall(room,{action:'accept',ask:ask.id});}}
+    {icon:'check',label:_L('동의하기','Agree'),danger:true,fn:function(){_keepCall(room,{action:'accept',ask:ask.id});}},
+    {icon:'download',label:_L('대화 내보내기','Export chat'),fn:openChatExport}
   ]);
 }
 // 방을 열었거나 방 정보가 바뀔 때 (js/chat.js openRoom) — 답하지 않은 제안이 있으면 한 번 보여 준다. 글을 쓰는 중이면 다음에

@@ -157,6 +157,7 @@ function openChatSafetyMenu(){
     ?{icon:'notifications_active',label:_L('이 방 알림 켜기','Turn on notifications'),fn:toggleRoomMute}
     :{icon:'notifications_off',label:_L('이 방 알림 끄기','Mute this chat'),fn:toggleRoomMute});
   items.push({icon:'music_note',label:_L('이 방 알림음','Sound for this chat')+' · '+_soundName(soundForRoom(currentRoomId)),fn:openRoomSoundPicker});
+  items.push({icon:'download',label:_L('대화 내보내기','Export chat'),fn:openChatExport});   // 텍스트 파일로 저장·공유 (js/chat-export.js)
   const keepItem=roomKeepMenuItem();if(keepItem)items.push(keepItem);   // 대화 보관 기간 (js/room-keep.js)
   items.push({icon:'delete',label:_L('대화방 삭제','Delete chat'),danger:true,fn:function(){deleteRoom(currentRoomId,document.getElementById('chat-title').textContent);}});
   if(p){
