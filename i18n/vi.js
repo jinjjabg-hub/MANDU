@@ -842,6 +842,8 @@ I18N_PACK("vi",{
 "손님이 이 대화방을 한 번 열어야 쓸 수 있어요":"Khách cần mở cuộc trò chuyện này trước",
 "손님과 쓰는 언어가 같아요":"Bạn và khách dùng cùng một ngôn ngữ",
 "손님 폰에 대화 저장 안내를 보냈어요":"Đã gửi hướng dẫn lưu trò chuyện cho khách",
-"탈퇴한 회원":"Tài khoản đã xóa"
+"탈퇴한 회원":"Tài khoản đã xóa",
+"번역하지 못했어요":"Không dịch được",
+"다시 번역":"Dịch lại"
 }
 });

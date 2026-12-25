@@ -741,6 +741,7 @@ whenAllLoaded(function(){
   setTimeout(_checkEdgeToEdge,1500);setTimeout(_checkEdgeToEdge,4000);   // 로그인·화면 그려진 뒤 한 번 더(아래 메뉴 줄이 늦게 나타나는 경우)
 });
 function openRoom(roomId,name,photo,isGroup){
+  wakeServerIfIdle();   // 오래 쉰 서버를 미리 깨운다 (js/app-start.js)
   closeOneScreen();   // 다른 방 알림을 눌러 옮겨 왔을 때 (js/one-screen.js)
   _clearRoomNotifications(roomId);
   setTimeout(_checkEdgeToEdge,800);   // 입력창이 가려지는지 확인(위)
@@ -851,7 +852,7 @@ function loadMessages(keepLimit){
       });
       // 보낸 사람이 메시지를 고치면(서버가 editCount 를 올림) 그 말풍선을 새 글로 다시 그린다 (js/msg-edit.js)
       mods.forEach(function(c){
-        const md=Object.assign(c.doc.data(),{_id:c.doc.id});if(!md.edited||md.deleted)return;
+        const md=Object.assign(c.doc.data(),{_id:c.doc.id,_live:true});if(!md.edited||md.deleted)return;
         const el=container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]');
         if(el&&el.dataset.ec!==String(Number(md.editCount)||0))_repaintEdited(el,md);
       });
@@ -869,7 +870,7 @@ function loadMessages(keepLimit){
       });
       // 보낼 때 번역: 서버가 메시지에 번역을 붙이면(수정됨) 그 자리에 표시
       mods.forEach(function(c){
-        const md=Object.assign(c.doc.data(),{_id:c.doc.id});if(md.trMode!=='send')return;
+        const md=Object.assign(c.doc.data(),{_id:c.doc.id,_live:true});if(md.trMode!=='send')return;
         const el=container.querySelector('[data-mid="'+c.doc.id.replace(/"/g,'')+'"]');
         if(!el)return;
         const mine=_speakerUid(md)===currentUser.uid;
@@ -913,6 +914,9 @@ function loadMessages(keepLimit){
                   const orig=document.createElement('div');orig.className='msg-translated';
                   it.wrap.appendChild(orig);
                   _showTranslation(it.wrap,it.bubble,orig,it.text,r,it.myLang,it.ctx);
+                }else if(r.failed){
+                  const fl=document.createElement('div');it.wrap.appendChild(fl);
+                  _trFailLine(fl,function(){_readTimeTranslate(it.wrap,it.bubble,fl,{text:it.text,_id:it.msg},it.myLang,it.ctx);});
                 }
               });
             })).then(function(){banner.remove();});
@@ -922,7 +926,7 @@ function loadMessages(keepLimit){
       }else{
         let gotOthers=false,gotTurn=false,othersMs=0;
         changes.forEach(function(c){
-          const md=Object.assign(c.doc.data(),{_id:c.doc.id});
+          const md=Object.assign(c.doc.data(),{_id:c.doc.id,_live:true});   // _live: 방을 보는 동안 온 메시지 (js/send-translate.js _trWait)
           renderMsg(md);
           if(md.uid!==currentUser.uid)gotOthers=true;
           if(md.one){if(!oneScreenIsOn())oneScreenHeard(md);return;}   // 같은 자리에서 가게 기기에 한 말 — 소리·내 차례 없음 (js/one-screen.js)

@@ -3249,3 +3249,10 @@ const L_T_REF_DELETED={
 "탈퇴한 회원":{"ja":"退会したメンバー","zh":"已注销的用户","zh-TW":"已註銷的使用者","es":"Cuenta eliminada","fr":"Compte supprimé","de":"Gelöschtes Konto","vi":"Tài khoản đã xóa","th":"บัญชีที่ลบแล้ว","mn":"Устгасан бүртгэл","hi":"हटाया गया खाता","pt":"Conta excluída","ar":"حساب محذوف","id":"Akun yang dihapus","it":"Account eliminato","da":"Slettet konto","ru":"Удалённый аккаунт","tr":"Silinmiş hesap"}
 };
 Object.keys(L_T_REF_DELETED).forEach(function(k){Object.keys(L_T_REF_DELETED[k]).forEach(function(l){L_T[l]=L_T[l]||{};L_T[l][k]=L_T_REF_DELETED[k][l];});});
+
+// 번역하지 못한 메시지 아래 [다시 번역] (js/send-translate.js _trFailLine) — _L 문구, 한국어 문구가 키
+const L_T_RETRY={
+"번역하지 못했어요":{"ja":"翻訳できませんでした","zh":"未能翻译","zh-TW":"未能翻譯","es":"No se pudo traducir","fr":"Traduction impossible","de":"Konnte nicht übersetzt werden","vi":"Không dịch được","th":"แปลไม่สำเร็จ","mn":"Орчуулж чадсангүй","hi":"अनुवाद नहीं हो सका","pt":"Não foi possível traduzir","ar":"تعذّرت الترجمة","id":"Tidak dapat menerjemahkan","it":"Impossibile tradurre","da":"Kunne ikke oversættes","ru":"Не удалось перевести","tr":"Çevrilemedi"},
+"다시 번역":{"ja":"もう一度翻訳","zh":"重新翻译","zh-TW":"重新翻譯","es":"Traducir de nuevo","fr":"Traduire à nouveau","de":"Erneut übersetzen","vi":"Dịch lại","th":"แปลอีกครั้ง","mn":"Дахин орчуулах","hi":"फिर से अनुवाद करें","pt":"Traduzir de novo","ar":"ترجمة مرة أخرى","id":"Terjemahkan lagi","it":"Traduci di nuovo","da":"Oversæt igen","ru":"Перевести снова","tr":"Yeniden çevir"}
+};
+Object.keys(L_T_RETRY).forEach(function(k){Object.keys(L_T_RETRY[k]).forEach(function(l){L_T[l]=L_T[l]||{};L_T[l][k]=L_T_RETRY[k][l];});});

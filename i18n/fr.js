@@ -842,6 +842,8 @@ I18N_PACK("fr",{
 "손님이 이 대화방을 한 번 열어야 쓸 수 있어요":"Le client doit d'abord ouvrir ce chat",
 "손님과 쓰는 언어가 같아요":"Vous et le client utilisez la même langue",
 "손님 폰에 대화 저장 안내를 보냈어요":"Le client verra comment garder ce chat",
-"탈퇴한 회원":"Compte supprimé"
+"탈퇴한 회원":"Compte supprimé",
+"번역하지 못했어요":"Traduction impossible",
+"다시 번역":"Traduire à nouveau"
 }
 });

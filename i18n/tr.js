@@ -842,6 +842,8 @@ I18N_PACK("tr",{
 "손님이 이 대화방을 한 번 열어야 쓸 수 있어요":"Önce müşterinin bu sohbeti açması gerekir",
 "손님과 쓰는 언어가 같아요":"Siz ve müşteri aynı dili kullanıyorsunuz",
 "손님 폰에 대화 저장 안내를 보냈어요":"Müşteriye sohbeti kaydetme bilgisi gönderildi",
-"탈퇴한 회원":"Silinmiş hesap"
+"탈퇴한 회원":"Silinmiş hesap",
+"번역하지 못했어요":"Çevrilemedi",
+"다시 번역":"Yeniden çevir"
 }
 });

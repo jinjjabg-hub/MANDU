@@ -842,6 +842,8 @@ I18N_PACK("da",{
 "손님이 이 대화방을 한 번 열어야 쓸 수 있어요":"Kunden skal først åbne denne chat",
 "손님과 쓰는 언어가 같아요":"Du og kunden bruger samme sprog",
 "손님 폰에 대화 저장 안내를 보냈어요":"Kunden kan nu se, hvordan chatten gemmes",
-"탈퇴한 회원":"Slettet konto"
+"탈퇴한 회원":"Slettet konto",
+"번역하지 못했어요":"Kunne ikke oversættes",
+"다시 번역":"Oversæt igen"
 }
 });

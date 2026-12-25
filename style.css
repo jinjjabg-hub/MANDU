@@ -432,6 +432,9 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 .tester-seen.fail{color:var(--error);}
 .msg-translated{cursor:pointer;display:flex;align-items:center;gap:3px;font-size:11px;color:var(--outline);margin-top:4px;padding:0 4px;font-style:italic;}
 .msg-translated .ms{font-size:13px !important;color:var(--primary);}
+.msg-translated.fail{cursor:default;font-style:normal;}
+.mine .msg-translated.fail{justify-content:flex-end;}
+.msg-tr-retry{border:none;background:none;color:var(--primary);font:inherit;font-weight:700;cursor:pointer;padding:6px 4px;}
 .msg-time{font-size:10px;color:var(--outline);flex-shrink:0;padding-bottom:2px;font-weight:500;}
 .read-receipt{font-size:10px;color:var(--primary-container);margin-top:2px;padding:0 4px;text-align:right;min-height:14px;}
 .chat-input-area{padding:8px 10px;background:var(--surface);border-top:1px solid var(--outline-variant);display:flex;gap:5px;align-items:flex-end;flex-shrink:0;}
