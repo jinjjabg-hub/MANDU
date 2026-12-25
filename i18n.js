@@ -3302,3 +3302,26 @@ const L_T_EXPORT={
 "tr":["Dönem seçin. Tarih, saat, gönderen, orijinal metin ve çeviri bir metin dosyasına kaydedilir.","Son 7 gün","Son 30 gün","Son 1 yıl","Tüm sohbet","Tarih seç","Dosya oluştur","Lütfen tarihleri kontrol edin","Mesajlar toplanıyor…","Bu dönemde mesaj yok","Mesajlar alınamadı. Bağlantınızı kontrol edip tekrar deneyin","Fotoğraf","yok","Sohbet","Katılımcılar","Dönem","Mesaj sayısı","Kaydedilme zamanı","Yalnızca kaydeden kişinin görebildiği mesajları içerir.","Engellenen kullanıcıların {n} mesajı dahil edilmedi.","Çok fazla mesaj olduğu için bu dosya {a} tarihinden başlıyor. Önceki mesajları tarih seçerek ayrıca kaydedin.","Dosyayı kaydet","Kaydedildi. İndirilenler klasörüne bakın","Kaydet veya paylaş","Paylaş","Paylaşılamadı","Sohbeti kopyala","Dosya hazır · {n} mesaj","Sohbeti dışa aktar"]
 };
 Object.keys(L_T_EXPORT).forEach(function(l){L_T[l]=L_T[l]||{};L_T_EXPORT_KO.forEach(function(k,i){L_T[l][k]=L_T_EXPORT[l][i];});});
+
+// 나만 보는 이름 (js/peer-nick.js) — _L 문구. 아래 배열 순서가 L_T_PNICK_KO 와 같아야 한다
+const L_T_PNICK_KO=["이름 바꾸기 (나만 보여요)","상대 이름 바꾸기 (나만 보여요)","방 이름 바꾸기 (나만 보여요)","원래 이름: {name}","원래 이름으로 되돌리기","이름을 바꿨어요 (나만 보여요)","원래 이름으로 되돌렸어요"];
+const L_T_PNICK={
+"ja":["名前を変更（自分だけに表示）","相手の名前を変更（自分だけに表示）","ルーム名を変更（自分だけに表示）","元の名前：{name}","元の名前に戻す","名前を変更しました（自分だけに表示）","元の名前に戻しました"],
+"zh":["修改名称（仅自己可见）","修改对方名称（仅自己可见）","修改聊天名称（仅自己可见）","原名：{name}","恢复原名","已修改名称（仅自己可见）","已恢复原名"],
+"zh-TW":["修改名稱（僅自己可見）","修改對方名稱（僅自己可見）","修改聊天室名稱（僅自己可見）","原名：{name}","恢復原名","已修改名稱（僅自己可見）","已恢復原名"],
+"es":["Cambiar nombre (solo tú lo ves)","Cambiar nombre de esta persona (solo tú lo ves)","Cambiar nombre del chat (solo tú lo ves)","Nombre original: {name}","Restaurar el nombre original","Nombre cambiado (solo tú lo ves)","Nombre original restaurado"],
+"fr":["Renommer (visible par vous seul)","Renommer cette personne (visible par vous seul)","Renommer la discussion (visible par vous seul)","Nom d'origine : {name}","Rétablir le nom d'origine","Nom modifié (visible par vous seul)","Nom d'origine rétabli"],
+"de":["Umbenennen (nur für dich sichtbar)","Person umbenennen (nur für dich sichtbar)","Chat umbenennen (nur für dich sichtbar)","Ursprünglicher Name: {name}","Ursprünglichen Namen wiederherstellen","Umbenannt (nur für dich sichtbar)","Ursprünglicher Name wiederhergestellt"],
+"vi":["Đổi tên (chỉ bạn thấy)","Đổi tên người này (chỉ bạn thấy)","Đổi tên cuộc trò chuyện (chỉ bạn thấy)","Tên gốc: {name}","Khôi phục tên gốc","Đã đổi tên (chỉ bạn thấy)","Đã khôi phục tên gốc"],
+"th":["เปลี่ยนชื่อ (คุณเห็นคนเดียว)","เปลี่ยนชื่ออีกฝ่าย (คุณเห็นคนเดียว)","เปลี่ยนชื่อห้องแชต (คุณเห็นคนเดียว)","ชื่อเดิม: {name}","กลับเป็นชื่อเดิม","เปลี่ยนชื่อแล้ว (คุณเห็นคนเดียว)","กลับเป็นชื่อเดิมแล้ว"],
+"mn":["Нэр солих (зөвхөн танд харагдана)","Энэ хүний нэрийг солих (зөвхөн танд харагдана)","Чатын нэрийг солих (зөвхөн танд харагдана)","Жинхэнэ нэр: {name}","Жинхэнэ нэрийг сэргээх","Нэрийг солилоо (зөвхөн танд харагдана)","Жинхэнэ нэрийг сэргээлээ"],
+"hi":["नाम बदलें (सिर्फ़ आपको दिखेगा)","इस व्यक्ति का नाम बदलें (सिर्फ़ आपको दिखेगा)","चैट का नाम बदलें (सिर्फ़ आपको दिखेगा)","मूल नाम: {name}","मूल नाम वापस लाएँ","नाम बदल दिया गया (सिर्फ़ आपको दिखेगा)","मूल नाम वापस आ गया"],
+"pt":["Mudar nome (só você vê)","Mudar o nome desta pessoa (só você vê)","Mudar o nome da conversa (só você vê)","Nome original: {name}","Restaurar o nome original","Nome alterado (só você vê)","Nome original restaurado"],
+"ar":["تغيير الاسم (يظهر لك فقط)","تغيير اسم هذا الشخص (يظهر لك فقط)","تغيير اسم المحادثة (يظهر لك فقط)","الاسم الأصلي: {name}","استعادة الاسم الأصلي","تم تغيير الاسم (يظهر لك فقط)","تمت استعادة الاسم الأصلي"],
+"id":["Ubah nama (hanya Anda yang melihat)","Ubah nama orang ini (hanya Anda yang melihat)","Ubah nama obrolan (hanya Anda yang melihat)","Nama asli: {name}","Kembalikan nama asli","Nama diubah (hanya Anda yang melihat)","Nama asli dikembalikan"],
+"it":["Rinomina (lo vedi solo tu)","Rinomina questa persona (lo vedi solo tu)","Rinomina la chat (lo vedi solo tu)","Nome originale: {name}","Ripristina il nome originale","Nome cambiato (lo vedi solo tu)","Nome originale ripristinato"],
+"da":["Omdøb (kun synligt for dig)","Omdøb denne person (kun synligt for dig)","Omdøb chatten (kun synligt for dig)","Oprindeligt navn: {name}","Gendan det oprindelige navn","Omdøbt (kun synligt for dig)","Oprindeligt navn gendannet"],
+"ru":["Переименовать (видно только вам)","Переименовать собеседника (видно только вам)","Переименовать чат (видно только вам)","Исходное имя: {name}","Вернуть исходное имя","Имя изменено (видно только вам)","Исходное имя восстановлено"],
+"tr":["Yeniden adlandır (yalnızca siz görürsünüz)","Bu kişiyi yeniden adlandır (yalnızca siz görürsünüz)","Sohbeti yeniden adlandır (yalnızca siz görürsünüz)","Asıl adı: {name}","Asıl adı geri getir","Ad değiştirildi (yalnızca siz görürsünüz)","Asıl ad geri getirildi"]
+};
+Object.keys(L_T_PNICK).forEach(function(l){L_T[l]=L_T[l]||{};L_T_PNICK_KO.forEach(function(k,i){L_T[l][k]=L_T_PNICK[l][i];});});

@@ -50,7 +50,7 @@ async function _runExport(room,from,to){
   _exportBusy=true;
   showToast(_L('대화를 모으는 중이에요…','Collecting messages…'));
   try{
-    const data=_currentRoomData||{},lang=/** @type {any} */(document.getElementById('my-lang')).value,title=document.getElementById('chat-title').textContent;
+    const data=_currentRoomData||{},lang=/** @type {any} */(document.getElementById('my-lang')).value,title=_roomTitle(room,data,{orig:true});   // 파일은 남에게 보낼 수 있으므로 나만 보는 이름은 쓰지 않는다 (js/peer-nick.js)
     const got=await _exportFetch(room,data,from,to);
     if(room!==currentRoomId)return;
     if(!got.list.length){showToast(_L('이 기간에는 메시지가 없어요','No messages in this period'));return;}
@@ -122,7 +122,7 @@ function _exportText(list,o){
     if(d.auto)marks.push(_L('자동 메시지','Auto message'));
     if(d.spokenBy)marks.push(_L('가게 화면에서 말함',"Said on the shop's screen"));
     if(d.edited&&!d.deleted)marks.push(_msgEditedLabel());
-    const out=[at+_exportName(_memberLabel(o.data,who,d.displayName))+(marks.length?' ('+marks.join(', ')+')':'')];
+    const out=[at+_exportName(_memberLabel(o.data,who,d.displayName,{orig:true}))+(marks.length?' ('+marks.join(', ')+')':'')];
     if(d.deleted)out.push(_msgDeletedLabel());
     else{
       if(d.sticker)out.push('['+_stickerLabel()+']');
@@ -144,7 +144,7 @@ function _exportText(list,o){
   const first=list[0].createdAt.toDate(),end=list[list.length-1].createdAt.toDate();
   const off=-new Date().getTimezoneOffset(),p2=function(x){return String(x).padStart(2,'0');};
   const zone='UTC'+(off<0?'-':'+')+p2(Math.floor(Math.abs(off)/60))+':'+p2(Math.abs(off)%60);
-  const names=(o.data.members||[]).map(function(u){return _exportName(_memberLabel(o.data,u,''));});
+  const names=(o.data.members||[]).map(function(u){return _exportName(_memberLabel(o.data,u,'',{orig:true}));});
   const head=['MANDU · '+_L('대화 내보내기','Export chat'),
     _L('대화방','Chat')+': '+_exportName(o.title),
     _L('참여자','Members')+': '+names.join(', '),

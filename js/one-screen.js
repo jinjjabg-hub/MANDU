@@ -230,7 +230,7 @@ function _oneWaiting(d){
 // 말풍선 하나: 말한 그대로 + 상대 언어 번역. 사람이 쓴 글은 모두 textContent 로만 넣는다
 function _oneBubble(d,wait){
   const who=_speakerUid(d),w=_gxEl('div','one-msg '+(who===_one.cust?'guest':'host')),b=_gxEl('div','one-bubble');
-  w.appendChild(_gxEl('div','one-who',_senderName(who,d.displayName)));w.appendChild(b);
+  w.appendChild(_gxEl('div','one-who',_memberLabel(_currentRoomData,who,d.displayName,{orig:true})));w.appendChild(b);
   const line=function(cls,text,lang){const e=_gxEl('div',cls,text);e.dir='auto';if(lang)e.lang=lang;b.appendChild(e);};
   if(d.deleted){line('one-sub',_msgDeletedLabel());return w;}
   const src=stickerUrl(d.sticker)||_safeUrl(d.imageUrl);

@@ -110,6 +110,7 @@ function loadMutedRooms(){
     myMutedRooms=new Set(arr);
     myHiddenRooms=(d.exists&&d.data().hiddenRooms)||{};
     myRoomNames=(d.exists&&d.data().roomNames)||{};
+    _setPeerNicks(d.exists?d.data().peerNicks:null);   // 나만 보는 상대 이름 (js/peer-nick.js)
     const gt=d.exists?d.data().guestRoomTtlDays:undefined;
     if(typeof gt==='number')myGuestTtlDays=gt;
     renderGuestTtl();
@@ -157,6 +158,7 @@ function openChatSafetyMenu(){
     ?{icon:'notifications_active',label:_L('이 방 알림 켜기','Turn on notifications'),fn:toggleRoomMute}
     :{icon:'notifications_off',label:_L('이 방 알림 끄기','Mute this chat'),fn:toggleRoomMute});
   items.push({icon:'music_note',label:_L('이 방 알림음','Sound for this chat')+' · '+_soundName(soundForRoom(currentRoomId)),fn:openRoomSoundPicker});
+  const renameItem=renameMenuItem();if(renameItem)items.push(renameItem);   // 나만 보는 이름 (js/peer-nick.js)
   items.push({icon:'download',label:_L('대화 내보내기','Export chat'),fn:openChatExport});   // 텍스트 파일로 저장·공유 (js/chat-export.js)
   const keepItem=roomKeepMenuItem();if(keepItem)items.push(keepItem);   // 대화 보관 기간 (js/room-keep.js)
   items.push({icon:'delete',label:_L('대화방 삭제','Delete chat'),danger:true,fn:function(){deleteRoom(currentRoomId,document.getElementById('chat-title').textContent);}});
@@ -228,7 +230,7 @@ async function showBlockedList(){
   const items=[];
   for(const uid of ids){
     let name=uid.slice(0,6);
-    const d=await _getProfile(uid);if(d){name=(d.displayName||name)+(d.manduid?' @'+d.manduid:'');}
+    const d=await _getProfile(uid);if(d){name=(_peerNick(uid)||d.displayName||name)+(d.manduid?' @'+d.manduid:'');}
     items.push({icon:'lock_open',label:_L('차단 해제: ','Unblock: ')+name,fn:function(){unblockUser(uid);}});
   }
   _modSheet(_L('차단한 사용자','Blocked users'),items);

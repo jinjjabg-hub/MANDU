@@ -892,6 +892,13 @@ I18N_PACK("da",{
 "공유하지 못했어요":"Kunne ikke dele",
 "대화 내용 복사하기":"Kopiér chatten",
 "파일을 만들었어요 · 메시지 {n}개":"Filen er klar · {n} beskeder",
-"대화 내보내기":"Eksportér chat"
+"대화 내보내기":"Eksportér chat",
+"이름 바꾸기 (나만 보여요)":"Omdøb (kun synligt for dig)",
+"상대 이름 바꾸기 (나만 보여요)":"Omdøb denne person (kun synligt for dig)",
+"방 이름 바꾸기 (나만 보여요)":"Omdøb chatten (kun synligt for dig)",
+"원래 이름: {name}":"Oprindeligt navn: {name}",
+"원래 이름으로 되돌리기":"Gendan det oprindelige navn",
+"이름을 바꿨어요 (나만 보여요)":"Omdøbt (kun synligt for dig)",
+"원래 이름으로 되돌렸어요":"Oprindeligt navn gendannet"
 }
 });

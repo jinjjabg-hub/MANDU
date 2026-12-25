@@ -406,6 +406,10 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 .rm-av{width:40px;height:40px;border-radius:50%;background:var(--surface-container);overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1.5px solid var(--outline-variant);}
 .rm-av img{width:100%;height:100%;object-fit:cover;}
 .rm-name{font-size:15px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rm-orig{font-size:12px;font-weight:500;color:var(--on-surface-variant);overflow:hidden;text-overflow:ellipsis;}
+.rm-edit{border:none;background:transparent;color:var(--outline);padding:8px;margin:-8px;cursor:pointer;flex-shrink:0;}
+.rm-edit .ms{font-size:18px !important;}
+.peer-nick-input{display:block;width:calc(100% - 24px);box-sizing:border-box;margin:2px 12px 10px;font-size:16px;}
 .rm-me{font-size:11px;font-weight:700;color:var(--primary);background:var(--surface-container);border-radius:10px;padding:2px 8px;flex-shrink:0;}
 .chat-hd-sub{font-size:11px;color:var(--outline);font-weight:500;display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;}
 .chat-hd-sub .ms{font-size:13px !important;color:var(--primary);}

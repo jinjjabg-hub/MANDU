@@ -892,6 +892,13 @@ I18N_PACK("tr",{
 "공유하지 못했어요":"Paylaşılamadı",
 "대화 내용 복사하기":"Sohbeti kopyala",
 "파일을 만들었어요 · 메시지 {n}개":"Dosya hazır · {n} mesaj",
-"대화 내보내기":"Sohbeti dışa aktar"
+"대화 내보내기":"Sohbeti dışa aktar",
+"이름 바꾸기 (나만 보여요)":"Yeniden adlandır (yalnızca siz görürsünüz)",
+"상대 이름 바꾸기 (나만 보여요)":"Bu kişiyi yeniden adlandır (yalnızca siz görürsünüz)",
+"방 이름 바꾸기 (나만 보여요)":"Sohbeti yeniden adlandır (yalnızca siz görürsünüz)",
+"원래 이름: {name}":"Asıl adı: {name}",
+"원래 이름으로 되돌리기":"Asıl adı geri getir",
+"이름을 바꿨어요 (나만 보여요)":"Ad değiştirildi (yalnızca siz görürsünüz)",
+"원래 이름으로 되돌렸어요":"Asıl ad geri getirildi"
 }
 });

@@ -892,6 +892,13 @@ I18N_PACK("vi",{
 "공유하지 못했어요":"Không chia sẻ được",
 "대화 내용 복사하기":"Sao chép cuộc trò chuyện",
 "파일을 만들었어요 · 메시지 {n}개":"Đã tạo tệp · {n} tin nhắn",
-"대화 내보내기":"Xuất cuộc trò chuyện"
+"대화 내보내기":"Xuất cuộc trò chuyện",
+"이름 바꾸기 (나만 보여요)":"Đổi tên (chỉ bạn thấy)",
+"상대 이름 바꾸기 (나만 보여요)":"Đổi tên người này (chỉ bạn thấy)",
+"방 이름 바꾸기 (나만 보여요)":"Đổi tên cuộc trò chuyện (chỉ bạn thấy)",
+"원래 이름: {name}":"Tên gốc: {name}",
+"원래 이름으로 되돌리기":"Khôi phục tên gốc",
+"이름을 바꿨어요 (나만 보여요)":"Đã đổi tên (chỉ bạn thấy)",
+"원래 이름으로 되돌렸어요":"Đã khôi phục tên gốc"
 }
 });
