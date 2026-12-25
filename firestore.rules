@@ -437,21 +437,16 @@ service cloud.firestore {
     match /classes/{code} {
       allow get: if request.auth != null;
       allow list: if request.auth != null && resource.data.owner == request.auth.uid;
-      allow create: if request.auth != null
-        && request.auth.token.firebase.sign_in_provider != 'anonymous'
-        && code.matches('^[0-9]{6}$')
-        && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['owner', 'ownerName', 'title', 'status', 'createdAt', 'updatedAt', 'expireAt', 'allowSave'])
-        && request.resource.data.status == 'ready'
-        && request.resource.data.get('createdAt', null) == request.time
-        && request.resource.data.get('updatedAt', null) == request.time
-        && request.resource.data.get('expireAt', null) is timestamp
-        && request.resource.data.get('allowSave', true) is bool
-        && request.resource.data.get('title', '') is string && request.resource.data.get('title', '').size() <= 60
-        && request.resource.data.get('ownerName', '') is string && request.resource.data.get('ownerName', '').size() <= 60;
+      // 수업 만들기는 서버만(감사 SC-02, B-14) — mandu-server /api/class/create 가 교수 명단을 확인하고 만든다(관리자 권한이라 이 규칙을
+      // 거치지 않는다). 예전에는 가입자 누구나 여기서 직접 만들 수 있어, 명단에 없는 계정도 수업을 열고 학생들에게 가짜 '자막'
+      // (거짓 공지·외부 링크)을 띄울 수 있었다. 서버가 넣는 칸은 아래 update 의 허용 칸 안이어야 한다(서버 tests/test_class.py 15번).
+      allow create: if false;
+      // 교수님 이름(ownerName)은 더 이상 저장하지 않는다(감사 SC-03) — 예전 수업에 남은 이름은 그대로 두거나 지우기만 된다(새로 넣거나 바꾸기 막힘).
+      // 교수님 화면은 상태·저장 허용을 바꿀 때 남은 이름을 함께 지운다. 남은 수업도 7일 보관 규칙으로 곧 지워진다.
       allow update: if request.auth != null && resource.data.owner == request.auth.uid
         && request.resource.data.owner == resource.data.owner
         && request.resource.data.keys().hasOnly(['owner', 'ownerName', 'title', 'status', 'createdAt', 'updatedAt', 'expireAt', 'allowSave'])
+        && (!('ownerName' in request.resource.data) || request.resource.data.ownerName == resource.data.get('ownerName', null))
         && request.resource.data.status in ['ready', 'live', 'paused', 'ended']
         && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
         && request.resource.data.get('expireAt', null) == resource.data.get('expireAt', null)
@@ -468,13 +463,17 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['text', 't'])
           && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
       }
-      // 확정된 자막 — 보통 서버가 번역과 함께 쓰고, 서버가 안 될 때만 교수님 화면이 한국어만 쓴다
-      // why = 서버가 번역하지 못한 언어와 이유(cap 오늘 한도 / fail 번역 실패) — 학생 화면 안내용(감사 UX-03).
-      // 서버가 남긴 why 가 있는 자막에 교수님 화면이 늦게 한국어만 덧쓸 때도 막히지 않도록 허용 칸에 둔다.
+      // 확정된 자막 — 보통 서버가 번역과 함께 쓰고(관리자 권한, 이 규칙을 거치지 않음), 서버가 안 될 때만 교수님 화면이 한국어만 쓴다.
+      // 교수님 화면이 쓰거나 바꿀 수 있는 칸은 한국어 자막(ko)·말한 시각(t)·서버 실패 표시(err)뿐이다(감사 SC-02, B-14) —
+      // 번역(tr)·번역 엔진(engine)·시각(at)·번역 못 한 이유(why)는 서버만 쓴다. 예전에는 화면이 tr 에 아무 글이나 넣어
+      // 학생 화면에 '번역'처럼 보이게 할 수 있었다. 서버가 먼저 쓴 tr·why 가 있는 자막에 화면이 늦게 한국어만 덧쓰는 것은 그대로 된다.
       match /segments/{segId} {
         allow read: if classOpen(code) || classOwner(code);
-        allow create, update: if classOwner(code)
-          && request.resource.data.keys().hasOnly(['ko', 'tr', 't', 'engine', 'at', 'err', 'why'])
+        allow create: if classOwner(code)
+          && request.resource.data.keys().hasOnly(['ko', 't', 'err'])
+          && request.resource.data.ko is string && request.resource.data.ko.size() <= 1000;
+        allow update: if classOwner(code)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ko', 't', 'err'])
           && request.resource.data.ko is string && request.resource.data.ko.size() <= 1000;
         allow delete: if false;
       }
