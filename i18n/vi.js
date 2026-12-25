@@ -844,6 +844,25 @@ I18N_PACK("vi",{
 "손님 폰에 대화 저장 안내를 보냈어요":"Đã gửi hướng dẫn lưu trò chuyện cho khách",
 "탈퇴한 회원":"Tài khoản đã xóa",
 "번역하지 못했어요":"Không dịch được",
-"다시 번역":"Dịch lại"
+"다시 번역":"Dịch lại",
+"1년 보관":"Lưu 1 năm",
+"30일 보관":"Lưu 30 ngày",
+"계속 보관":"Lưu mãi mãi",
+"상대의 답을 기다리는 중":"Đang chờ trả lời",
+"상대의 제안 보기":"Xem đề nghị",
+"대화 보관 기간":"Thời gian lưu trò chuyện",
+"제안 취소하기":"Hủy đề nghị của tôi",
+"기간이 지난 메시지는 두 사람 모두에게서 지워져요. 기간을 줄이려면 상대가 동의해야 하고, 다시 늘리는 것은 언제든 바로 할 수 있어요.":"Tin nhắn quá thời hạn sẽ bị xóa ở cả hai phía. Rút ngắn thời hạn cần người kia đồng ý; kéo dài lại thì có thể làm ngay bất cứ lúc nào.",
+"저장했어요":"Đã lưu",
+"상대에게 제안하기":"Đề nghị với người kia",
+"제안했어요. 상대가 동의하면 적용돼요":"Đã gửi đề nghị. Sẽ áp dụng khi người kia đồng ý",
+"지금 지워질 메시지는 없어요. 앞으로 이 기간이 지난 메시지는 사진·번역과 함께 두 사람 모두에게서 지워지고, 되돌릴 수 없어요.":"Hiện không có tin nhắn nào bị xóa. Từ nay, tin nhắn quá thời hạn này sẽ bị xóa ở cả hai phía cùng với ảnh và bản dịch, không thể khôi phục.",
+"지금까지의 메시지 {n}개({a} ~ {b})가 사진·번역과 함께 두 사람 모두에게서 지워져요. 동의하고 하루 뒤부터 지워지고, 지워진 뒤에는 되돌릴 수 없어요.":"{n} tin nhắn hiện có ({a} – {b}) sẽ bị xóa ở cả hai phía cùng với ảnh và bản dịch. Việc xóa bắt đầu một ngày sau khi đồng ý và không thể hoàn tác.",
+"상대가 이 대화의 보관 기간을 바꾸자고 했어요: {p}":"Người kia đề nghị đổi thời gian lưu của cuộc trò chuyện này: {p}",
+"거절하기":"Từ chối",
+"동의하기":"Đồng ý",
+"대화 보관 기간이 바뀌었어요: {p}. 기간이 지난 메시지는 하루 뒤부터 지워져요":"Thời gian lưu trò chuyện đã đổi: {p}. Tin nhắn cũ sẽ bị xóa sau một ngày",
+"이 대화는 계속 보관해요":"Cuộc trò chuyện này được lưu mãi mãi",
+"처리하지 못했어요. 잠시 후 다시 시도해주세요":"Không thực hiện được. Vui lòng thử lại sau"
 }
 });

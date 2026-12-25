@@ -844,6 +844,25 @@ I18N_PACK("fr",{
 "손님 폰에 대화 저장 안내를 보냈어요":"Le client verra comment garder ce chat",
 "탈퇴한 회원":"Compte supprimé",
 "번역하지 못했어요":"Traduction impossible",
-"다시 번역":"Traduire à nouveau"
+"다시 번역":"Traduire à nouveau",
+"1년 보관":"Conserver 1 an",
+"30일 보관":"Conserver 30 jours",
+"계속 보관":"Conserver toujours",
+"상대의 답을 기다리는 중":"En attente d'une réponse",
+"상대의 제안 보기":"Voir la proposition",
+"대화 보관 기간":"Historique de la discussion",
+"제안 취소하기":"Annuler ma proposition",
+"기간이 지난 메시지는 두 사람 모두에게서 지워져요. 기간을 줄이려면 상대가 동의해야 하고, 다시 늘리는 것은 언제든 바로 할 수 있어요.":"Les messages plus anciens sont supprimés pour vous deux. Réduire la durée demande l'accord de l'autre personne ; la prolonger est possible à tout moment.",
+"저장했어요":"Enregistré",
+"상대에게 제안하기":"Proposer à l'autre personne",
+"제안했어요. 상대가 동의하면 적용돼요":"Proposition envoyée. Elle s'appliquera dès que l'autre personne aura accepté",
+"지금 지워질 메시지는 없어요. 앞으로 이 기간이 지난 메시지는 사진·번역과 함께 두 사람 모두에게서 지워지고, 되돌릴 수 없어요.":"Aucun message ne sera supprimé maintenant. Désormais, les messages dépassant cette durée seront supprimés pour vous deux, avec les photos et les traductions, sans retour possible.",
+"지금까지의 메시지 {n}개({a} ~ {b})가 사진·번역과 함께 두 사람 모두에게서 지워져요. 동의하고 하루 뒤부터 지워지고, 지워진 뒤에는 되돌릴 수 없어요.":"{n} messages existants ({a} – {b}) seront supprimés pour vous deux, avec les photos et les traductions. La suppression commence un jour après l'accord et est irréversible.",
+"상대가 이 대화의 보관 기간을 바꾸자고 했어요: {p}":"L'autre personne propose de modifier l'historique de cette discussion : {p}",
+"거절하기":"Refuser",
+"동의하기":"Accepter",
+"대화 보관 기간이 바뀌었어요: {p}. 기간이 지난 메시지는 하루 뒤부터 지워져요":"L'historique de la discussion a changé : {p}. Les anciens messages seront supprimés à partir de demain",
+"이 대화는 계속 보관해요":"Cette discussion est conservée pour toujours",
+"처리하지 못했어요. 잠시 후 다시 시도해주세요":"Échec de l'opération. Réessayez plus tard"
 }
 });

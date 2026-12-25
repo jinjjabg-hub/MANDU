@@ -844,6 +844,25 @@ I18N_PACK("id",{
 "손님 폰에 대화 저장 안내를 보냈어요":"Cara menyimpan chat dikirim ke pelanggan",
 "탈퇴한 회원":"Akun yang dihapus",
 "번역하지 못했어요":"Tidak dapat menerjemahkan",
-"다시 번역":"Terjemahkan lagi"
+"다시 번역":"Terjemahkan lagi",
+"1년 보관":"Simpan 1 tahun",
+"30일 보관":"Simpan 30 hari",
+"계속 보관":"Simpan selamanya",
+"상대의 답을 기다리는 중":"Menunggu jawaban",
+"상대의 제안 보기":"Lihat usulan",
+"대화 보관 기간":"Masa simpan obrolan",
+"제안 취소하기":"Batalkan usulan saya",
+"기간이 지난 메시지는 두 사람 모두에게서 지워져요. 기간을 줄이려면 상대가 동의해야 하고, 다시 늘리는 것은 언제든 바로 할 수 있어요.":"Pesan yang melewati masa simpan dihapus untuk kalian berdua. Memperpendek masa simpan perlu persetujuan orang lain; memperpanjangnya bisa langsung kapan saja.",
+"저장했어요":"Tersimpan",
+"상대에게 제안하기":"Usulkan ke orang lain",
+"제안했어요. 상대가 동의하면 적용돼요":"Usulan terkirim. Berlaku setelah orang lain setuju",
+"지금 지워질 메시지는 없어요. 앞으로 이 기간이 지난 메시지는 사진·번역과 함께 두 사람 모두에게서 지워지고, 되돌릴 수 없어요.":"Tidak ada pesan yang dihapus sekarang. Mulai sekarang, pesan yang melewati masa ini akan dihapus untuk kalian berdua beserta foto dan terjemahan, dan tidak bisa dikembalikan.",
+"지금까지의 메시지 {n}개({a} ~ {b})가 사진·번역과 함께 두 사람 모두에게서 지워져요. 동의하고 하루 뒤부터 지워지고, 지워진 뒤에는 되돌릴 수 없어요.":"{n} pesan yang ada ({a} – {b}) akan dihapus untuk kalian berdua beserta foto dan terjemahan. Penghapusan dimulai sehari setelah disetujui dan tidak bisa dibatalkan.",
+"상대가 이 대화의 보관 기간을 바꾸자고 했어요: {p}":"Orang lain mengusulkan perubahan masa simpan obrolan ini: {p}",
+"거절하기":"Tolak",
+"동의하기":"Setuju",
+"대화 보관 기간이 바뀌었어요: {p}. 기간이 지난 메시지는 하루 뒤부터 지워져요":"Masa simpan obrolan berubah: {p}. Pesan lama akan dihapus mulai besok",
+"이 대화는 계속 보관해요":"Obrolan ini disimpan selamanya",
+"처리하지 못했어요. 잠시 후 다시 시도해주세요":"Tidak dapat diproses. Coba lagi nanti"
 }
 });

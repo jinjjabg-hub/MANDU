@@ -11,6 +11,7 @@ function wakeServer(){
       .then(function(r){return r.json();})
       .then(function(d){
         window._aiAvailable=!!(d&&d.ai);if(typeof initAiTranslate==='function')initAiTranslate();
+        window._roomKeepOn=!!(d&&d.roomKeep);   // 대화 보관 기간 메뉴 (js/room-keep.js)
         window._overageFrom=(d&&d.overageFrom)||null;
         // 플랜 한도는 서버 값을 기준으로 (숫자만 받아들임)
         if(d&&d.planLimits&&typeof d.planLimits==='object'){

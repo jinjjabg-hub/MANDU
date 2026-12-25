@@ -275,6 +275,7 @@ function renderMsg(d,skipTranslate){
     sysEl.style.cssText='text-align:center;font-size:12px;color:var(--outline);margin:12px auto;padding:5px 14px;background:var(--surface-container);border-radius:100px;width:fit-content;';
     sysEl.textContent=d.text;
     container.appendChild(sysEl);
+    if(typeof d.keepDays==='number'){sysEl.textContent=keepNoteText(d.keepDays);return;}   // 보관 기간이 바뀌었다는 안내 (js/room-keep.js)
     const myLang0=document.getElementById('my-lang').value;
     const cached0=myLang0&&getCachedTranslation(d.text,myLang0);
     if(cached0){sysEl.textContent=cached0.text;}

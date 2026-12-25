@@ -844,6 +844,25 @@ I18N_PACK("de",{
 "손님 폰에 대화 저장 안내를 보냈어요":"Der Kunde sieht nun, wie er den Chat speichert",
 "탈퇴한 회원":"Gelöschtes Konto",
 "번역하지 못했어요":"Konnte nicht übersetzt werden",
-"다시 번역":"Erneut übersetzen"
+"다시 번역":"Erneut übersetzen",
+"1년 보관":"1 Jahr aufbewahren",
+"30일 보관":"30 Tage aufbewahren",
+"계속 보관":"Immer aufbewahren",
+"상대의 답을 기다리는 중":"Warten auf Antwort",
+"상대의 제안 보기":"Vorschlag ansehen",
+"대화 보관 기간":"Chatverlauf",
+"제안 취소하기":"Meinen Vorschlag zurückziehen",
+"기간이 지난 메시지는 두 사람 모두에게서 지워져요. 기간을 줄이려면 상대가 동의해야 하고, 다시 늘리는 것은 언제든 바로 할 수 있어요.":"Ältere Nachrichten werden bei euch beiden gelöscht. Zum Verkürzen muss die andere Person zustimmen; verlängern geht jederzeit sofort.",
+"저장했어요":"Gespeichert",
+"상대에게 제안하기":"Der anderen Person vorschlagen",
+"제안했어요. 상대가 동의하면 적용돼요":"Vorschlag gesendet. Er gilt, sobald die andere Person zustimmt",
+"지금 지워질 메시지는 없어요. 앞으로 이 기간이 지난 메시지는 사진·번역과 함께 두 사람 모두에게서 지워지고, 되돌릴 수 없어요.":"Jetzt werden keine Nachrichten gelöscht. Künftig werden Nachrichten, die älter sind, samt Fotos und Übersetzungen bei euch beiden endgültig gelöscht.",
+"지금까지의 메시지 {n}개({a} ~ {b})가 사진·번역과 함께 두 사람 모두에게서 지워져요. 동의하고 하루 뒤부터 지워지고, 지워진 뒤에는 되돌릴 수 없어요.":"{n} vorhandene Nachrichten ({a} – {b}) werden samt Fotos und Übersetzungen bei euch beiden gelöscht. Das Löschen beginnt einen Tag nach der Zustimmung und kann nicht rückgängig gemacht werden.",
+"상대가 이 대화의 보관 기간을 바꾸자고 했어요: {p}":"Die andere Person möchte den Chatverlauf ändern: {p}",
+"거절하기":"Ablehnen",
+"동의하기":"Zustimmen",
+"대화 보관 기간이 바뀌었어요: {p}. 기간이 지난 메시지는 하루 뒤부터 지워져요":"Chatverlauf geändert: {p}. Ältere Nachrichten werden ab morgen gelöscht",
+"이 대화는 계속 보관해요":"Dieser Chat wird immer aufbewahrt",
+"처리하지 못했어요. 잠시 후 다시 시도해주세요":"Das hat nicht geklappt. Bitte später erneut versuchen"
 }
 });

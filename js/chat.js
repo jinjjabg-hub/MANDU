@@ -772,6 +772,7 @@ function openRoom(roomId,name,photo,isGroup){
     _renderChatHeader(data);
     updateReadReceipt(data.readBy||{});
     syncMyRoomLang(roomId,data);updateRoomLangNote(data); // 내 언어 적기 + "이 방은 N개 언어로 번역됩니다"
+    roomKeepOnRoom(roomId,data);   // 상대가 보관 기간을 제안했으면 보여 준다 (js/room-keep.js)
     oneScreenOnRoom(data);   // [한 화면으로 대화] 단추 · 손님 폰의 대화 저장 안내 (js/one-screen.js)
   },function(err){console.error('room listener 실패:',err);});
 }
