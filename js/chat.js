@@ -24,7 +24,7 @@ async function _serverPost(path,body,needAuth){
 function closeRoomInvite(){['invite-sheet','invite-sheet-bd'].forEach(function(id){const e=document.getElementById(id);if(e)e.remove();});}
 async function showRoomInvite(reset){
   if(!_canInviteRoom())return;
-  const roomId=currentRoomId,roomName=(_currentRoomData&&_currentRoomData.name)||document.getElementById('chat-title').textContent;
+  const roomId=currentRoomId,roomName=_currentRoomData.name||_roomTitle(currentRoomId,_currentRoomData,{orig:true});   // 받는 사람도 보는 이름이라 나만 보는 이름은 쓰지 않는다
   if(reset&&!confirm(_L('새 링크를 만들면 지금까지 공유한 링크와 QR로는 더 이상 들어올 수 없어요. 새로 만들까요?','A new link will stop the old link and QR from working. Create a new one?')))return;
   showToast(_L('초대 링크를 만드는 중…','Creating invite link…'));
   const r=await _serverPost('/api/rooms/invite',{roomId:roomId,reset:!!reset},true);
@@ -202,9 +202,7 @@ function loadRooms(){
       docs.forEach(function(doc){
         const r=doc.data();
         const isGroup=r.type==='group';
-        const _pu=Object.keys(r.memberNames||{}).find(function(k){return k!==currentUser.uid;});
-        // 이름 흉내 막기: 1:1·매장 상대 이름도 _memberLabel 로 (운영자 사칭 이름은 'MANDU 사용자')
-        const name=isGroup?(_myRoomName(doc.id)||(r.customerUid===currentUser.uid&&r.memberNames&&r.memberNames[r.storeUid]&&_memberLabel(r,r.storeUid,'',{noDup:true}))||r.name||_shortGroupTitle(_otherMemberNames(r))):(_pu?_memberLabel(r,_pu,'',{noDup:true}):t('chat_default_room_name'));
+        const name=_roomTitle(doc.id,r);
         const photo=!isGroup&&r.memberPhotos?Object.entries(r.memberPhotos).filter(function(e){return e[0]!==currentUser.uid;})[0]?.[1]:'';
         const partnerUid=!isGroup?Object.keys(r.memberNames||{}).find(function(k){return k!==currentUser.uid;}):null;
         const rb=r.readBy||{};const mr=rb[currentUser.uid];
@@ -250,6 +248,7 @@ function _watchProfiles(uids){
     const ref=(currentUser&&uid===currentUser.uid)?db.collection('users').doc(uid):_profileRef(uid);
     _profileUnsubs[uid]=ref.onSnapshot(function(d){
       if(d.exists){const u=d.data();u.uid=d.id;usersMap[d.id]=u;}else delete usersMap[d.id];
+      if(currentUser&&uid===currentUser.uid)_setPeerNicks(d.exists?d.data().peerNicks:null);   // 나만 보는 상대 이름 (js/peer-nick.js)
       _scheduleFriendRender();
     },function(e){console.warn('프로필 구독 실패:',uid,e&&e.code);});
   });
@@ -319,7 +318,7 @@ function isFriendHidden(uid){return !!(myFriendData.hidden&&myFriendData.hidden[
 function isFriendFav(uid){return !!(myFriendData.fav&&myFriendData.fav[uid]);}
 // 정렬: 이름순(한글·영문·숫자 자연 정렬). 즐겨찾기는 목록 맨 위 별도 묶음
 function _friendSort(a,b){
-  return (a.displayName||'').localeCompare(b.displayName||'',['ko','en'],{sensitivity:'base',numeric:true});
+  return _friendName(a).localeCompare(_friendName(b),['ko','en'],{sensitivity:'base',numeric:true});
 }
 function myFriends(){return allUsers.filter(function(u){return myContactUids.has(u.uid)&&!isBlocked(u.uid)&&!isFriendHidden(u.uid);}).sort(_friendSort);}
 // 친구 옆 ⋮ 메뉴 — 차단 없이 목록에서만 치우는 '숨기기' 제공
@@ -329,9 +328,10 @@ function openFriendMenu(u){
   items.push(isFriendFav(u.uid)
     ?{icon:'star',label:_L('즐겨찾기 해제','Remove from favorites'),fn:function(){_setFriendFlag('fav',u.uid,false);}}
     :{icon:'star_outline',label:_L('즐겨찾기에 추가','Add to favorites'),fn:function(){_setFriendFlag('fav',u.uid,true);showToast(_L('즐겨찾기에 추가했어요','Added to favorites'));}});
+  items.push({icon:'edit',label:_L('이름 바꾸기 (나만 보여요)','Rename (only you see it)'),fn:function(){openPeerNick(u.uid,u.displayName||_L('익명','Anonymous'));}});   // js/peer-nick.js
   items.push({icon:'visibility_off',label:_L('친구 숨기기','Hide friend'),fn:function(){hideFriend(u.uid);}});
   items.push({icon:'block',label:_L('차단하기','Block'),danger:true,fn:function(){blockUser(u.uid);}});
-  _modSheet(u.displayName||_L('친구','Friend'),items);
+  _modSheet((_friendName(u)||_L('친구','Friend'))+(_peerNick(u.uid)?'\n'+_origNameLine(u.displayName||''):''),items);
 }
 function hideFriend(uid){
   _setFriendFlag('hidden',uid,true);
@@ -347,7 +347,7 @@ async function showHiddenFriends(){
   for(const uid of ids){
     let u=usersMap[uid];
     if(!u)u=await _getProfile(uid);
-    const name=u?((u.displayName||'')+(u.manduid?' @'+u.manduid:'')):uid.slice(0,6);
+    const name=u?(_friendName(u)+(u.manduid?' @'+u.manduid:'')):uid.slice(0,6);
     items.push({icon:'visibility',label:_L('다시 보이기: ','Unhide: ')+name,fn:function(){unhideFriend(uid);}});
   }
   _modSheet(_L('숨긴 친구','Hidden friends'),items);
@@ -360,8 +360,8 @@ function _friendItem(u){
     '<div class="user-info"><div class="user-name"></div><div class="user-status"></div></div>'+
     '<div class="friend-acts">'+(currentUser.isAnonymous?'':'<button class="act-btn friend-more" title="'+_L('더보기','More')+'"><span class="ms">more_vert</span></button>')+'<button class="act-btn"><span class="ms">chat_bubble</span></button></div>';
   _avatarInto(item.querySelector('.av'),u.photoURL);
-  item.querySelector('.user-name').textContent=(u.displayName||_L('익명','Anonymous'))+(lang&&LANG_FLAGS[lang]?' '+LANG_FLAGS[lang]:'');
-  item.querySelector('.user-status').textContent=u.manduid?'@'+u.manduid:'';
+  item.querySelector('.user-name').textContent=(_friendName(u)||_L('익명','Anonymous'))+(lang&&LANG_FLAGS[lang]?' '+LANG_FLAGS[lang]:'');
+  item.querySelector('.user-status').textContent=[u.manduid?'@'+u.manduid:'',_peerNick(u.uid)?_origNameLine(u.displayName||''):''].filter(Boolean).join(' · ');
   const more=item.querySelector('.friend-more');
   if(more)more.onclick=function(e){e.stopPropagation();openFriendMenu(u);};
   item.onclick=function(){startDM(u);};
@@ -374,7 +374,7 @@ function renderUserList(keyword){
   const contacts=myFriends();
   const filtered=q
     ?contacts.filter(function(u){
-        return (u.displayName||'').toLowerCase().includes(q)||
+        return (u.displayName||'').toLowerCase().includes(q)||_peerNick(u.uid).toLowerCase().includes(q)||
                (u.manduid||'').toLowerCase().includes(q.replace('@',''));
       })
     :contacts;
@@ -434,7 +434,7 @@ function showCreate(){
   friends.forEach(function(u){
     const item=document.createElement('div');
     item.className='user-item';
-    item.innerHTML='<div class="av"></div><div class="user-info"><div class="user-name">'+_esc(u.displayName||_L('익명','Anonymous'))+'</div>'+(u.manduid?'<div class="user-status">@'+_esc(u.manduid)+'</div>':'')+'</div><span class="ms check-icon">check_circle</span>';
+    item.innerHTML='<div class="av"></div><div class="user-info"><div class="user-name">'+_esc(_friendName(u)||_L('익명','Anonymous'))+'</div>'+(u.manduid?'<div class="user-status">@'+_esc(u.manduid)+'</div>':'')+'</div><span class="ms check-icon">check_circle</span>';
     _avatarInto(item.querySelector('.av'),u.photoURL);
     item.onclick=function(){
       const idx=selectedUsers.findIndex(function(x){return x.uid===u.uid;});
@@ -487,9 +487,9 @@ function _clearRoomNotifications(roomId){
 // 채팅방 헤더: 이름을 줄줄이 늘어놓지 않고 '신상우 외 3명' + 인원수로 짧게 보여준다. 전체 명단은 헤더를 누르면 시트로.
 let _chatRawName='',_chatIsGroup=false;
 function _isAutoGroupName(n){return /, /.test(n||'')||/ 외$/.test(n||'');}
-function _otherMemberNames(data){
+function _otherMemberNames(data,opts){
   const mn=(data&&data.memberNames)||{};const mem=(data&&data.members)||Object.keys(mn);
-  return mem.filter(function(u){return (!currentUser||u!==currentUser.uid)&&mn[u];}).map(function(u){return _memberLabel(data,u,'');});
+  return mem.filter(function(u){return (!currentUser||u!==currentUser.uid)&&mn[u];}).map(function(u){return _memberLabel(data,u,'',opts&&{orig:opts.orig});});
 }
 // ── 보낸 사람 이름 흉내 막기 ──
 // 화면에 보이는 사람 이름은 메시지에 적힌 이름(앱이 아무 글자나 넣을 수 있음)이 아니라 방의 memberNames[그 사람 uid]를 쓴다.
@@ -498,18 +498,35 @@ function _otherMemberNames(data){
 //  - 운영자를 사칭하는 이름은 'MANDU 사용자'로 바꿔 보여 준다(서버 알림 notify.py 의 _IMPERSONATION_RE 와 같은 규칙)
 //  - 방에 이름 칸이 없으면(나간 사람) 메시지에 적힌 이름에 '(나간 멤버)'를 붙인다
 const _IMPERSONATION_RE=/(mandu|만두).{0,6}(고객|센터|운영|관리|공식|support|admin|official|team)|고객\s*센터|customer\s*(service|support)/i;
+// 내가 정한 별명(js/peer-nick.js)이 있으면 그것을 보여 준다. opts.orig: 원래 이름 — 다른 사람도 볼 수 있는 곳(내보낸 파일·한 화면으로 대화)에 쓴다
 function _memberLabel(data,uid,fallback,opts){
   const mn=(data&&data.memberNames)||{};
   let name=String((uid&&mn[uid])||'').trim().slice(0,30);
-  const known=!!name;
+  const known=!!name,orig=!!(opts&&opts.orig),nick=orig?'':_peerNick(uid);
   if(!name)name=String(fallback||'').trim().slice(0,30)||_L('익명','Anonymous');
-  if(_IMPERSONATION_RE.test(name))name=_L('MANDU 사용자','MANDU user');
+  if(nick)name=nick;
+  else if(_IMPERSONATION_RE.test(name))name=_L('MANDU 사용자','MANDU user');
   else if(known&&uid&&!(opts&&opts.noDup)){
-    const same=Object.keys(mn).some(function(k){return k!==uid&&String(mn[k]||'').trim().slice(0,30)===name;});
+    const same=Object.keys(mn).some(function(k){return k!==uid&&(String(mn[k]||'').trim().slice(0,30)===name||(!orig&&_peerNick(k)===name));});   // 내가 붙인 별명을 흉내 내도 구분된다
     if(same)name+=' #'+String(uid).slice(-4);
   }
   if(!known&&uid&&data&&data.members&&data.members.indexOf(uid)<0)name=_L('{name} (나간 멤버)','{name} (left)',{name:name});
   return name;
+}
+// 이 방에서 '상대' 한 사람: 1:1 상대, 매장 방이면 손님에게는 매장·매장 쪽에는 손님. 단체방이면 ''
+function _roomPeer(r){
+  const me=currentUser?currentUser.uid:'';
+  if(r.type==='group')return r.storeUid&&r.customerUid?(r.customerUid===me?r.storeUid:r.customerUid):'';
+  return Object.keys(r.memberNames||{}).find(function(k){return k!==me;})||'';
+}
+// 대화방 제목: 나만 보이는 방 이름 → 내가 정한 상대 별명 → 방·상대의 원래 이름. opts.orig: 원래 이름만
+// 이름 흉내 막기: 1:1·매장 상대 이름도 _memberLabel 로 (운영자 사칭 이름은 'MANDU 사용자')
+function _roomTitle(id,r,opts){
+  const orig=!!(opts&&opts.orig),p=_roomPeer(r),o={noDup:true,orig:orig};
+  if(r.type!=='group')return p?_memberLabel(r,p,'',o):t('chat_default_room_name');
+  return (!orig&&(_myRoomName(id)||_peerNick(p)))||(r.customerUid===currentUser.uid&&r.memberNames&&r.memberNames[r.storeUid]&&_memberLabel(r,r.storeUid,'',o))
+    ||(!orig&&_isAutoGroupName(r.name)&&(r.members||[]).some(function(u){return !!_peerNick(u);})?'':r.name)   // 멤버 이름을 늘어놓은 자동 이름이면 별명으로 다시 만든다
+    ||_shortGroupTitle(_otherMemberNames(r,o));
 }
 function _senderName(uid,fallback){return _memberLabel(_currentRoomData,uid,fallback);}
 // 채팅 목록 미리보기: 단톡방이면 '보낸 사람: 내용'. 미리보기 글은 방 멤버가 적는 값이라, 누가 적었는지(lastMessageUid —
@@ -528,7 +545,8 @@ function _shortGroupTitle(others){
 function _renderChatHeader(data){
   const titleEl=document.getElementById('chat-title');
   const cntEl=document.getElementById('chat-member-count');
-  let title=_chatRawName;
+  const rd=data||_cachedRoomData(currentRoomId);
+  let title=(rd&&!_myRoomName(currentRoomId)&&_peerNick(_roomPeer(rd)))||_chatRawName;
   if(_chatIsGroup&&_isAutoGroupName(_chatRawName)){
     let others;
     if(data&&data.memberNames)others=_otherMemberNames(data);
@@ -548,10 +566,15 @@ function showRoomMembers(){
   document.getElementById('roommembers-title').textContent=_L('대화 상대 {n}명','Members ({n})',{n:mem.length});
   document.getElementById('roommembers-list').innerHTML=mem.map(function(u){
     const ph=_safeUrl(mp[u]);
+    const nick=_peerNick(u),known=!!mn[u];
     return '<div class="rm-row"><div class="rm-av">'+(ph?'<img src="'+_esc(ph)+'" alt="">':'<span class="ms">person</span>')+'</div>'
-      +'<div class="rm-name">'+_esc(mn[u]?_memberLabel(data,u,''):_L('알 수 없음','Unknown'))+'</div>'
-      +(u===currentUser.uid?'<span class="rm-me">'+_L('나','Me')+'</span>':'')+'</div>';
+      +'<div class="rm-name">'+_esc(known?_memberLabel(data,u,''):_L('알 수 없음','Unknown'))+(nick&&known?'<div class="rm-orig">'+_esc(_origNameLine(_memberLabel(data,u,'',{orig:true})))+'</div>':'')+'</div>'
+      +(u===currentUser.uid?'<span class="rm-me">'+_L('나','Me')+'</span>'
+        :known&&!currentUser.isAnonymous?'<button class="rm-edit" data-uid="'+_esc(u)+'" title="'+_esc(_L('이름 바꾸기 (나만 보여요)','Rename (only you see it)'))+'"><span class="ms">edit</span></button>':'')+'</div>';
   }).join('');
+  document.querySelectorAll('#roommembers-list .rm-edit').forEach(function(/** @type {any} */b){
+    b.onclick=function(){openPeerNick(b.dataset.uid,_memberLabel(data,b.dataset.uid,'',{orig:true,noDup:true}));};
+  });
   // 방 이름 바꾸기: 일반 그룹방만 (매장 방은 매장 이름이 제목이라 제외)
   const box=document.getElementById('roomname-box');
   const canRename=data.type==='group'&&!data.storeUid&&!currentUser.isAnonymous;
@@ -1159,7 +1182,7 @@ function showAddMember(){
     candidates.forEach(function(u){
       const item=document.createElement('div');
       item.className='user-item';
-      item.innerHTML='<div class="av"></div><div class="user-info"><div class="user-name">'+_esc(u.displayName||_L('익명','Anonymous'))+'</div>'+(u.manduid?'<div class="user-status">@'+_esc(u.manduid)+'</div>':'')+'</div><span class="ms check-icon">check_circle</span>';
+      item.innerHTML='<div class="av"></div><div class="user-info"><div class="user-name">'+_esc(_friendName(u)||_L('익명','Anonymous'))+'</div>'+(u.manduid?'<div class="user-status">@'+_esc(u.manduid)+'</div>':'')+'</div><span class="ms check-icon">check_circle</span>';
       _avatarInto(item.querySelector('.av'),u.photoURL);
       item.onclick=function(){
         const idx=_addMemberSelected.findIndex(function(x){return x.uid===u.uid;});

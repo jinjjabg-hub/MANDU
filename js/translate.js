@@ -293,7 +293,7 @@ function renderMsg(d,skipTranslate){
   w.className='msg-wrap '+(mine?'mine':'theirs');
   if(d._id)w.dataset.mid=d._id;
   w.dataset.ec=String(Number(d.editCount)||0);   // 몇 번 고쳤는지 — 바뀌면 다시 그린다(js/chat.js → _repaintEdited)
-  if(!mine){const s=document.createElement('div');s.className='msg-sender';s.textContent=_senderName(_speakerUid(d),d.displayName);w.appendChild(s);}   // 보낸 사람 이름: 메시지에 적힌 이름이 아니라 방의 멤버 이름(이름 흉내 막기, chat.js _memberLabel)
+  if(!mine){const s=document.createElement('div');s.className='msg-sender';s.dataset.uid=_speakerUid(d)||'';s.dataset.name=d.displayName||'';s.textContent=_senderName(_speakerUid(d),d.displayName);w.appendChild(s);}   // 보낸 사람 이름: 메시지에 적힌 이름이 아니라 방의 멤버 이름(이름 흉내 막기, chat.js _memberLabel)
   const row=document.createElement('div');row.className='msg-row';
   const b=document.createElement('div');b.className='msg-bubble';
   const stickerSrc=stickerUrl(d.sticker);

@@ -245,8 +245,8 @@ function _storeRenderStaff(){
   const rest=friends.filter(function(u){
     if(_storeDraft.staff.indexOf(u.uid)>=0)return false;
     if(!q)return true;
-    return String(u.displayName||'').toLowerCase().indexOf(q)>=0||String(u.manduid||'').toLowerCase().indexOf(q)>=0;
-  }).sort(function(a,b){return String(a.displayName||'').localeCompare(String(b.displayName||''));});
+    return String(u.displayName||'').toLowerCase().indexOf(q)>=0||_peerNick(u.uid).toLowerCase().indexOf(q)>=0||String(u.manduid||'').toLowerCase().indexOf(q)>=0;
+  }).sort(function(a,b){return _friendName(a).localeCompare(_friendName(b));});
   const shown=picked.concat(rest.slice(0,SHOW_MAX));
   if(q&&!rest.length){
     const em=document.createElement('div');em.className='store-sec-desc';
@@ -256,7 +256,7 @@ function _storeRenderStaff(){
     const on=_storeDraft.staff.indexOf(u.uid)>=0;
     const it=document.createElement('div');it.className='store-item pick'+(on?' on':'');
     const ic=document.createElement('span');ic.className='ms';ic.textContent=on?'check_circle':'radio_button_unchecked';it.appendChild(ic);
-    const tx=document.createElement('span');tx.className='tx';tx.textContent=(u.displayName||'')+(u.manduid?' @'+u.manduid:'');it.appendChild(tx);
+    const tx=document.createElement('span');tx.className='tx';tx.textContent=_friendName(u)+(u.manduid?' @'+u.manduid:'');it.appendChild(tx);
     it.onclick=function(){
       const i=_storeDraft.staff.indexOf(u.uid);
       if(i>=0)_storeDraft.staff.splice(i,1);

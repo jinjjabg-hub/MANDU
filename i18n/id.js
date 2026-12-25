@@ -892,6 +892,13 @@ I18N_PACK("id",{
 "공유하지 못했어요":"Tidak dapat membagikan",
 "대화 내용 복사하기":"Salin obrolan",
 "파일을 만들었어요 · 메시지 {n}개":"File siap · {n} pesan",
-"대화 내보내기":"Ekspor obrolan"
+"대화 내보내기":"Ekspor obrolan",
+"이름 바꾸기 (나만 보여요)":"Ubah nama (hanya Anda yang melihat)",
+"상대 이름 바꾸기 (나만 보여요)":"Ubah nama orang ini (hanya Anda yang melihat)",
+"방 이름 바꾸기 (나만 보여요)":"Ubah nama obrolan (hanya Anda yang melihat)",
+"원래 이름: {name}":"Nama asli: {name}",
+"원래 이름으로 되돌리기":"Kembalikan nama asli",
+"이름을 바꿨어요 (나만 보여요)":"Nama diubah (hanya Anda yang melihat)",
+"원래 이름으로 되돌렸어요":"Nama asli dikembalikan"
 }
 });

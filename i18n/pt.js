@@ -892,6 +892,13 @@ I18N_PACK("pt",{
 "공유하지 못했어요":"Não foi possível compartilhar",
 "대화 내용 복사하기":"Copiar a conversa",
 "파일을 만들었어요 · 메시지 {n}개":"Arquivo pronto · {n} mensagens",
-"대화 내보내기":"Exportar conversa"
+"대화 내보내기":"Exportar conversa",
+"이름 바꾸기 (나만 보여요)":"Mudar nome (só você vê)",
+"상대 이름 바꾸기 (나만 보여요)":"Mudar o nome desta pessoa (só você vê)",
+"방 이름 바꾸기 (나만 보여요)":"Mudar o nome da conversa (só você vê)",
+"원래 이름: {name}":"Nome original: {name}",
+"원래 이름으로 되돌리기":"Restaurar o nome original",
+"이름을 바꿨어요 (나만 보여요)":"Nome alterado (só você vê)",
+"원래 이름으로 되돌렸어요":"Nome original restaurado"
 }
 });

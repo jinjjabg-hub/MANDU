@@ -394,10 +394,11 @@ function _searchUserItem(u){
   el.innerHTML='<div class="av-wrap"><div class="av"></div></div>'+
     '<div class="room-info"><div class="room-name-row"><span class="room-name"></span>'+(u.manduid?'<span class="country-pill">@'+_esc(u.manduid)+'</span>':'')+'</div></div>';
   _avatarInto(el.querySelector('.av'),u.photoURL);
-  el.querySelector('.room-name').textContent=u.displayName||_L('익명','Anonymous');
+  el.querySelector('.room-name').textContent=_friendName(u)||_L('익명','Anonymous');
   el.onclick=function(){closeSearch();startDM(u);};
   return el;
 }
+function _searchUsersLabel(results){const l=document.createElement('div');l.className='search-sec-lbl search-users-lbl';l.textContent=_L('사용자','Users');results.appendChild(l);}
 function runSearch(keyword){
   const seq=++_searchSeq;clearTimeout(_searchIdTimer);
   const q=keyword.trim().toLowerCase();
@@ -409,13 +410,18 @@ function runSearch(keyword){
   // 친구는 이름·아이디 일부로 찾고, 모르는 사람은 @만두ID를 정확히 입력했을 때만 서버에서 한 명 조회 (가입자 목록 노출 방지)
   const qid=q.replace('@','');
   const matchedUsers=myFriends().filter(function(u){
-    return (u.displayName||'').toLowerCase().includes(q)||(u.manduid||'').toLowerCase().includes(qid);
+    return (u.displayName||'').toLowerCase().includes(q)||_peerNick(u.uid).toLowerCase().includes(q)||(u.manduid||'').toLowerCase().includes(qid);
   });
+  const rooms=_searchRooms(q);   // 대화방: 내가 정한 이름·원래 이름·방 이름 (js/peer-nick.js)
   results.innerHTML='';
+  if(rooms.length){
+    const rl=document.createElement('div');rl.className='search-sec-lbl';rl.textContent=_L('대화방','Chats');results.appendChild(rl);
+    rooms.forEach(function(d){results.appendChild(_searchRoomItem(d));});
+  }
   if(matchedUsers.length>0){
-    const lbl=document.createElement('div');lbl.className='search-sec-lbl';lbl.textContent=_L('사용자','Users');results.appendChild(lbl);
+    _searchUsersLabel(results);
     matchedUsers.forEach(function(u){results.appendChild(_searchUserItem(u));});
-  }else{
+  }else if(!rooms.length){
     results.innerHTML='<div class="search-empty"><div class="search-empty-ico"><span class="ms">search_off</span></div><div class="search-empty-txt">'+_esc(_L('"{q}" 검색 결과가 없어요','No results for "{q}"',{q:keyword}))+'</div></div>';
   }
   if(/^[a-z0-9_]{3,20}$/.test(qid)&&!matchedUsers.some(function(u){return (u.manduid||'').toLowerCase()===qid;})){
@@ -432,7 +438,7 @@ async function _searchById(qid,seq,results){
     if(seq!==_searchSeq||!u)return;
     if(u.isGuest)return;
     if(results.querySelector('.search-empty'))results.innerHTML='';
-    if(!results.querySelector('.search-sec-lbl')){const lbl=document.createElement('div');lbl.className='search-sec-lbl';lbl.textContent=_L('사용자','Users');results.appendChild(lbl);}
+    if(!results.querySelector('.search-users-lbl'))_searchUsersLabel(results);
     results.appendChild(_searchUserItem(u));
   }catch(e){console.warn('ID 검색 실패:',e&&e.code);}
 }
