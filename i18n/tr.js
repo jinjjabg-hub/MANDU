@@ -214,7 +214,11 @@ I18N_PACK("tr",{
 "app_btn":"MANDU uygulamasında aç",
 "connecting":"Bağlanıyor…",
 "retry":"Tekrar dene",
-"slow":"Bu biraz uzun sürüyor. İnternetinizi kontrol edip tekrar dokunun."
+"slow":"Bu biraz uzun sürüyor. İnternetinizi kontrol edip tekrar dokunun.",
+"none_t":"Bu mağaza veya kişi bulunamadı",
+"none_d":"Bağlantı veya QR kodu değişmiş olabilir. Mağazadan ya da gönderen kişiden yeni bir bağlantı isteyin.",
+"fail_t":"Bağlanılamadı",
+"expired_d":"Sizi davet eden kişiden yeni bir bağlantı isteyin."
 },
 "L_T":{
 "테이블 QR 인쇄물":"Masa QR baskısı",

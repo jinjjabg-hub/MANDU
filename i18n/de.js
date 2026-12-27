@@ -214,7 +214,11 @@ I18N_PACK("de",{
 "app_btn":"In der MANDU-App öffnen",
 "connecting":"Verbinde…",
 "retry":"Erneut versuchen",
-"slow":"Das dauert lange. Prüfe deine Internetverbindung und tippe erneut."
+"slow":"Das dauert lange. Prüfe deine Internetverbindung und tippe erneut.",
+"none_t":"Geschäft oder Person nicht gefunden",
+"none_d":"Der Link oder QR-Code hat sich vielleicht geändert. Frag im Geschäft oder bei der Person, die ihn dir geschickt hat, nach einem neuen.",
+"fail_t":"Verbindung fehlgeschlagen",
+"expired_d":"Bitte die Person, die dich eingeladen hat, um einen neuen Link."
 },
 "L_T":{
 "테이블 QR 인쇄물":"Tisch-QR zum Ausdrucken",

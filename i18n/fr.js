@@ -214,7 +214,11 @@ I18N_PACK("fr",{
 "app_btn":"Ouvrir dans l'appli MANDU",
 "connecting":"Connexion…",
 "retry":"Réessayer",
-"slow":"Cela prend du temps. Vérifiez votre connexion internet et appuyez à nouveau."
+"slow":"Cela prend du temps. Vérifiez votre connexion internet et appuyez à nouveau.",
+"none_t":"Boutique ou personne introuvable",
+"none_d":"Le lien ou le QR code a peut-être changé. Demandez-en un nouveau à la boutique ou à la personne qui vous l’a envoyé.",
+"fail_t":"Connexion impossible",
+"expired_d":"Demandez un nouveau lien à la personne qui vous a invité."
 },
 "L_T":{
 "테이블 QR 인쇄물":"QR à imprimer pour les tables",

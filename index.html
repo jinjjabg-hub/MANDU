@@ -27,15 +27,16 @@
 //  ③ 첫 화면(show(), js/settings.js)이 12초(휴대폰이 오프라인이면 3초) 안에 안 뜨면 복구 화면 → 늦게라도 뜨면 저절로 사라진다
 // 실제로 얼마나 생기는지: 기기에 적어 뒀다가 앱이 열리면 운영자 화면 '최근 7일 오류'에 [시작 실패]로 보낸다.
 var _boot={sec:0,timer:0,lost:'',el:null};
+function _bootDots(on){var l=document.getElementById('loading');if(l)l.style.display=on?'':'none';}
 function bootWait(){   // 첫 화면을 기다리기 시작
-  _boot.sec=0;clearInterval(_boot.timer);
+  _boot.sec=0;clearInterval(_boot.timer);_bootDots(true);
   _boot.timer=setInterval(function(){
     if(document.hidden)return;   // 다른 앱을 보는 동안은 세지 않는다
     if(++_boot.sec>=(navigator.onLine===false?3:12))bootFail('첫 화면이 안 뜸'+(navigator.onLine===false?'(오프라인)':''));
   },1000);
 }
 function bootDone(){   // 화면이 떴다
-  clearInterval(_boot.timer);
+  clearInterval(_boot.timer);_bootDots(false);
   if(_boot.lost)return;        // 빠진 파일이 있으면 반쪽짜리 앱이라 복구 화면을 그대로 둔다
   if(_boot.el){_boot.el.remove();_boot.el=null;}
   try{
@@ -157,7 +158,7 @@ function openInBrowser(){
 <!-- 글꼴은 받는 대로 입힌다(media=print → all). 그냥 불러오면 구글 글꼴 서버가 느릴 때 앱 전체가 기다린다 -->
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="mandu-logo" viewBox="0 0 200 200"><ellipse cx="100" cy="88" rx="72" ry="70" fill="#6b38d4"/>
@@ -388,6 +389,7 @@ function openInBrowser(){
     <div class="guest-host-name" id="guest-host-name">—</div>
     <div class="guest-host-sub"><svg class="mlogo" viewBox="0 0 200 200" aria-hidden="true"><use href="#mandu-logo"/></svg> <span id="guest-req-txt">MANDU로 대화 요청</span></div>
   </div>
+  <div class="guest-notice" id="guest-notice" role="status"></div>
   <div class="guest-welcome" id="guest-welcome"></div>
   <div class="guest-input-wrap">
     <label class="guest-input-label" id="guest-name-label">이름을 알려주세요</label>
@@ -1377,7 +1379,7 @@ function openInBrowser(){
 </div>
 
 <!-- 화면 문구: 한국어·영어 + 필요한 언어 파일 하나만 받는다(원본 i18n.js → tests/frontend/i18n-build.mjs 가 만듦) -->
-<script src="i18n/core.js?v=29"></script>
+<script src="i18n/core.js?v=30"></script>
 <!-- 필수 라이브러리(Firebase·QR)는 우리 저장소에 둔다: 바깥 서버(구글·cdnjs)가 막히거나 느리면 앱이 아예 안 열렸다(감사 ST-02). 바꾸는 법: lib/README.md -->
 <script src="lib/firebase-12.6.0/firebase-app-compat.js"></script>
 <script src="lib/firebase-12.6.0/firebase-auth-compat.js"></script>
@@ -1386,27 +1388,28 @@ function openInBrowser(){
 <script src="lib/qrcode-1.0.0.min.js"></script>
 <script src="js/core.js?v=9"></script>
 <script src="js/error-report.js?v=2"></script>
-<script src="js/account.js?v=24"></script>
+<script src="js/account.js?v=25"></script>
 <script src="js/settings.js?v=14"></script>
 <script src="js/discover.js?v=5"></script>
 <script src="js/rooms.js?v=12"></script>
 <script src="js/store.js?v=10"></script>
 <script src="js/photo-translate.js?v=2"></script>
 <script src="js/login-extra.js?v=13"></script>
-<script src="js/chat.js?v=32"></script>
+<script src="js/chat.js?v=33"></script>
 <script src="js/translate-base.js?v=3"></script>
 <script src="js/referral.js?v=22"></script>
 <script src="js/translate.js?v=22"></script>
 <script src="js/chat-tools.js?v=18"></script>
 <script src="js/mydict.js?v=8"></script>
-<script src="js/ui-lang.js?v=9"></script>
+<script src="js/ui-lang.js?v=10"></script>
 <script src="js/billing.js?v=15"></script>
 <script src="js/open-in-app.js?v=1"></script>
 <script src="js/send-translate.js?v=8"></script>
 <script src="js/store-dashboard.js?v=1"></script>
 <script src="js/store-qr-print.js?v=2"></script>
 <script src="js/community.js?v=1"></script>
-<script src="js/guest-exit.js?v=3"></script>
+<script src="js/guest-exit.js?v=4"></script>
+<script src="js/guest-link.js?v=1"></script>
 <script src="js/help.js?v=2"></script>
 <script src="js/voice-auto.js?v=4"></script>
 <script src="js/msg-delete.js?v=2"></script>

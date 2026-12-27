@@ -3,7 +3,7 @@
 //       node smoke.mjs app / node smoke.mjs class — 메신저 앱만 / 만두 클래스만 (만두 클래스는 인터넷 없이도 돈다)
 // 메신저 앱: 첫 화면들은 진짜 Firebase 로(서버 연결 오류(네트워크·CORS)는 환경 탓이라 무시한다),
 //           앱이 못 뜰 때의 복구 화면은 파일을 일부러 끊어 보고(BOOT_CASES, 감사 ST-02),
-//           로그인한 뒤 메시지 보내기는 가짜 Firebase(fake-firebase.js)로 본다(MSG_CASES, 감사 ST-01).
+//           로그인한 뒤 메시지 보내기(MSG_CASES, 감사 ST-01)와 손님 링크로 못 들어갈 때(GUEST_CASES, 감사 ST-03)는 가짜 Firebase(fake-firebase.js)로 본다.
 // 만두 클래스(class/): 진짜 Firebase·서버 대신 가짜(fake-firebase.js)를 넣어 로그인 뒤 화면까지 본다 — 맨 아래.
 import http from 'http';
 import fs from 'fs';
@@ -404,6 +404,7 @@ const dm = (other, name) => ({ type: 'dm', members: [ME, other], memberNames: { 
 const MSG_DOCS = {
   ['users/' + ME]: { uid: ME, manduid: 'me-test', displayName: '나', trLang: 'ko' },
   'rooms/room-a': dm('a', '에이'), 'rooms/room-b': dm('b', '비'),
+  'manduid_index/goodshop': { uid: 'shop-owner' }, 'public_profiles/shop-owner': { displayName: '만두네 <b>가게</b>', photoURL: '', manduid: 'goodshop', isGuest: false },
 };
 const LONG = '내일 오후 5시에 예약했는데 3명으로 바꿀 수 있을까요? <b>땅콩</b> 알레르기가 있어요.';
 const fbDoc = (page, p) => page.evaluate(async x => (await db.doc(x).get()).data(), p);
@@ -461,7 +462,49 @@ const MSG_CASES = [
     } },
 ];
 
-for (const c of [...(ONLY === 'class' ? [] : MSG_CASES), ...(ONLY === 'app' ? [] : CLASS_CASES)]) {
+// ── 메신저 앱: 손님 링크·QR로 못 들어갈 때 (감사 ST-03) ──────────────
+// 없는 링크와 인터넷 연결 실패를 다르게 말해 주는지, 다시 연결되면 그 자리에서 이어서 대화방까지 들어가는지 (js/guest-link.js)
+const guestSees = async (page, name) => {   // 손님 첫 화면의 이름 자리에 그 글이 뜰 때까지 → 그때 보이는 것
+  await page.waitForFunction(n => document.getElementById('guest-screen').style.display === 'flex' && document.getElementById('guest-host-name').textContent === n, name, { timeout: 8000 })
+    .catch(async () => { throw new Error(`손님 화면 이름 자리 "${await page.textContent('#guest-host-name')}" (기대: "${name}")`); });
+  return page.evaluate(() => { const v = id => document.getElementById(id).getClientRects().length > 0; return { notice: document.getElementById('guest-notice').textContent, name: v('guest-name-input'), start: v('guest-start-btn') && document.getElementById('guest-start-btn').textContent }; });
+};
+const same = (got, want) => expect(JSON.stringify(got) === JSON.stringify(want), `손님 화면 ${JSON.stringify(got)} (기대: ${JSON.stringify(want)})`);
+const NET_FAIL = { notice: '인터넷 연결을 확인하고 다시 시도해 주세요', name: false, start: '다시 시도하기' };
+const GUEST_CASES = [
+  { name: '손님 링크: 없는 가게 → 새 링크를 받으라는 안내(이름 칸·시작 단추 없음) · 회원이 열면 목록과 알림', path: '/?u=nosuchshop', app: true, allowReports: /손님 링크\] 없는 가게/,
+    async run(page, srv) {
+      same(await guestSees(page, '대화 상대를 찾을 수 없어요'), { notice: '링크나 QR이 바뀌었을 수 있어요. 가게나 보내 준 분께 새 링크를 받아 주세요', name: false, start: false });
+      await page.waitForTimeout(200);
+      expect(srv.reports.length === 1 && !/nosuchshop/.test(srv.reports[0]), `운영자 알림 ${JSON.stringify(srv.reports)} (기대: ID 없이 1번)`);
+      await page.evaluate(() => auth.signInWithEmailAndPassword('me@example.com', 'test-password'));
+      await page.waitForFunction(() => document.getElementById('main-screen').style.display === 'flex' && /찾을 수 없어요/.test(document.getElementById('toast').textContent), null, { timeout: 8000 })
+        .catch(() => { throw new Error('회원이 없는 링크를 열었는데 이유를 알려 주지 않음'); });
+    } },
+  { name: '손님 링크: 인터넷이 끊기면 → 인터넷 확인 안내 + [다시 시도하기] → 이어지면 저절로 가게가 뜨고 대화방까지', path: '/?u=goodshop', app: true,
+    init: () => { window.__FAKE_FB_OFFLINE = true; },
+    async run(page) {
+      same(await guestSees(page, '연결하지 못했어요'), NET_FAIL);
+      await page.click('#guest-start-btn'); await page.waitForTimeout(200);
+      same(await guestSees(page, '연결하지 못했어요'), NET_FAIL);
+      await page.evaluate(() => { window.__FAKE_FB_OFFLINE = false; window.dispatchEvent(new Event('online')); });
+      same(await guestSees(page, '만두네 <b>가게</b>'), { notice: '', name: true, start: '바로 대화 시작하기' });
+      await page.fill('#guest-name-input', 'Emma'); await page.click('#guest-start-btn');
+      await page.waitForFunction(() => document.getElementById('chat-screen').style.display === 'flex' && /^guest_.+_shop-owner$/.test(currentRoomId), null, { timeout: 8000 })
+        .catch(() => { throw new Error('이름을 적고 시작을 눌렀는데 대화방이 안 열림'); });
+    } },
+  { name: '그룹 초대 링크: 만료 → 새 링크 안내(영어) · 서버에 연결 안 됨 → [다시 시도하기]', path: '/?join=abc123', app: true, locale: 'en-US', allowConsole: /Failed to load resource/,
+    reply: p => p === '/api/rooms/invite-info' ? { status: 404, body: { detail: 'not found' } } : null,
+    async run(page, srv) {
+      same(await guestSees(page, 'This invite link has expired'), { notice: 'Please ask the person who invited you for a new link.', name: false, start: false });
+      await page.clock.install(); srv.down = true;
+      await page.evaluate(() => { loadGuestLink(); });
+      for (let i = 0; i < 4; i++) { await page.waitForTimeout(150); await page.clock.fastForward(6000); }   // 서버가 잠든 경우를 위해 세 번 다시 해 본다(js/chat.js _serverPost)
+      same(await guestSees(page, "Couldn't connect"), { notice: 'Check your internet connection and try again.', name: false, start: 'Try again' });
+    } },
+];
+
+for (const c of [...(ONLY === 'class' ? [] : [...MSG_CASES, ...GUEST_CASES]), ...(ONLY === 'app' ? [] : CLASS_CASES)]) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errs = [], missing = [], strange = [], reports = [];
@@ -499,6 +542,9 @@ for (const c of [...(ONLY === 'class' ? [] : MSG_CASES), ...(ONLY === 'app' ? []
           { owner: 'teacher-prof', title: body.title || '', status: 'ready', createdAt: now, updatedAt: now, ...(body.allowSave === false ? { allowSave: false } : {}) }]);
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: NEW_CODE }), headers: CORS });
       }
+      if (srv.down) return route.abort();
+      const r = c.reply && c.reply(u.pathname);
+      if (r) return route.fulfill({ status: r.status, contentType: 'application/json', body: JSON.stringify(r.body), headers: CORS });
       const ok = c.app || ['/api/ping', '/api/class/can-teach', '/api/errors/report', '/api/class/create'].includes(u.pathname);
       if (!ok) strange.push(u.pathname);
       return route.fulfill({ status: ok ? 200 : 404, contentType: 'application/json', body: JSON.stringify({ ok }),

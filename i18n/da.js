@@ -214,7 +214,11 @@ I18N_PACK("da",{
 "app_btn":"Åbn i MANDU-appen",
 "connecting":"Forbinder…",
 "retry":"Prøv igen",
-"slow":"Det tager lidt tid. Tjek din internetforbindelse, og tryk igen."
+"slow":"Det tager lidt tid. Tjek din internetforbindelse, og tryk igen.",
+"none_t":"Vi kunne ikke finde butikken eller personen",
+"none_d":"Linket eller QR-koden kan være ændret. Bed butikken eller den, der sendte det, om et nyt.",
+"fail_t":"Kunne ikke oprette forbindelse",
+"expired_d":"Bed den, der inviterede dig, om et nyt link."
 },
 "L_T":{
 "테이블 QR 인쇄물":"QR-skilt til bordene",

@@ -214,7 +214,11 @@ I18N_PACK("pt",{
 "app_btn":"Abrir no app MANDU",
 "connecting":"Conectando…",
 "retry":"Tentar novamente",
-"slow":"Está demorando. Verifique sua internet e toque novamente."
+"slow":"Está demorando. Verifique sua internet e toque novamente.",
+"none_t":"Não encontramos esta loja ou pessoa",
+"none_d":"O link ou o QR code pode ter mudado. Peça um novo à loja ou a quem enviou para você.",
+"fail_t":"Não foi possível conectar",
+"expired_d":"Peça um novo link a quem convidou você."
 },
 "L_T":{
 "테이블 QR 인쇄물":"QR para mesas",

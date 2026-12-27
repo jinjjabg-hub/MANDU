@@ -214,7 +214,11 @@ I18N_PACK("id",{
 "app_btn":"Buka di aplikasi MANDU",
 "connecting":"Menghubungkan…",
 "retry":"Coba lagi",
-"slow":"Butuh waktu lama. Periksa internet Anda lalu ketuk lagi."
+"slow":"Butuh waktu lama. Periksa internet Anda lalu ketuk lagi.",
+"none_t":"Toko atau orang ini tidak ditemukan",
+"none_d":"Tautan atau kode QR mungkin sudah berubah. Mintalah yang baru kepada toko atau orang yang mengirimnya.",
+"fail_t":"Tidak dapat terhubung",
+"expired_d":"Mintalah tautan baru kepada orang yang mengundang Anda."
 },
 "L_T":{
 "테이블 QR 인쇄물":"QR cetak untuk meja",

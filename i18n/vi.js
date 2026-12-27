@@ -214,7 +214,11 @@ I18N_PACK("vi",{
 "app_btn":"Mở bằng ứng dụng MANDU",
 "connecting":"Đang kết nối…",
 "retry":"Thử lại",
-"slow":"Kết nối hơi lâu. Hãy kiểm tra Internet rồi bấm lại."
+"slow":"Kết nối hơi lâu. Hãy kiểm tra Internet rồi bấm lại.",
+"none_t":"Không tìm thấy cửa hàng hoặc người này",
+"none_d":"Liên kết hoặc mã QR có thể đã thay đổi. Hãy xin liên kết mới từ cửa hàng hoặc người đã gửi cho bạn.",
+"fail_t":"Không kết nối được",
+"expired_d":"Hãy xin liên kết mới từ người đã mời bạn."
 },
 "L_T":{
 "테이블 QR 인쇄물":"QR in để bàn",

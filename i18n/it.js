@@ -214,7 +214,11 @@ I18N_PACK("it",{
 "app_btn":"Apri nell'app MANDU",
 "connecting":"Connessione…",
 "retry":"Riprova",
-"slow":"Ci vuole un po'. Controlla la connessione internet e tocca di nuovo."
+"slow":"Ci vuole un po'. Controlla la connessione internet e tocca di nuovo.",
+"none_t":"Negozio o persona non trovati",
+"none_d":"Il link o il codice QR potrebbe essere cambiato. Chiedine uno nuovo al negozio o a chi te l'ha inviato.",
+"fail_t":"Connessione non riuscita",
+"expired_d":"Chiedi un nuovo link a chi ti ha invitato."
 },
 "L_T":{
 "테이블 QR 인쇄물":"QR da stampare per i tavoli",

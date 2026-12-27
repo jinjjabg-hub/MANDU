@@ -58,19 +58,14 @@ async function showRoomInvite(reset){
 }
 // 초대받은 사람: 로그인 전 화면에 방 이름 보여주기
 async function loadInviteInfo(){
-  const nameEl=document.getElementById('guest-host-name'),photo=document.getElementById('guest-host-photo');
   const sub=document.querySelector('#guest-screen .guest-host-sub');
   if(sub)sub.textContent=_G('grp');
-  if(photo)photo.src=DEFAULT_AVATAR;
   _renderGuestWelcome(null);
   _renderGuestRefHint('');
   const r=await _serverPost('/api/rooms/invite-info',{code:joinCode},false);
-  if(r.ok){
-    if(nameEl)nameEl.textContent=r.data.name||_G('grp_chat');
-    if(sub)sub.textContent=_G('grp_n').replace('{n}',r.data.memberCount);
-  }else if(r.status===404){
-    if(nameEl)nameEl.textContent=_G('expired');
-  }
+  if(!r.ok){if(_onGuestScreen())_guestStuck(r.status===404?'expired':'fail');return;}
+  if(sub)sub.textContent=_G('grp_n').replace('{n}',r.data.memberCount);
+  _setGuestState('ok',r.data.name||_G('grp_chat'));
 }
 let _joining=false;
 async function joinByInvite(){
@@ -83,9 +78,10 @@ async function joinByInvite(){
     const joinLang=(myLangSel&&myLangSel.value)||(typeof _myStoredLang==='function'?_myStoredLang():'')||'';
     const r=await _serverPost('/api/rooms/join',{code:joinCode,lang:joinLang},true);
     if(!r.ok){
+      if(currentUser.isAnonymous&&(r.status===404||!r.status)){_guestStuck(r.status?'expired':'fail');return;}   // 이유를 첫 화면에 (js/guest-link.js)
       showToast(r.status===404?_L('초대 링크가 만료됐거나 잘못됐어요','This invite link is invalid or expired'):
         r.status===409?_L('대화방 인원이 가득 찼어요','This chat is full'):_L('대화방에 들어가지 못했어요. 다시 시도해주세요','Could not join the chat. Please try again.'));
-      if(currentUser.isAnonymous){await loadInviteInfo();show('guest-screen');}
+      if(currentUser.isAnonymous){_guestStartBusy(false);await loadGuestLink();}
       return;
     }
     history.replaceState(null,'',location.pathname); // 새로고침해도 다시 참여 요청하지 않도록
@@ -99,6 +95,7 @@ async function joinByInvite(){
       }catch(e){console.warn('입장 메시지 실패:',e);}
     }
     openRoom(r.data.roomId,r.data.name||_L('그룹 대화','Group chat'),'',true);
+    if(currentUser.isAnonymous)_guestStartBusy(false);
   }finally{_joining=false;}
 }
 
