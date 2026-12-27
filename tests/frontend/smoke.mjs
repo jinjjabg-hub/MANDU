@@ -385,6 +385,8 @@ const CLASS_CASES = [
       const codes = btns.map(t => (t.match(/\d{6}/) || [''])[0]);
       expect(codes.join(',') === '123456,777777,888888', `[이어서 하기] 순서 ${JSON.stringify(btns)} (기대: 123456(이 브라우저) → 777777 → 888888)`);
       expect(btns[1].includes('<b>다른</b> 수업') && await page.locator('#resumeBox b').count() === 0, '수업 이름을 글자 그대로 넣지 않음(HTML 로 들어감)');
+      // 버튼마다 지금 상태(감사 UX-05 ① '제목·코드·상태') — 송출 중이면 다른 창이 지금 송출하고 있을 수 있다
+      expect(/송출 중/.test(btns[0]) && /시작 안 함/.test(btns[1]) && /일시정지/.test(btns[2]), `[이어서 하기] 상태 ${JSON.stringify(btns)} (기대: 송출 중 · 시작 안 함 · 일시정지)`);
       await page.locator('#resumeMore button').nth(1).click();
       await waitView(page, 'vRoom');
       expect(await page.textContent('#codeText') === '888888' && await page.evaluate(() => localStorage.getItem('mandu_class_last')) === '888888', '고른 수업이 열리지 않음');

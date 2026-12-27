@@ -146,14 +146,20 @@ async function goHome() {
   open.sort((a, b) => (b.code === last ? 1 : 0) - (a.code === last ? 1 : 0) || tsMs(b.d.updatedAt) - tsMs(a.d.updatedAt));
   showResume(open.slice(0, RESUME_MAX));
 }
+// 버튼 둘째 줄: 지금 상태 + 마지막으로 시작·일시정지한 날. '송출 중'이면 다른 창(다른 컴퓨터)이 지금 송출하고 있을 수 있다는 뜻
+const RESUME_ST = {live: '🔴 송출 중', paused: '⏸ 일시정지', ready: '시작 안 함'};
 function showResume(list) {
   const more = $('resumeMore');
   more.innerHTML = '';
   list.forEach(({code, d}, i) => {
     let b = $('btnResume');
     if (i) { b = document.createElement('button'); b.className = 'btn ghost'; more.appendChild(b); }
+    b.textContent = `이어서 하기 · ${code}${d.title ? ' · ' + d.title : ''}`;   // 수업 이름은 교수님이 쓴 글 → textContent
     const ms = tsMs(d.updatedAt) || tsMs(d.createdAt);   // 같은 이름의 수업(매주 '운영체제' 등)을 날짜로 구별
-    b.textContent = `이어서 하기 · ${code}${d.title ? ' · ' + d.title : ''}${ms ? ' · ' + mdKo(ms) : ''}`;   // 수업 이름은 교수님이 쓴 글 → textContent
+    const sub = document.createElement('small');
+    // 앞 공백: 화면 읽어 주기·복사할 때 수업 이름과 붙지 않게 (줄 맨 앞 공백이라 보이는 모양은 같다)
+    sub.textContent = ' ' + [RESUME_ST[d.status] || '', ms ? mdKo(ms) : ''].filter(Boolean).join(' · ');
+    if (sub.textContent.trim()) b.appendChild(sub);
     b.onclick = () => openClass(code);
   });
   show('resumeBox', list.length > 0);
