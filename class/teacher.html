@@ -80,6 +80,7 @@ h3{margin:0 0 10px;font-size:16px}
 #privNote a{color:var(--sub)}
 /* 자막 내려받기 (감사 PV-02, B-9) — 한글 낱말 중간에서 줄이 바뀌지 않게(keep-all) */
 #pastBox,#endNote,#dlBox{word-break:keep-all;overflow-wrap:anywhere}
+#resumeMore .btn{width:100%;margin-top:8px}
 .past{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}
 .past .pt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
 .past .pt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -136,9 +137,11 @@ h3{margin:0 0 10px;font-size:16px}
       <button class="btn" id="btnCreate">수업 만들기</button>
       <!-- 수업은 서버가 만든다(감사 SC-02) — 만드는 중·서버를 기다리는 중·안 됐을 때 안내 -->
       <div class="muted" id="createMsg" role="status" aria-live="polite"></div>
+      <!-- 끝나지 않은 내 수업 — 다른 컴퓨터에서 시작한 수업도 여기서 이어 간다(감사 UX-05 ①, B-16). 두 번째 수업부터는 #resumeMore 에 -->
       <div id="resumeBox" class="hidden">
-        <div class="muted" style="margin:8px 0 6px">진행 중인 수업이 있어요</div>
+        <div class="muted" style="margin:8px 0 6px">진행 중인 수업이 있어요 — 다른 컴퓨터에서 시작한 수업도 여기서 이어 갈 수 있어요</div>
         <button class="btn ghost" id="btnResume" style="width:100%"></button>
+        <div id="resumeMore"></div>
       </div>
       <div class="muted">수업을 만들면 학생용 QR 코드가 나옵니다. 수업 중에는 <b>[시작]·[일시정지]·[종료]</b>만 누르시면 됩니다. 말씀하시면 문장 단위로 자동으로 끊겨 학생들 언어로 번역됩니다.</div>
     </div>
@@ -206,6 +209,6 @@ h3{margin:0 0 10px;font-size:16px}
 </div>
 
 <script src="common.js?v=1"></script>
-<script src="teacher.js?v=3"></script>
+<script src="teacher.js?v=4"></script>
 </body>
 </html>

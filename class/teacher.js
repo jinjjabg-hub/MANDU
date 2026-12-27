@@ -119,23 +119,44 @@ let classCode = null, classRef = null, mode = 'ready', unsubs = [];
 const LAST_KEY = 'mandu_class_last';
 const SAVE_KEY = 'mandu_class_allow_save';   // 교수님이 마지막으로 고른 '학생 자막 저장 허용' — 다음 수업도 같은 값으로 만든다 (감사 B-7)
 
+// [이어서 하기] — 내 계정의 끝나지 않은 수업을 모두 보여 준다 (감사 UX-05 ①, B-16).
+// 예전에는 이 브라우저에서 마지막으로 연 수업(localStorage)만 보여서, 강의실 PC에서 시작한 수업을 연구실 노트북에서 이어 갈 수 없었다.
+// 목록은 '지난 수업 자막'과 같은 '내 수업만' 읽기(보안 규칙도 주인 = 나 인 목록만 허용)에서 고른다.
+// 이 브라우저의 마지막 수업이 맨 위(첫 버튼 #btnResume), 나머지는 최근에 시작·일시정지한 순서로 10개까지. 목록을 못 읽으면 예전처럼 마지막 수업만.
+// 다른 창에서 송출 중인 수업을 열면 그 창은 그대로 두고 안내한다(아래 '두 창 동시 송출 막기').
+const RESUME_MAX = 10;
 async function goHome() {
   if (teachOk === false) { showView(''); notTeacher(); return; }   // 명단에 없는 계정: 안내만
   showView('vHome');
   show('resumeBox', false);
-  loadPast();
+  const who = me;   // 읽는 동안 계정이 바뀌면 그 결과는 버린다
   let last = null;
   try { last = localStorage.getItem(LAST_KEY); } catch (e) {}
-  if (!last) return;
-  try {
-    const s = await db.collection('classes').doc(last).get();
-    const d = s.data();
-    if (s.exists && d.owner === me.uid && d.status !== 'ended') {
-      $('btnResume').textContent = `이어서 하기 · ${last}${d.title ? ' · ' + d.title : ''}`;
-      $('btnResume').onclick = () => openClass(last);
-      show('resumeBox', true);
-    }
-  } catch (e) {}
+  const mine = await loadPast();
+  if (me !== who) return;
+  let open = (mine || []).filter(r => r.d.status !== 'ended');
+  if (!mine && last) {
+    try {
+      const s = await db.collection('classes').doc(last).get();
+      const d = s.data();
+      if (s.exists && d.owner === who.uid && d.status !== 'ended') open = [{code: last, d}];
+    } catch (e) {}
+    if (me !== who) return;
+  }
+  open.sort((a, b) => (b.code === last ? 1 : 0) - (a.code === last ? 1 : 0) || tsMs(b.d.updatedAt) - tsMs(a.d.updatedAt));
+  showResume(open.slice(0, RESUME_MAX));
+}
+function showResume(list) {
+  const more = $('resumeMore');
+  more.innerHTML = '';
+  list.forEach(({code, d}, i) => {
+    let b = $('btnResume');
+    if (i) { b = document.createElement('button'); b.className = 'btn ghost'; more.appendChild(b); }
+    const ms = tsMs(d.updatedAt) || tsMs(d.createdAt);   // 같은 이름의 수업(매주 '운영체제' 등)을 날짜로 구별
+    b.textContent = `이어서 하기 · ${code}${d.title ? ' · ' + d.title : ''}${ms ? ' · ' + mdKo(ms) : ''}`;   // 수업 이름은 교수님이 쓴 글 → textContent
+    b.onclick = () => openClass(code);
+  });
+  show('resumeBox', list.length > 0);
 }
 
 // 수업 만들기는 서버가 한다 (감사 SC-02, B-14) — 서버(mandu-server class_translate.py /api/class/create)가 교수 명단을 확인하고
@@ -180,12 +201,15 @@ function classUpdate(fields) { return classRef.update({...fields, ownerName: FV.
 
 async function openClass(code) {
   closeWatchers();   // 다른 수업을 보고 있었다면 그 수업의 학생 수·사용량 받기를 먼저 끊는다
+  micReset();        // 그 수업의 맨 위 안내(마이크·다른 창)도 지운다
   classCode = code;
   classRef = db.collection('classes').doc(code);
   try { localStorage.setItem(LAST_KEY, code); } catch (e) {}
   const d = (await classRef.get()).data() || {};
   mode = d.status === 'live' ? 'paused' : (d.status || 'ready');   // 새로 열면 송출은 멈춘 상태로 시작
-  if (d.status === 'live') classUpdate({status: 'paused', updatedAt: FV.serverTimestamp()}).catch(e => classReport('상태 변경', e));
+  // 송출 중(live)으로 남은 수업은 일시정지로 바꾼다 — 이 탭이 송출하다 새로 고쳤거나(창 번호가 같다) 예전 화면이 시작한 수업(번호 없음)이라
+  // 지금은 아무도 송출하지 않으므로. 다른 창 번호면 그 창이 아직 송출 중일 수 있어 그대로 둔다(안내는 watchClass, 감사 UX-05 ②)
+  if (d.status === 'live' && castMine(d.castTab)) classUpdate({status: 'paused', updatedAt: FV.serverTimestamp()}).catch(e => classReport('상태 변경', e));
   $('classTitle').textContent = d.title || '';
   $('allowSave').checked = d.allowSave !== false;   // 없으면 허용
   $('codeText').textContent = code;
@@ -200,6 +224,7 @@ async function openClass(code) {
   render();
   watchViewers();
   watchStats();
+  watchClass();
 }
 $('btnQrFull').onclick = () => show('qrFull', true);
 // 학생 자막 저장 허용 (감사 UX-01, B-7): 수업 문서 allowSave 한 칸만 바꾼다 → 학생 화면의 [자막 저장] 버튼이 바로 보이거나 숨는다.
@@ -280,16 +305,31 @@ function render() {
 }
 function setMic(t) { if (mode === 'live') $('micText').textContent = t; }
 
-async function setStatus(s) {
-  try { await classUpdate({status: s, updatedAt: FV.serverTimestamp()}); }
-  catch (e) { console.warn('status', e); classReport('상태 변경', e); }
+// cast: 이 창이 송출을 시작한다 — 수업 문서에 이 창 번호(castTab)를 함께 적는다(아래 '두 창 동시 송출 막기')
+async function setStatus(s, cast) {
+  castBusy++;   // 고치는 동안 받은 수업 상태는 '다른 창'으로 보지 않는다(castCheck)
+  let err = null;
+  try { await classUpdate(cast ? {status: s, castTab: TAB_ID, updatedAt: FV.serverTimestamp()} : {status: s, updatedAt: FV.serverTimestamp()}); }
+  catch (e) { err = e; }
+  // 보안 규칙이 아직 창 번호 칸을 모르면(새 화면과 규칙이 함께 나가는 몇 분) 번호 없이 다시 적는다 — 시작은 늘 되게(두 창 감지만 잠깐 안 됨)
+  if (err && cast && err.code === 'permission-denied') {
+    if (!castRuleWarned) { castRuleWarned = true; classReport('송출 창 표시', err); }
+    try { await classUpdate({status: s, updatedAt: FV.serverTimestamp()}); err = null; } catch (e) { err = e; }
+  }
+  castBusy--;
+  if (err) { console.warn('status', err); classReport('상태 변경', err); }
+  // 고치는 동안 받은 상태는 건너뛰었다 → 지금 상태를 새로 읽어 다시 본다. 갖고 있던 상태는 이 창이 고치기 전 것일 수 있어 쓰지 않는다
+  // (예: [다시 시작] 직전에 받은 '다른 창 번호'를 보고 방금 시작한 이 창을 멈추는 일이 없게)
+  const ref = classRef;
+  if (!castBusy && ref) ref.get().then(snap => { if (ref === classRef && !castBusy) { castDoc = snap.data() || {}; castCheck(); } }).catch(() => {});
 }
 
 $('btnStart').onclick = async () => {
   micReset();
   wakeServer();
   mode = 'live'; render();
-  await setStatus('live');
+  try { sessionStorage.setItem(CAST_KEY, TAB_ID); } catch (e) {}   // 이 탭을 새로 고쳐도 '내가 송출하던 수업'인 줄 알게
+  await setStatus('live', true);
   await wakeOn();
   startRec(true);
 };
@@ -311,15 +351,78 @@ $('btnEnd').onclick = async () => {
   await setStatus('ended');
   wakeOff();
   try { localStorage.removeItem(LAST_KEY); } catch (e) {}
-  // 번역 중이던 마지막 문장(최대 10초)까지 사용량에 반영된 뒤 학생 수·사용량 받기를 끊는다 (감사 CQ-03)
+  closeLater();
+};
+// 번역 중이던 마지막 문장(최대 10초)까지 사용량에 반영된 뒤 학생 수·사용량·수업 상태 받기를 끊는다 (감사 CQ-03)
+function closeLater() {
   const endedRef = classRef;
   setTimeout(() => {
     if (mode !== 'ended' || classRef !== endedRef) return;   // 그사이 다른 수업을 열었으면 그 수업 것은 그대로 둔다
     closeWatchers();
     $('viewers').innerHTML = '<span class="muted">수업이 끝나 학생 수를 더 세지 않아요</span>';
   }, TR_TIMEOUT + 5000);
-};
+}
 window.addEventListener('beforeunload', e => { if (mode === 'live') { e.preventDefault(); e.returnValue = ''; } });
+
+// ── 두 창 동시 송출 막기 (감사 UX-05 ②, B-16) ─────────────────────
+// 왜: 같은 수업을 두 창(강의실 PC와 노트북, 또는 같은 PC의 탭 두 개)에서 열어 둘 다 [시작]하면 마이크 두 개가 같은 말을 받아
+//     학생 화면에 같은 자막이 두 번씩 올라가고 번역도 두 번 된다.
+// 창마다 임의의 번호(TAB_ID, 페이지를 열 때마다 새로)를 만들어 [시작]할 때 수업 문서 castTab 에 적는다. 수업 문서를 지켜보다가
+// 송출 중인데 다른 창 번호로 바뀌면(= 다른 창이 [시작]) 이 창은 송출을 멈추고 안내한다 — 나중에 [시작]한 창이 이어 간다.
+// 이 창이 멈출 때 수업 상태(status)는 바꾸지 않는다(지금 송출하는 그 창의 상태라서). 다른 창에서 일시정지·종료하면 이 창도 따라간다
+// (학생 화면은 '일시정지'인데 이 창이 계속 자막을 보내는 일이 없게).
+// 마지막으로 송출한 번호는 이 탭의 sessionStorage 에도 둔다 → 새로 고친 탭이 '내가 송출하던 수업'을 알아보고 예전처럼 일시정지로 바꾼다.
+// 보안 규칙: castTab 은 교수님만, 16자리 번호만(firestore.rules classes). 학생이 바꿔 교수님 화면을 멈추게 할 수 없다.
+const CAST_KEY = 'mandu_class_cast';
+const TAB_ID = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
+// castNote: 맨 위 안내가 '다른 창' 안내면 그 종류 — 'info'(다른 창이 송출 중: 그 창이 멈추면 지운다) · 'stop'(이 창이 멈춘 까닭: [다시 시작]까지 둔다)
+// castBusy: 이 창이 수업 상태를 고치는 중 — 그동안 받은 상태(보안 규칙이 막아 되돌려진 상태 등)는 다른 창 것으로 보지 않고, 다 고친 뒤 다시 본다
+let castNote = '', castRuleWarned = false, castBusy = 0, castDoc = null;
+function castMine(tab) {   // 수업 문서의 송출 창 번호가 이 탭 것(또는 번호 없음 — 예전 화면)인지
+  let lastCast = null;
+  try { lastCast = sessionStorage.getItem(CAST_KEY); } catch (e) {}
+  return !tab || tab === TAB_ID || tab === lastCast;
+}
+function castWarn(text, kind, bad) { castNote = text ? kind : ''; micWarn(text, bad); }
+function watchClass() {
+  const ref = classRef;
+  castDoc = null;
+  unsubs.push(ref.onSnapshot(s => {
+    if (ref !== classRef) return;
+    castDoc = s.data() || {};
+    castCheck();
+  }, e => classReport('수업 상태 받기', e)));
+}
+function castCheck() {
+  const d = castDoc;
+  if (!d || castBusy || mode === 'ended') return;
+  if (d.status === 'ended') endedElsewhere();
+  else if (d.status === 'live' && !castMine(d.castTab)) otherCast();
+  else if (d.status === 'paused' && mode === 'live') pausedElsewhere();
+  else if (castNote === 'info') castWarn('');   // 그 창이 멈췄다 → '송출 중' 안내를 지운다
+}
+function otherCast() {
+  if (mode === 'live') {
+    mode = 'paused';
+    stopRec(); flushShort(); render();   // '말하는 중' 자막(live/now)은 지금 송출하는 창이 쓰는 것이라 지우지 않는다
+    castWarn('🖥 다른 창(또는 다른 컴퓨터)에서 이 수업의 송출을 시작해서 이 창은 일시정지했어요. 여기서 이어 가려면 [다시 시작]을 누르세요.', 'stop', true);
+    return;
+  }
+  if (mode === 'ready') { mode = 'paused'; render(); }   // 수업이 이미 시작됐다 → '대기 중' 대신 일시정지 화면([다시 시작])
+  if (!castNote) castWarn('🖥 다른 창(또는 다른 컴퓨터)에서 이 수업을 송출 중일 수 있어요. 여기서 [다시 시작]을 누르면 여기서 이어지고, 그 창은 저절로 일시정지돼요.', 'info');
+}
+function pausedElsewhere() {
+  mode = 'paused';
+  stopRec(); flushShort(); clearLive(); render();
+  castWarn('🖥 다른 창(또는 다른 컴퓨터)에서 이 수업이 일시정지돼서 이 창도 멈췄어요. 여기서 이어 가려면 [다시 시작]을 누르세요.', 'stop', true);
+}
+function endedElsewhere() {
+  mode = 'ended';
+  stopRec(); shortBuf = ''; clearTimeout(shortTimer); clearLive(); render(); wakeOff();   // 듣던 말·짧은 조각은 버린다(수업이 이미 끝났다)
+  try { localStorage.removeItem(LAST_KEY); } catch (e) {}
+  castWarn('🖥 다른 창(또는 다른 컴퓨터)에서 이 수업을 종료했어요.', 'stop');
+  closeLater();
+}
 
 // ── 화면 꺼짐 방지 ──────────────────────────────────────
 let wakeLock = null;
@@ -375,7 +478,7 @@ function netCheck() {
 }
 function netClear() { if (netSince) { netSince = netLast = 0; micWarn(''); } }
 function micOk() { failErr = ''; failN = 0; netClear(); }   // 말을 알아들었다 = 마이크·인터넷 모두 정상
-function micReset() { lastErr = ''; failErr = ''; failN = 0; netSince = netLast = 0; micWarn(''); }
+function micReset() { lastErr = ''; failErr = ''; failN = 0; netSince = netLast = 0; castNote = ''; micWarn(''); }
 
 function startRec(fresh) {
   if (mode !== 'live' || recOn) return;
@@ -559,13 +662,14 @@ function deleteText(updatedMs) {
 }
 
 // 지난 수업 목록 — 내 수업만(보안 규칙도 owner 로 거른 목록만 허용). 7일 지난 수업은 서버가 지우므로 목록이 길어지지 않는다
+// 읽은 목록(최근 만든 순 30개)을 돌려준다 — [이어서 하기]가 끝나지 않은 수업을 여기서 고른다(B-16). 못 읽었으면 null
 async function loadPast() {
   const who = me;
-  if (!who) return;
+  if (!who) return null;
   let snap;
   try { snap = await db.collection('classes').where('owner', '==', who.uid).get(); }
-  catch (e) { classReport('지난 수업 목록', e); show('pastBox', false); return; }
-  if (me !== who) return;
+  catch (e) { classReport('지난 수업 목록', e); show('pastBox', false); return null; }
+  if (me !== who) return null;
   const rows = snap.docs.map(d => ({code: d.id, d: d.data() || {}}))
     .sort((a, b) => tsMs(b.d.createdAt) - tsMs(a.d.createdAt)).slice(0, 30);
   const box = $('pastList');
@@ -584,6 +688,7 @@ async function loadPast() {
     box.appendChild(row);
   });
   show('pastBox', rows.length > 0);
+  return rows;
 }
 
 // 자막 파일 글 — pick: 'all'(한국어 + 모든 번역) / 'ko'(한국어만) / 언어 코드(그 언어 + 한국어, 학생 [자막 저장]과 같은 모양)
