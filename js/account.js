@@ -284,8 +284,9 @@ document.getElementById('loginBtn').onclick=function(){if(!_ageGate())return;if(
 function togglePwVisible(){
   const input=document.getElementById('pw-input');
   const icon=document.getElementById('pw-eye-icon');
-  if(input.type==='password'){input.type='text';icon.textContent='visibility';}
-  else{input.type='password';icon.textContent='visibility_off';}
+  const on=input.type==='password';
+  input.type=on?'text':'password';icon.textContent=on?'visibility':'visibility_off';
+  document.getElementById('pw-eye').setAttribute('aria-pressed',String(on));   // 화면 읽어 주기: 켜짐·꺼짐
 }
 function setEmailMsg(id,msg,isError){
   const el=document.getElementById(id);if(!el)return;
@@ -774,7 +775,7 @@ function _linkGuestGoogle(){
 function showLoginFromGuest(){
   show('login-screen');
   const b=document.getElementById('login-back-guest');
-  if(b){b.style.display='block';b.textContent='← '+_G('back_guest');}
+  if(b){b.style.display='';b.textContent='← '+_G('back_guest');}
 }
 function backToGuest(){
   const b=document.getElementById('login-back-guest');if(b)b.style.display='none';

@@ -16,6 +16,7 @@
 // 12) 만두 클래스 두 화면(class/teacher.html·student.html)이 불러오는 파일: 있는지·?v= 표시, 문법, 없는 함수·변수,
 //     같은 이름을 두 파일에서 만든 곳(화면 코드 전체가 멈춘다), 사람이 쓴 값(수업 이름·자막 등)을 innerHTML 로 넣는 곳 (감사 CQ-02·AR-01)
 // 13) 필수 라이브러리(lib/: Firebase·QR)가 받은 그대로인지, 화면마다 같은 Firebase 버전을 쓰는지, 앱이 뜨는 데 필요한 파일을 바깥 서버에서 받지 않는지 (감사 ST-02)
+// 14) 첫 화면들(언어 고르기~손님)에 키보드로 갈 수 없는 가짜 단추(글자에 onclick 만 붙인 것)가 없는지 (감사 UX-01)
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -512,6 +513,18 @@ for (const f of fs.readdirSync(path.join(ROOT, 'class')).filter(f => f.endsWith(
         if (hit) bad('XSS', `${s.name}:${s.lineOffset + k + 1} 사람이 쓴 값(${hit.slice(1).find(Boolean)})을 innerHTML 로 넣어요 — textContent 를 쓰세요(수업 이름·자막에 <img onerror=…> 를 넣으면 학생 화면에서 코드가 돈다)`);
       });
     }
+  }
+}
+
+// 14) 첫 화면들의 단추는 진짜 단추여야 한다 (감사 UX-01) — <span onclick>·<div onclick> 은 키보드(Tab)로 갈 수 없고, 화면 읽어 주기도 단추인 줄 모른다.
+//     글자처럼 보이는 단추는 <button type="button" class="txt-btn"> 을 쓴다(style.css — 누르는 자리 44px).
+{
+  const from = html.indexOf('<div id="lang-screen"'), to = html.indexOf('<div id="main-screen"');
+  if (from < 0 || to < from) bad('첫 화면 단추', 'index.html 에서 첫 화면들(lang-screen ~ main-screen 앞)을 찾지 못했어요 — check.mjs 14)를 새 구조에 맞게 고치세요');
+  for (const t of html.slice(from, to).matchAll(/<([a-z]+)\b([^>]*)>/g)) {
+    const what = `<${t[1]}${t[2].replace(/\s+/g, ' ').slice(0, 70)}…>`;
+    if (/\bonclick=/.test(t[2]) && !(t[1] === 'button' || (t[1] === 'a' && /\bhref="(?!javascript:|#")/.test(t[2])))) bad('첫 화면 단추', `${what} — 키보드로 누를 수 없어요. <button type="button" class="txt-btn"> 으로 바꾸세요`);
+    if (/^(button|a|input|select)$/.test(t[1]) && /\btabindex="-1"/.test(t[2])) bad('첫 화면 단추', `${what} — tabindex="-1" 이라 키보드로 갈 수 없어요`);
   }
 }
 

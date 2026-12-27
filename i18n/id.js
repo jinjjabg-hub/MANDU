@@ -907,6 +907,7 @@ I18N_PACK("id",{
 "보내지 못한 메시지가 있어요":"Ada pesan yang belum terkirim",
 "아직 보내지 못했어요. 연결되면 자동으로 보내요":"Belum terkirim. Akan terkirim otomatis saat tersambung lagi",
 "보내지 못한 이 메시지를 삭제할까요?":"Hapus pesan yang belum terkirim ini?",
-"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"Tidak terkirim. Selesaikan layar ini untuk mengirim ulang dari chat"
+"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"Tidak terkirim. Selesaikan layar ini untuk mengirim ulang dari chat",
+"비밀번호 보기":"Tampilkan kata sandi"
 }
 });

@@ -190,34 +190,34 @@ function openInBrowser(){
 <div id="loading"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
 <div class="toast" id="toast"></div>
 
-<div id="lang-screen" style="flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:40px;background:var(--background);">
+<div id="lang-screen">
   <div style="font-size:20px;font-weight:800;text-align:center;line-height:1.5;" id="lang-screen-title">언어를 선택해주세요<br>Choose your language</div>
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;max-width:360px;">
-    <button onclick="selectInitialLang('ko')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇰🇷</span>한국어</button>
-    <button onclick="selectInitialLang('en')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇺🇸</span>English</button>
-    <button onclick="selectInitialLang('ja')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇯🇵</span>日本語</button>
-    <button onclick="selectInitialLang('zh')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇨🇳</span>中文</button>
-    <button onclick="selectInitialLang('es')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇪🇸</span>Español</button>
-    <button onclick="selectInitialLang('fr')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇫🇷</span>Français</button>
-    <button onclick="selectInitialLang('de')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇩🇪</span>Deutsch</button>
-    <button onclick="selectInitialLang('vi')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇻🇳</span>Tiếng Việt</button>
-    <button onclick="selectInitialLang('th')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇹🇭</span>ไทย</button>
-    <button onclick="selectInitialLang('mn')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇲🇳</span>Монгол</button>
-    <button onclick="selectInitialLang('hi')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇮🇳</span>हिन्दी</button>
-    <button onclick="selectInitialLang('pt')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇧🇷</span>Português</button>
-    <button onclick="selectInitialLang('ar')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇸🇦</span>العربية</button>
-    <button onclick="selectInitialLang('id')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇮🇩</span>Indonesia</button>
-    <button onclick="selectInitialLang('it')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇮🇹</span>Italiano</button>
-    <button onclick="selectInitialLang('da')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇩🇰</span>Dansk</button>
-    <button onclick="selectInitialLang('ru')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇷🇺</span>Русский</button>
-    <button onclick="selectInitialLang('zh-TW')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇹🇼</span>繁體中文</button>
-    <button onclick="selectInitialLang('tr')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇹🇷</span>Türkçe</button>
-    <button onclick="selectInitialLang('uz')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇺🇿</span>Oʻzbekcha</button>
-    <button onclick="selectInitialLang('si')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇱🇰</span>සිංහල</button>
-    <button onclick="selectInitialLang('ta')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇱🇰</span>தமிழ்</button>
-    <button onclick="selectInitialLang('ne')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇳🇵</span>नेपाली</button>
-    <button onclick="selectInitialLang('km')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇰🇭</span>ខ្មែរ</button>
-    <button onclick="selectInitialLang('my')" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border:1px solid var(--outline-variant);border-radius:14px;background:var(--surface);font-size:13px;font-weight:600;"><span style="font-size:26px;">🇲🇲</span>မြန်မာ</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('ko')"><span>🇰🇷</span>한국어</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('en')"><span>🇺🇸</span>English</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('ja')"><span>🇯🇵</span>日本語</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('zh')"><span>🇨🇳</span>中文</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('es')"><span>🇪🇸</span>Español</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('fr')"><span>🇫🇷</span>Français</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('de')"><span>🇩🇪</span>Deutsch</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('vi')"><span>🇻🇳</span>Tiếng Việt</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('th')"><span>🇹🇭</span>ไทย</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('mn')"><span>🇲🇳</span>Монгол</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('hi')"><span>🇮🇳</span>हिन्दी</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('pt')"><span>🇧🇷</span>Português</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('ar')"><span>🇸🇦</span>العربية</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('id')"><span>🇮🇩</span>Indonesia</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('it')"><span>🇮🇹</span>Italiano</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('da')"><span>🇩🇰</span>Dansk</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('ru')"><span>🇷🇺</span>Русский</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('zh-TW')"><span>🇹🇼</span>繁體中文</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('tr')"><span>🇹🇷</span>Türkçe</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('uz')"><span>🇺🇿</span>Oʻzbekcha</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('si')"><span>🇱🇰</span>සිංහල</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('ta')"><span>🇱🇰</span>தமிழ்</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('ne')"><span>🇳🇵</span>नेपाली</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('km')"><span>🇰🇭</span>ខ្មែរ</button>
+    <button type="button" class="lang-pick" onclick="selectInitialLang('my')"><span>🇲🇲</span>မြန်မာ</button>
   </div>
 </div>
 
@@ -247,14 +247,14 @@ function openInBrowser(){
   <button class="id-confirm-btn" id="id-confirm-btn" onclick="createManduid()" disabled data-l="Get started">시작하기</button>
   <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:4px;">
     <div style="font-size:12px;color:var(--outline);" data-l="Already have a MANDU ID?">이미 만두 ID가 있으신가요?</div>
-    <button onclick="retryFindManduid()" data-l="Reload my account" style="background:none;border:1.5px solid var(--primary);color:var(--primary);border-radius:100px;padding:8px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">
+    <button type="button" onclick="retryFindManduid()" data-l="Reload my account" style="background:none;border:1.5px solid var(--primary);color:var(--primary);border-radius:100px;min-height:44px;padding:0 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">
       내 계정 다시 불러오기
     </button>
   </div>
 </div>
 
 <div id="login-screen">
-  <div id="login-back-guest" onclick="backToGuest()" style="display:none;align-self:flex-start;font-size:14px;font-weight:700;color:var(--primary);cursor:pointer;padding:4px 0;">← 로그인 없이 바로 대화하기</div>
+  <button type="button" class="txt-btn" id="login-back-guest" onclick="backToGuest()" style="display:none;">← 로그인 없이 바로 대화하기</button>
   <div class="login-logo">
     <svg width="100%" height="100%" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
       <ellipse cx="100" cy="88" rx="72" ry="70" fill="#6b38d4"/>
@@ -293,11 +293,11 @@ function openInBrowser(){
   </button>
   <div class="inapp-only" style="width:100%;max-width:280px;font-size:12px;color:var(--outline);text-align:center;line-height:1.6;">
     <span id="inapp-google-hint">Google 로그인은 이 앱 안에서 막혀 있어요.</span>
-    <a href="javascript:openInBrowser()" id="inapp-open-lnk" style="color:var(--primary);font-weight:700;">Chrome·Safari로 열기</a>
+    <button type="button" class="txt-btn" id="inapp-open-lnk" onclick="openInBrowser()">Chrome·Safari로 열기</button>
   </div>
 
   <!-- 이메일·전화번호는 접어 둔다 — 첫 화면은 카카오·구글 두 버튼만 (가입 단계 줄이기) -->
-  <button class="login-more-btn" id="more-logins-btn" onclick="toggleMoreLogins(true)" data-l="Other ways to sign in">다른 방법으로 시작하기</button>
+  <button class="login-more-btn" id="more-logins-btn" onclick="openMoreLogins()" data-l="Other ways to sign in">다른 방법으로 시작하기</button>
   <div id="more-logins" style="display:none;width:100%;max-width:280px;flex-direction:column;align-items:center;gap:10px;">
   <button class="login-alt-btn" id="phone-login-btn" style="display:none;width:100%;" onclick="showPhoneLogin()">
       <span class="ms" style="font-size:20px !important;">smartphone</span>
@@ -310,52 +310,31 @@ function openInBrowser(){
   </div>
 
   <!-- 이메일 로그인 폼 -->
-  <div id="email-login-form" style="width:100%;max-width:280px;display:flex;flex-direction:column;gap:10px;">
-    <input id="email-input" type="email" placeholder="이메일" data-l-placeholder="Email" autocomplete="email"
-      style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 16px;color:var(--on-surface);font-size:15px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;box-sizing:border-box;"
-      onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--outline-variant)'">
+  <form id="email-login-form" novalidate onsubmit="event.preventDefault();emailLogin()" style="width:100%;max-width:280px;display:flex;flex-direction:column;gap:10px;">
+    <input id="email-input" type="email" placeholder="이메일" data-l-placeholder="Email" autocomplete="email" class="login-in">
     <div style="position:relative;">
-      <input id="pw-input" type="password" placeholder="비밀번호" data-l-placeholder="Password" autocomplete="current-password"
-        style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 44px 12px 16px;color:var(--on-surface);font-size:15px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;box-sizing:border-box;"
-        onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--outline-variant)'"
-        onkeydown="if(event.key==='Enter')emailLogin()">
-      <button onclick="togglePwVisible()" tabindex="-1"
-        style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--outline);padding:4px;">
-        <span class="ms" id="pw-eye-icon" style="font-size:20px !important;">visibility_off</span>
-      </button>
+      <input id="pw-input" type="password" placeholder="비밀번호" data-l-placeholder="Password" autocomplete="current-password" class="login-in">
+      <button type="button" class="pw-eye" id="pw-eye" onclick="togglePwVisible()" aria-label="비밀번호 보기" data-l-aria-label="Show password" aria-pressed="false"><span class="ms" id="pw-eye-icon">visibility_off</span></button>
     </div>
     <div id="email-login-msg" style="font-size:12px;font-weight:600;min-height:16px;padding:0 4px;"></div>
-    <button data-l="Continue with email" onclick="emailLogin()"
-      style="width:100%;padding:13px;background:var(--primary);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">
-      이메일로 시작하기
-    </button>
-    <div style="display:flex;justify-content:space-between;padding:0 4px;">
-      <span onclick="showEmailSignup()" style="font-size:12px;color:var(--primary);font-weight:600;cursor:pointer;" data-l="Sign up">회원가입</span>
-      <span onclick="sendPasswordReset()" style="font-size:12px;color:var(--outline);cursor:pointer;" data-l="Forgot password?">비밀번호 찾기</span>
+    <button type="submit" class="login-go" data-l="Continue with email">이메일로 시작하기</button>
+    <div style="display:flex;justify-content:space-between;margin:-6px -6px 0;">
+      <button type="button" class="txt-btn" onclick="showEmailSignup()" data-l="Sign up">회원가입</button>
+      <button type="button" class="txt-btn sub" onclick="sendPasswordReset()" data-l="Forgot password?">비밀번호 찾기</button>
     </div>
-  </div>
+  </form>
 
   <!-- 회원가입 폼 -->
-  <div id="email-signup-form" style="width:100%;max-width:280px;display:none;flex-direction:column;gap:10px;">
-    <input id="signup-name-input" type="text" placeholder="이름 (닉네임)" data-l-placeholder="Name (nickname)" autocomplete="nickname"
-      style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 16px;color:var(--on-surface);font-size:15px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;box-sizing:border-box;"
-      onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--outline-variant)'">
-    <input id="signup-email-input" type="email" placeholder="이메일" data-l-placeholder="Email" autocomplete="email"
-      style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 16px;color:var(--on-surface);font-size:15px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;box-sizing:border-box;"
-      onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--outline-variant)'">
-    <input id="signup-pw-input" type="password" placeholder="비밀번호 (6자 이상)" data-l-placeholder="Password (6+ characters)" autocomplete="new-password"
-      style="width:100%;background:var(--surface);border:1.5px solid var(--outline-variant);border-radius:12px;padding:12px 16px;color:var(--on-surface);font-size:15px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;box-sizing:border-box;"
-      onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--outline-variant)'"
-      onkeydown="if(event.key==='Enter')emailSignup()">
+  <form id="email-signup-form" novalidate onsubmit="event.preventDefault();emailSignup()" style="width:100%;max-width:280px;display:none;flex-direction:column;gap:10px;">
+    <input id="signup-name-input" type="text" placeholder="이름 (닉네임)" data-l-placeholder="Name (nickname)" autocomplete="nickname" class="login-in">
+    <input id="signup-email-input" type="email" placeholder="이메일" data-l-placeholder="Email" autocomplete="email" class="login-in">
+    <input id="signup-pw-input" type="password" placeholder="비밀번호 (6자 이상)" data-l-placeholder="Password (6+ characters)" autocomplete="new-password" class="login-in">
     <div id="email-signup-msg" style="font-size:12px;font-weight:600;min-height:16px;padding:0 4px;"></div>
-    <button data-l="Sign up" onclick="emailSignup()"
-      style="width:100%;padding:13px;background:var(--primary);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">
-      가입하기
-    </button>
+    <button type="submit" class="login-go" data-l="Sign up">가입하기</button>
     <div style="text-align:center;">
-      <span onclick="showEmailLogin()" style="font-size:12px;color:var(--outline);cursor:pointer;" data-l="I have an account → Log in">이미 계정이 있어요 → 로그인</span>
+      <button type="button" class="txt-btn sub" onclick="showEmailLogin()" data-l="I have an account → Log in">이미 계정이 있어요 → 로그인</button>
     </div>
-  </div>
+  </form>
 
   </div>
 
@@ -363,7 +342,8 @@ function openInBrowser(){
   <div id="biz-footer" style="font-size:10px;color:var(--outline);text-align:center;margin-top:14px;line-height:1.6;opacity:.85;">
     티엠링크(T.M Link) · 대표 송승훈 · 사업자등록번호 253-63-00948<br>
     통신판매업 제2026-부산사상구-0340호 · 부산광역시 사상구 가야대로378번길 1, 1704호<br>
-    010-5334-2544 · jinjjabg@gmail.com · <a href="/terms.html" target="_blank" rel="noopener" style="color:inherit;" data-l="Terms">이용약관</a> · <a class="web-only" href="/pricing.html" target="_blank" rel="noopener" style="color:inherit;" data-l="Pricing">요금제</a> · <a class="web-only" href="/refund.html" target="_blank" rel="noopener" style="color:inherit;" data-l="Refund policy">환불정책</a>
+    010-5334-2544 · jinjjabg@gmail.com
+    <div class="biz-links"><a href="/terms.html" target="_blank" rel="noopener" data-l="Terms">이용약관</a><a class="web-only" href="/pricing.html" target="_blank" rel="noopener" data-l="Pricing">요금제</a><a class="web-only" href="/refund.html" target="_blank" rel="noopener" data-l="Refund policy">환불정책</a></div>
   </div>
 </div>
 
@@ -379,7 +359,7 @@ function openInBrowser(){
   <div style="width:100%;max-width:280px;display:flex;flex-direction:column;gap:10px;">
     <button onclick="checkEmailVerified()" style="width:100%;padding:13px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;background:var(--primary);border:none;color:#fff;" data-l="I've verified">인증했어요</button>
     <button onclick="resendVerifyEmail()" style="width:100%;padding:13px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;background:none;border:1.5px solid var(--outline-variant);color:var(--on-surface);" data-l="Resend verification email">인증 메일 다시 보내기</button>
-    <span onclick="auth.signOut()" style="font-size:12px;color:var(--outline);cursor:pointer;padding:6px;" data-l="Log in with another account">다른 계정으로 로그인</span>
+    <button type="button" class="txt-btn sub" onclick="auth.signOut()" data-l="Log in with another account">다른 계정으로 로그인</button>
   </div>
 </div>
 
@@ -401,8 +381,10 @@ function openInBrowser(){
   </div>
   <button class="guest-start-btn" id="guest-start-btn" onclick="startGuestChat()">바로 대화 시작하기</button>
   <div class="guest-ref-hint" id="guest-ref-hint"></div>
-  <div class="guest-login-hint"><span id="guest-have-acc">이미 계정이 있으신가요?</span> <span onclick="showLoginFromGuest()" id="guest-login-lnk">로그인</span></div>
-  <div class="guest-login-hint"><span onclick="openHelp()" data-l="How to use">사용방법</span></div>
+  <div class="guest-login-hint">
+    <button type="button" class="txt-btn sub" onclick="showLoginFromGuest()"><span id="guest-have-acc">이미 계정이 있으신가요?</span>&nbsp;<b id="guest-login-lnk">로그인</b></button>
+    <button type="button" class="txt-btn" onclick="openHelp()" data-l="How to use">사용방법</button>
+  </div>
 </div>
 
 <div id="main-screen">
@@ -1379,7 +1361,7 @@ function openInBrowser(){
 </div>
 
 <!-- 화면 문구: 한국어·영어 + 필요한 언어 파일 하나만 받는다(원본 i18n.js → tests/frontend/i18n-build.mjs 가 만듦) -->
-<script src="i18n/core.js?v=30"></script>
+<script src="i18n/core.js?v=31"></script>
 <!-- 필수 라이브러리(Firebase·QR)는 우리 저장소에 둔다: 바깥 서버(구글·cdnjs)가 막히거나 느리면 앱이 아예 안 열렸다(감사 ST-02). 바꾸는 법: lib/README.md -->
 <script src="lib/firebase-12.6.0/firebase-app-compat.js"></script>
 <script src="lib/firebase-12.6.0/firebase-auth-compat.js"></script>
@@ -1420,8 +1402,8 @@ function openInBrowser(){
 <script src="js/room-keep.js?v=2"></script>
 <script src="js/chat-export.js?v=2"></script>
 <script src="js/peer-nick.js?v=1"></script>
-<script src="js/app-start.js?v=8"></script>
-<script src="js/pwa.js?v=1"></script>
+<script src="js/app-start.js?v=9"></script>
+<script src="js/pwa.js?v=2"></script>
 <script src="js/ready.js?v=1"></script>
 </body>
 </html>

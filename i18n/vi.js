@@ -907,6 +907,7 @@ I18N_PACK("vi",{
 "보내지 못한 메시지가 있어요":"Có tin nhắn chưa gửi được",
 "아직 보내지 못했어요. 연결되면 자동으로 보내요":"Chưa gửi được. Sẽ tự động gửi khi có kết nối lại",
 "보내지 못한 이 메시지를 삭제할까요?":"Xóa tin nhắn chưa gửi này?",
-"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"Chưa gửi được. Kết thúc màn hình này để gửi lại trong cuộc trò chuyện"
+"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"Chưa gửi được. Kết thúc màn hình này để gửi lại trong cuộc trò chuyện",
+"비밀번호 보기":"Hiện mật khẩu"
 }
 });

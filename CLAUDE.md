@@ -48,7 +48,7 @@
 | `js/chat-export.js` | **대화 내보내기**: 대화방 메뉴(⋮) '대화 내보내기' → 기간(7일·30일·1년·전체·날짜 직접) → 텍스트 파일(.txt, UTF-8+BOM)을 만들어 저장·공유(아이폰은 공유 창, 카카오톡 등 앱 안 브라우저는 공유 또는 복사). 날짜·시간, 보낸 사람, 원문, 번역문. 내가 볼 수 있는 메시지만(들어온 시각 `joinedAt` 뒤 — `firestore.rules`도 막음, 차단한 사람 글·지운 글 제외). 번역을 새로 하지 않아 글자 차감 없음(저장된 번역이 없으면 '없음'). 파일 하나에 10,000개까지(`EXPORT_MAX`). '법적 증거'라는 식의 표현은 쓰지 않는다 |
 | `js/peer-nick.js` | **나만 보는 상대 이름(별명)**: 대화방 메뉴(⋮)·대화 상대 목록·친구 옆 ⋮에서 바꾼다. 내 문서 `users/{내 uid}.peerNicks`에만 적어 상대는 볼 수 없고 알림도 없다(단체방 이름은 예전부터 있던 `roomNames`, `js/chat.js` `saveRoomRename`). 화면의 사람 이름은 `js/chat.js` `_memberLabel`·`_roomTitle`, 친구는 `_friendName`을 거친다. 휴대폰 알림 제목은 서버 `server/notify.py`가 바꾼다. **남이 볼 수 있는 곳(방 문서에 적는 이름·초대 화면·내보낸 파일·한 화면으로 대화)에는 별명을 쓰지 않는다** — `{orig:true}`. 검색(돋보기)에서 별명·원래 이름·방 이름으로 대화방 찾기(`_searchRooms`) |
 | `js/app-start.js` | 약관·환불·해지 안내, 서버 깨우기(10분 넘게 쉬었다 돌아올 때 포함 `wakeServerIfIdle`), **앱 시작 코드**(페이지를 열면 바로 실행), 서비스 워커 등록 |
-| `js/pwa.js` | 앱 설치 유도 배너 |
+| `js/pwa.js` | 앱 설치 유도 배너(로그인 화면 단추를 덮지 않게 자리를 비워 둔다 — `body.install-banner`) |
 | `js/ready.js` | **맨 마지막 파일.** `whenAllLoaded`로 미뤄 둔 일(로그인 상태 처리 등)을 실행 |
 | `sw.js` | 오프라인 캐시(서비스 워커) |
 | `firestore.rules` | Firestore 보안 규칙 (테스트: `tests/firestore-rules.test.mjs`) |
@@ -75,6 +75,13 @@
      없으면 영어로 보인다. 숫자·이름은 `_L('대화 상대 {n}명','Members ({n})',{n:3})`처럼 `{이름}` 자리로 넘긴다(문장을 + 로 이어 붙이지 않는다).
    - `index.html`에 직접 적는 한국어 문구는 `data-l="영어"`(글자만), `data-l-html`(<br>·<strong> 섞임), `data-l-placeholder`·`data-l-title`·`data-l-aria-label`을 붙이고,
      같은 방법으로 `L_T`에 한국어 문구를 키로 넣는다(`js/ui-lang.js`의 `_applyHtmlL`이 바꿔 준다). 코드가 나중에 글자를 덮어쓰는 요소에는 붙이지 않는다.
+
+## 단추를 만들 때 (감사 UX-01)
+
+- 누르는 것은 **진짜 단추** `<button type="button">`(다른 페이지로 가면 `<a href>`)로 만든다. `<div onclick>`·`<span onclick>`은 키보드로 갈 수 없고 화면 읽어 주기도 단추인 줄 모른다. 글자처럼 보이는 단추는 `class="txt-btn"`(회색은 `txt-btn sub`).
+- 누르는 자리는 **높이 44px 이상**(애플·구글 권장). 글자가 작아도 `min-height`로 자리만 넓힌다. 문장 속 링크는 24px 이상(`legal-link`).
+- 첫 화면들(`#lang-screen`·`#id-screen`·`#login-screen`·`#verify-screen`·`#guest-screen`)은 `style.css`의 한 규칙으로 가운데에 두고, 화면보다 길면 스크롤된다. `body`가 넘친 부분을 잘라 내므로(`overflow:hidden`) **새 첫 화면도 그 규칙에 넣는다**(안 넣으면 작은 휴대폰에서 아래쪽 단추에 손이 닿지 않는다).
+- [앱 설치] 띠가 아래쪽 단추를 덮지 않게, 띠가 뜰 휴대폰에서는 `js/pwa.js`가 `body`에 `install-banner`를 붙여 그만큼 비워 둔다.
 
 ## 사람이 입력한 글을 화면에 넣을 때
 
@@ -107,7 +114,8 @@
   **번역 언어를 더하거나 뺄 때**는 이 곳들과 화면 문구가 없는 언어의 대신 쓸 화면 언어(`js/ui-lang.js` `UI_LANG_FALLBACK`, `i18n.js` `_i18nStart`), 서버 목록(`mandu-server`의 `server/rooms.py` `JOIN_LANGS`, `server/translate_engine.py` `LANG_NAMES`)도 함께 고친다
   만두 클래스(`class/`) 번역 언어가 학생 화면 `LANGS`·교수님 화면·`firestore.rules`에서 같은지, 학생 화면 문구 `T`가 언어마다 빠짐없는지(감사 CQ-01),
   만두 클래스 두 화면이 불러오는 파일이 있는지·`?v=` 표시, 문법, 없는 함수·변수(다른 화면에만 있는 함수 포함), 같은 이름을 두 파일에서 만든 곳, 수업 이름·자막을 `innerHTML`로 넣는 곳(감사 CQ-02),
-  필수 라이브러리(`lib/`)가 받은 그대로인지·화면마다 Firebase 버전이 같은지·바깥 서버를 기다리는 `<script>`나 글꼴이 없는지(감사 ST-02)
+  필수 라이브러리(`lib/`)가 받은 그대로인지·화면마다 Firebase 버전이 같은지·바깥 서버를 기다리는 `<script>`나 글꼴이 없는지(감사 ST-02),
+  첫 화면들에 키보드로 갈 수 없는 가짜 단추(`<span onclick>` 등)가 없는지(감사 UX-01)
 - 타입 검사 `npm run types`(tests/frontend): 오타 난 함수·속성 이름, 잘못된 값 종류(예: 숫자에 글자 함수). 메신저 앱은 `tsconfig.json`,
   만두 클래스는 화면마다 따로 `tsconfig.class-teacher.json`·`tsconfig.class-student.json`(두 화면과 앱에 `auth`·`db`·`show` 같은 같은 이름이 있어 한 번에 보면 가짜 오류가 난다).
   밖에서 불러오는 라이브러리나 `index.html` 안의 함수를 새로 쓰면 `tests/frontend/types/globals.d.ts`(만두 클래스는 `types/class.d.ts`)에 한 줄 알려 준다.
@@ -115,6 +123,7 @@
   앱이 못 뜰 때는 파일을 일부러 끊어서: 바깥 서비스가 답이 없어도 뜨는지, 한 번 끊긴 파일은 다시 받는지, 못 받으면 그 나라 말 안내와 [다시 시도하기]가 나오고 연결되면 열리는지(감사 ST-02).
   메시지 보내기는 가짜 Firebase로 로그인해서: 저장이 거절되면 글이 남고(앱을 다시 켜도) [다시 보내기]로 한 번만 가는지, 보내는 동안 방을 옮겨도 다른 방에 섞이지 않는지(감사 ST-01).
   손님 링크는 가짜 Firebase로: 없는 가게·만료된 초대·인터넷 끊김을 다르게 안내하는지, 다시 연결되면 그 자리에서 대화방까지 들어가는지(감사 ST-03).
+  작은 휴대폰(360×640)에서 첫 화면들의 단추를 모두 손가락으로 누를 수 있는지(44px 이상)·키보드(Tab)로 갈 수 있는지(감사 UX-01).
   만두 클래스는 가짜 Firebase(`tests/frontend/fake-firebase.js`)로 교수님 로그인→지난 수업 목록→수업 만들기, 학생 코드 입력→언어 고르기→자막 화면이 오류 없이 되는지(인터넷 없이 돈다: `node smoke.mjs class`)
 
 PR을 올리기 전에 직접 돌려 본다: `cd tests/frontend && npm install && node check.mjs && npm run types && node smoke.mjs`

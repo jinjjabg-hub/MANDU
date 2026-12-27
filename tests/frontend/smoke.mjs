@@ -3,7 +3,8 @@
 //       node smoke.mjs app / node smoke.mjs class — 메신저 앱만 / 만두 클래스만 (만두 클래스는 인터넷 없이도 돈다)
 // 메신저 앱: 첫 화면들은 진짜 Firebase 로(서버 연결 오류(네트워크·CORS)는 환경 탓이라 무시한다),
 //           앱이 못 뜰 때의 복구 화면은 파일을 일부러 끊어 보고(BOOT_CASES, 감사 ST-02),
-//           로그인한 뒤 메시지 보내기(MSG_CASES, 감사 ST-01)와 손님 링크로 못 들어갈 때(GUEST_CASES, 감사 ST-03)는 가짜 Firebase(fake-firebase.js)로 본다.
+//           로그인한 뒤 메시지 보내기(MSG_CASES, 감사 ST-01)와 손님 링크로 못 들어갈 때(GUEST_CASES, 감사 ST-03),
+//           작은 휴대폰에서 첫 화면들의 단추를 손가락·키보드로 다 누를 수 있는지(PHONE_CASES, 감사 UX-01)는 가짜 Firebase(fake-firebase.js)로 본다.
 // 만두 클래스(class/): 진짜 Firebase·서버 대신 가짜(fake-firebase.js)를 넣어 로그인 뒤 화면까지 본다 — 맨 아래.
 import http from 'http';
 import fs from 'fs';
@@ -504,8 +505,66 @@ const GUEST_CASES = [
     } },
 ];
 
-for (const c of [...(ONLY === 'class' ? [] : [...MSG_CASES, ...GUEST_CASES]), ...(ONLY === 'app' ? [] : CLASS_CASES)]) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block' });
+// ── 메신저 앱: 작은 휴대폰(360×640)에서 첫 화면들 (감사 UX-01) ──────────────
+// 예전에는 [이메일로 시작하기]·[회원가입]이 화면 아래로 잘려 손가락이 닿지 않았고, 글자뿐인 단추는 높이 15px·키보드로 못 갔다.
+const SMALL_PHONE = { viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true,
+  userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-A155N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' };   // 휴대폰이라 [앱 설치] 띠도 아래를 덮는다
+// 손가락으로 끝까지 밀어 올리는 동안 누를 수 있었던 것 · 높이 · 키보드(Tab)로 간 것을 모아, 빠진 것이 있으면 알려 준다
+async function canUseAll(page, id, min) {
+  await page.evaluate(id => { let n = 0; document.getElementById(id).scrollTop = 0; window.__ctl = [...document.querySelectorAll(`#${id} :is(button,a,input,select,[onclick])`)].filter(e => e.getClientRects().length);
+    __ctl.forEach(e => { e.__n = ++n + '.' + (e.getAttribute('aria-label') || e.placeholder || e.textContent || e.id).trim().slice(0, 18); }); }, id);
+  const now = () => page.evaluate(() => __ctl.filter(e => { const r = (e.type === 'checkbox' ? e.closest('label') : e).getClientRects()[0], y = r.top + r.height / 2, t = y > 0 && y < innerHeight && document.elementFromPoint(r.left + r.width / 2, y);
+    return t && (e.contains(t) || (e.type === 'checkbox' && e.closest('label').contains(t))); }).map(e => e.__n));
+  const all = await page.evaluate(() => __ctl.map(e => ({ n: e.__n, h: Math.round((e.type === 'checkbox' ? e.closest('label') : e).getBoundingClientRect().height), need: e.classList.contains('legal-link') ? 24 : 44 })));
+  expect(all.length >= min, `${id}: 누를 수 있는 것이 ${all.length}개뿐 (기대: ${min}개 이상)`);
+  const cdp = await page.context().newCDPSession(page), touched = new Set(await now());
+  const finger = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 12, y }] : [] });
+  for (let i = 0; i < 8; i++) {   // 손가락 한 번: 대고 → 조금씩 위로 → 뗀다
+    await finger('touchStart', 420); for (let k = 1; k <= 8; k++) { await finger('touchMove', 420 - k * 28); await page.waitForTimeout(16); }
+    await finger('touchEnd'); await page.waitForTimeout(150); (await now()).forEach(n => touched.add(n));
+  }
+  const small = all.filter(c => c.h < c.need), hidden = all.filter(c => !touched.has(c.n));
+  expect(!hidden.length, `${id}: 손가락으로 밀어 올려도 누를 수 없음 — ${hidden.map(c => c.n).join(' · ')}`);
+  expect(!small.length, `${id}: 너무 작은 단추 — ${small.map(c => `${c.n} ${c.h}px`).join(' · ')}`);
+  // Tab 은 마지막으로 만진 자리 다음부터 시작하므로, 맨 앞에 잠깐 넣은 단추에서 출발한다
+  const keys = new Set(); await page.evaluate(() => { const b = document.createElement('button'); document.body.prepend(b); b.focus(); b.onblur = () => setTimeout(() => b.remove()); });
+  for (let i = 0; i < all.length + 12; i++) { await page.keyboard.press('Tab'); keys.add(await page.evaluate(() => document.activeElement.__n)); }
+  const noKey = all.filter(c => !keys.has(c.n));
+  expect(!noKey.length, `${id}: 키보드(Tab)로 갈 수 없음 — ${noKey.map(c => c.n).join(' · ')}`);
+}
+const PHONE_CASES = [
+  { name: '작은 휴대폰 로그인 화면: 모든 단추를 손가락·키보드로 누를 수 있음(이메일 로그인·가입 포함) · 엔터로 보내기', path: '/', app: true, device: SMALL_PHONE,
+    reply: p => p === '/api/ping' ? { status: 200, body: { ok: true, logins: ['phone', 'kakao', 'apple'], kakaoClientId: 'x', appleClientId: 'x' } } : null,
+    async run(page) {
+      await page.waitForFunction(() => document.getElementById('login-screen').style.display === 'flex' && document.getElementById('pwa-install-banner').style.display === 'flex', null, { timeout: 8000 })
+        .catch(() => { throw new Error('로그인 화면(또는 앱 설치 띠)이 안 뜸'); });
+      const before = await page.evaluate(() => { const c = document.getElementById('loginBtn'), r = c.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button') === c; });
+      expect(before, '[Google로 시작하기]가 처음 화면에서 앱 설치 띠에 덮임');
+      await canUseAll(page, 'login-screen', 8);
+      await page.tap('#more-logins-btn'); await page.waitForTimeout(500);
+      await canUseAll(page, 'login-screen', 13);
+      await page.evaluate(() => { window.__sent = []; window.emailLogin = () => __sent.push('login'); window.emailSignup = () => __sent.push('signup'); });
+      await page.press('#email-input', 'Enter'); await page.press('#pw-input', 'Enter');
+      await page.tap('text=회원가입'); await canUseAll(page, 'login-screen', 12); await page.press('#signup-pw-input', 'Enter');
+      same2(await page.evaluate(() => __sent.join()), 'login,login,signup', '엔터로 보낸 횟수');
+    } },
+  { name: '작은 휴대폰 손님 화면: 모든 단추를 손가락·키보드로 누를 수 있음 · 로그인 화면에 갔다가 돌아오기', path: '/?u=goodshop', app: true, device: SMALL_PHONE,
+    async run(page) {
+      await guestSees(page, '만두네 <b>가게</b>'); await canUseAll(page, 'guest-screen', 4);
+      await page.locator('#guest-login-lnk').tap(); await page.locator('#login-back-guest').tap();
+      same2(await page.evaluate(() => ['login-screen', 'guest-screen'].filter(x => document.getElementById(x).style.display === 'flex').join()), 'guest-screen', '돌아온 화면');
+    } },
+  { name: '작은 휴대폰 언어 고르기·만두 ID 화면: 끝까지 밀어 올릴 수 있음', path: '/', app: true, device: SMALL_PHONE,
+    async run(page) {
+      await page.waitForFunction(() => document.getElementById('login-screen').style.display === 'flex', null, { timeout: 8000 });
+      await page.evaluate(() => { show('lang-screen'); }); await canUseAll(page, 'lang-screen', 25);
+      await page.evaluate(() => { show('id-screen'); document.getElementById('id-confirm-btn').disabled = false; }); await canUseAll(page, 'id-screen', 3);
+    } },
+];
+function same2(got, want, what) { expect(got === want, `${what} "${got}" (기대: "${want}")`); }
+
+for (const c of [...(ONLY === 'class' ? [] : [...MSG_CASES, ...GUEST_CASES, ...PHONE_CASES]), ...(ONLY === 'app' ? [] : CLASS_CASES)]) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block', ...c.device });
   const page = await ctx.newPage();
   const errs = [], missing = [], strange = [], reports = [];
   // 가짜 서버가 받은 수업 만들기 요청 · 늦게 답하기(gate: 검사가 release() 할 때까지 답을 미룬다)

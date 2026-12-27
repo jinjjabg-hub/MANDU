@@ -907,6 +907,7 @@ I18N_PACK("it",{
 "보내지 못한 메시지가 있어요":"Hai un messaggio non inviato",
 "아직 보내지 못했어요. 연결되면 자동으로 보내요":"Non ancora inviato. Verrà inviato automaticamente appena torna la connessione",
 "보내지 못한 이 메시지를 삭제할까요?":"Eliminare questo messaggio non inviato?",
-"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"Non inviato. Termina questa schermata per inviarlo di nuovo dalla chat"
+"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"Non inviato. Termina questa schermata per inviarlo di nuovo dalla chat",
+"비밀번호 보기":"Mostra password"
 }
 });

@@ -3357,3 +3357,9 @@ const GUEST_T_LINK={
 "tr":{"none_t":"Bu mağaza veya kişi bulunamadı","none_d":"Bağlantı veya QR kodu değişmiş olabilir. Mağazadan ya da gönderen kişiden yeni bir bağlantı isteyin.","fail_t":"Bağlanılamadı","expired_d":"Sizi davet eden kişiden yeni bir bağlantı isteyin."}
 };
 Object.keys(GUEST_T_LINK).forEach(function(l){Object.assign(GUEST_T[l],GUEST_T_LINK[l]);});
+
+// 로그인 화면 (감사 UX-01) — 눈 모양 단추를 화면 읽어 주기가 읽을 이름
+const L_T_PWEYE={
+"비밀번호 보기":{"ja":"パスワードを表示","zh":"显示密码","zh-TW":"顯示密碼","es":"Mostrar contraseña","fr":"Afficher le mot de passe","de":"Passwort anzeigen","vi":"Hiện mật khẩu","th":"แสดงรหัสผ่าน","mn":"Нууц үгийг харуулах","hi":"पासवर्ड दिखाएँ","pt":"Mostrar senha","ar":"إظهار كلمة المرور","id":"Tampilkan kata sandi","it":"Mostra password","da":"Vis adgangskode","ru":"Показать пароль","tr":"Şifreyi göster"}
+};
+Object.keys(L_T_PWEYE).forEach(function(k){Object.keys(L_T_PWEYE[k]).forEach(function(l){L_T[l]=L_T[l]||{};L_T[l][k]=L_T_PWEYE[k][l];});});

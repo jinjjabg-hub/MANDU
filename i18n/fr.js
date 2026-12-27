@@ -907,6 +907,7 @@ I18N_PACK("fr",{
 "보내지 못한 메시지가 있어요":"Vous avez un message non envoyé",
 "아직 보내지 못했어요. 연결되면 자동으로 보내요":"Pas encore envoyé. Envoi automatique dès le retour de la connexion",
 "보내지 못한 이 메시지를 삭제할까요?":"Supprimer ce message non envoyé ?",
-"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"Non envoyé. Terminez cet écran pour le renvoyer depuis la discussion"
+"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"Non envoyé. Terminez cet écran pour le renvoyer depuis la discussion",
+"비밀번호 보기":"Afficher le mot de passe"
 }
 });
