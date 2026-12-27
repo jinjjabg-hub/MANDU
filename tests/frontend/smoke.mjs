@@ -2,6 +2,7 @@
 // 사용: (tests/frontend 에서) npm install && npx playwright install chromium && node smoke.mjs
 //       node smoke.mjs app / node smoke.mjs class — 메신저 앱만 / 만두 클래스만 (만두 클래스는 인터넷 없이도 돈다)
 // 메신저 앱: 첫 화면들은 진짜 Firebase 로(서버 연결 오류(네트워크·CORS)는 환경 탓이라 무시한다),
+//           앱이 못 뜰 때의 복구 화면은 파일을 일부러 끊어 보고(BOOT_CASES, 감사 ST-02),
 //           로그인한 뒤 메시지 보내기는 가짜 Firebase(fake-firebase.js)로 본다(MSG_CASES, 감사 ST-01).
 // 만두 클래스(class/): 진짜 Firebase·서버 대신 가짜(fake-firebase.js)를 넣어 로그인 뒤 화면까지 본다 — 맨 아래.
 import http from 'http';
@@ -149,6 +150,70 @@ for (const c of ONLY === 'class' ? [] : CASES) {
   if (why.length) failed++;
   await ctx.close();
 }
+
+// ── 앱이 못 뜰 때 (감사 ST-02) ─────────────────────────────────────────
+// 필요한 파일이나 바깥 서비스를 일부러 끊거나(abort) 답이 없게(hang) 해서, 빈 화면 대신 앱이 뜨거나 복구 화면(#boot-fail)이 나오는지 본다.
+//   net(주소, 몇 번째 요청) 이 'abort'·'hang' 이면 그렇게, 아니면 그대로 보낸다. 서로 상관없어 한꺼번에 돌린다.
+const bootSees = (page, id, ms = 15000) => page.waitForFunction(x => { const e = document.getElementById(x); return !!e && getComputedStyle(e).display !== 'none' && getComputedStyle(document.body).display === 'flex'; }, id, { timeout: ms, polling: 100 })
+  .then(() => true, () => false);
+const BOOT_CASES = [
+  { name: '바깥 서비스(글꼴·오류 수집·서버)가 모두 답이 없어도 → 로그인 화면이 뜬다', path: '/',
+    net: u => u.startsWith(BASE) ? '' : 'hang',
+    async run(page) { if (!await bootSees(page, 'login-screen')) throw new Error('로그인 화면이 안 뜸'); } },
+  { name: '필수 파일이 한 번씩 끊겨도 → 저절로 다시 받아 앱이 뜬다', path: '/?u=testshop',
+    net: (u, n) => /firebase-app-compat|js\/core\.js|js\/chat\.js/.test(u) && n === 1 ? 'abort' : '',
+    async run(page, st) {
+      if (!await bootSees(page, 'guest-screen')) throw new Error('손님 화면이 안 뜸');
+      if (await page.$('#boot-fail')) throw new Error('다시 받았는데도 복구 화면이 뜸');
+      if (st.again.length !== 3) throw new Error(`다시 받은 파일 [${st.again}] (기대: 3개)`);
+    } },
+  { name: '필수 파일을 못 받으면 → 그 나라 말 안내와 [다시 시도하기] → 연결되면 열리고, 운영자에게 한 번 알림', path: '/?u=testshop', locale: 'ja-JP',
+    net: (u, n, st) => /firebase-app-compat/.test(u) && !st.fixed ? 'abort' : st.off && u.includes('?ping=') ? 'abort' : '',
+    async run(page, st) {
+      if (!await bootSees(page, 'boot-fail')) throw new Error('복구 화면이 안 뜸');
+      const seen = await page.evaluate(() => [...document.querySelectorAll('#boot-fail p,#boot-fail button')].map(e => e.textContent).join(' / '));
+      if (seen !== 'インターネット接続を確認して、もう一度お試しください / もう一度試す') throw new Error(`안내 글 "${seen}"`);
+      st.off = true;                                                       // 아직 인터넷이 안 될 때 누르면 그 자리에 남는다
+      await page.click('#boot-fail button');
+      await page.waitForFunction(() => /もう一度押して/.test(document.querySelector('#boot-fail p').textContent), null, { timeout: 5000 });
+      st.off = false; st.fixed = true;                                     // 연결됨
+      await page.click('#boot-fail button');
+      if (!await bootSees(page, 'guest-screen')) throw new Error('[다시 시도하기]를 눌렀는데 손님 화면이 안 뜸');
+      if (await page.$('#boot-fail')) throw new Error('앱이 떴는데 복구 화면이 남아 있음');
+      const told = st.reports.filter(r => r.includes('[시작 실패]'));
+      if (told.length !== 1 || !told[0].includes('/lib/firebase-12.6.0/firebase-app-compat.js')) throw new Error(`시작 실패 알림 ${JSON.stringify(told)}`);
+    } },
+  { name: '첫 화면이 12초 넘게 안 뜨면 → 복구 화면, 늦게라도 뜨면 저절로 사라진다', path: '/', clock: true,
+    net: u => /js\/ready\.js/.test(u) ? 'gate' : '',
+    async run(page, st) {
+      await page.waitForFunction(() => typeof _allLoaded !== 'undefined');
+      await page.clock.runFor(10000);
+      if (await page.$('#boot-fail')) throw new Error('10초 만에 복구 화면이 뜸(12초부터)');
+      await page.clock.runFor(4000);
+      if (!await bootSees(page, 'boot-fail', 3000)) throw new Error('14초가 지나도 복구 화면이 안 뜸');
+      st.open();
+      if (!await bootSees(page, 'login-screen')) throw new Error('로그인 화면이 안 뜸');
+      if (await page.$('#boot-fail')) throw new Error('앱이 떴는데 복구 화면이 남아 있음');
+    } },
+];
+await Promise.all((ONLY === 'class' ? [] : BOOT_CASES).map(async c => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block' });
+  const page = await ctx.newPage(), st = { again: [], reports: [], open: () => {} }, count = {}, gate = new Promise(r => { st.open = r; });
+  if (c.clock) await page.clock.install();
+  await ctx.route('**/*', async route => {
+    const u = route.request().url(), key = u.split('?')[0], how = c.net(u, count[key] = (count[key] || 0) + 1, st);
+    if (/[?&]again$/.test(u)) st.again.push(key.slice(BASE.length));
+    if (/\/api\/errors\/report$/.test(u) && route.request().method() === 'POST') st.reports.push(route.request().postData() || '');
+    if (how === 'hang') return;
+    if (how === 'gate') await gate;
+    return how === 'abort' || !u.startsWith(BASE) ? route.abort() : route.continue();
+  });
+  let why = '';
+  try { await page.goto(BASE + c.path, { waitUntil: 'commit' }); await c.run(page, st); } catch (e) { why = e.message.split('\n')[0]; }
+  console.log(`${why ? '❌' : '✅'} ${c.name}${why ? '\n   - ' + why : ''}`);
+  if (why) failed++;
+  await ctx.close();
+}));
 
 // ── 만두 클래스 (감사 CQ-02, B-12) ─────────────────────────────────────
 // 교수님 화면(class/teacher.html)·학생 화면(class/student.html)을 가짜 Firebase(fake-firebase.js)와 가짜 서버 답으로 띄워
@@ -409,16 +474,15 @@ for (const c of [...(ONLY === 'class' ? [] : MSG_CASES), ...(ONLY === 'app' ? []
   await ctx.addInitScript(docs => { window.__FAKE_FB = { docs }; }, c.app ? MSG_DOCS : CLASS_DOCS);
   if (c.init) await ctx.addInitScript(c.init);
   if (c.clock) await page.clock.install();   // 시간을 앞으로 감아 볼 수 있게(page.clock.fastForward)
+  // 필수 라이브러리(lib/)는 가짜로 바꾼다 — 푸시(messaging)는 빈 파일(없어도 앱은 돈다)
+  await ctx.route(u => u.href.startsWith(BASE + '/lib/'), route => route.fulfill({ status: 200, contentType: 'text/javascript',
+    body: /firebase-app-compat/.test(route.request().url()) ? FAKE_FB : /qrcode/.test(route.request().url()) ? FAKE_QR : '' }));
   // 바깥 주소는 모두 여기서 답한다 — 화면이 새 바깥 주소를 부르기 시작하면 '모르는 바깥 주소'로 알려 준다
   await ctx.route(u => !u.href.startsWith(BASE), async route => {
     const u = new URL(route.request().url());
     const js = body => route.fulfill({ status: 200, contentType: 'text/javascript', body });
-    if (u.host === 'www.gstatic.com' && u.pathname.endsWith('/firebase-app-compat.js')) return js(FAKE_FB);
-    if (u.host === 'www.gstatic.com' && /\/firebase-(auth|firestore)-compat\.js$/.test(u.pathname)) return js('');
     if (u.host === 'js.sentry-cdn.com') return js('');
-    if (u.host === 'cdnjs.cloudflare.com' && u.pathname.includes('/qrcodejs/')) return js(FAKE_QR);
     if (c.app && /^fonts\./.test(u.host)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
-    if (c.app && u.host === 'www.gstatic.com') return js('');   // 푸시 알림(messaging) — 없어도 앱은 돈다
     if (u.host === 'mandu-server.onrender.com') {
       srv.calls.push(u.pathname + ' ' + (route.request().postData() || ''));
       const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };

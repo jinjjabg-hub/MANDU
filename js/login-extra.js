@@ -204,6 +204,7 @@ async function verifyPhoneCode(){
 }
 // 처음 로그인했는데 이름이 없으면 받는다 (취소 불가 — 메신저에서 이름이 필요)
 function askDisplayName(){
+  bootDone();   // 첫 화면보다 먼저 뜨는 창이라, 이름을 적는 동안 '연결 확인' 화면이 덮지 않게 시작 지킴이(index.html)를 멈춘다
   return new Promise(function(resolve){
     const bd=document.createElement('div');bd.className='mod-sheet-bd';bd.id='name-sheet-bd';
     const sh=document.createElement('div');sh.className='mod-sheet phone-sheet';sh.id='name-sheet';
@@ -215,7 +216,7 @@ function askDisplayName(){
     const done=function(){
       const v=input.value.trim();
       if(!v){const m=document.getElementById('name-ask-msg');m.textContent=_L('이름을 입력해주세요','Please enter a name');m.className='msg err';return;}
-      bd.remove();sh.remove();resolve(v.slice(0,30));
+      bd.remove();sh.remove();bootWait();resolve(v.slice(0,30));
     };
     btn.onclick=done;input.onkeydown=function(e){if(e.key==='Enter')done();};
     setTimeout(function(){input.focus();},50);

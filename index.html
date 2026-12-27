@@ -21,7 +21,70 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
 <script>
-// 오류 수집(Sentry, tm-link/mandu-web) — 아래 Loader 주소가 '처음 오류가 날 때' Sentry 프로그램을 불러온다(평소 속도 영향 거의 없음).
+// 앱 시작 지킴이(감사 ST-02) — 필요한 파일을 못 받거나 시작이 멈추면, 빈 화면 대신 "인터넷 연결을 확인하고… [다시 시도하기]"를 보여 준다.
+// 다른 파일이 하나도 없어도 움직여야 해서 이 코드만은 여기(index.html 안)에 둔다. 글은 i18n 문구를 쓰고, 그것도 못 받았으면 한국어·영어.
+//  ① 우리 파일 하나를 못 받으면 그 자리에서 한 번 더 받아 본다  ② 그래도 안 되면 복구 화면
+//  ③ 첫 화면(show(), js/settings.js)이 12초(휴대폰이 오프라인이면 3초) 안에 안 뜨면 복구 화면 → 늦게라도 뜨면 저절로 사라진다
+// 실제로 얼마나 생기는지: 기기에 적어 뒀다가 앱이 열리면 운영자 화면 '최근 7일 오류'에 [시작 실패]로 보낸다.
+var _boot={sec:0,timer:0,lost:'',el:null};
+function bootWait(){   // 첫 화면을 기다리기 시작
+  _boot.sec=0;clearInterval(_boot.timer);
+  _boot.timer=setInterval(function(){
+    if(document.hidden)return;   // 다른 앱을 보는 동안은 세지 않는다
+    if(++_boot.sec>=(navigator.onLine===false?3:12))bootFail('첫 화면이 안 뜸'+(navigator.onLine===false?'(오프라인)':''));
+  },1000);
+}
+function bootDone(){   // 화면이 떴다
+  clearInterval(_boot.timer);
+  if(_boot.lost)return;        // 빠진 파일이 있으면 반쪽짜리 앱이라 복구 화면을 그대로 둔다
+  if(_boot.el){_boot.el.remove();_boot.el=null;}
+  try{
+    var why=localStorage.getItem('mandu_boot_fail');
+    if(why){localStorage.removeItem('mandu_boot_fail');window._reportError('js','[시작 실패] '+why,'');}
+  }catch(e){}
+}
+function _bootText(k){
+  var l=/^ko/i.test(navigator.language||'')?'ko':'en',t=null;
+  try{l=window.detectBrowserLang();t=k==='check'?(L_T[l]||{})['인터넷 연결을 확인하고 다시 시도해 주세요']:(GUEST_T[l]||GUEST_T.en)[k];}catch(e){}
+  return t||{check:['인터넷 연결을 확인하고 다시 시도해 주세요','Please check your internet connection and try again.'],
+    slow:['연결이 오래 걸려요. 인터넷을 확인하고 다시 눌러 주세요','This is taking a while. Check your internet and tap again.'],
+    connecting:['연결 중…','Connecting…'],retry:['다시 시도하기','Try again']}[k][l==='ko'?0:1];
+}
+function bootFail(why){
+  clearInterval(_boot.timer);
+  var dark=false;
+  try{localStorage.setItem('mandu_boot_fail',why);dark=localStorage.getItem('mandu_theme')==='dark';}catch(e){}
+  if(_boot.el)return;
+  var d=_boot.el=document.createElement('div');d.id='boot-fail';d.setAttribute('role','alert');
+  d.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:32px;text-align:center;font:600 17px/1.5 sans-serif;'+(dark?'background:#0f0f1a;color:#e8e0f0':'background:#f8f9ff;color:#121c2a');
+  d.innerHTML='<svg width="72" height="72" viewBox="0 0 200 200" aria-hidden="true"><use href="#mandu-logo"/></svg><p style="margin:0;max-width:320px;word-break:keep-all;text-wrap:balance;"></p><button type="button" onclick="bootRetry()" style="min-height:48px;padding:0 28px;border:0;border-radius:12px;background:#6b38d4;color:#fff;font:inherit;cursor:pointer;"></button>';
+  d.querySelector('p').textContent=_bootText('check');d.querySelector('button').textContent=_bootText('retry');
+  (document.body||document.documentElement).appendChild(d);
+}
+function bootRetry(){   // 정말 연결되는지 먼저 물어보고 새로 연다 — 안 될 때 바로 새로고침하면 브라우저의 오류 화면으로 바뀌어 버린다
+  var b=_boot.el.querySelector('button'),over=false;
+  var end=function(ok){
+    if(over)return;over=true;
+    if(ok){location.reload();return;}
+    b.disabled=false;b.textContent=_bootText('retry');
+    if(_boot.el)_boot.el.querySelector('p').textContent=_bootText('slow');
+  };
+  b.disabled=true;b.textContent=_bootText('connecting');
+  setTimeout(function(){end(false);},8000);
+  fetch('/?ping='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){end(r.ok);},function(){end(false);});
+}
+window.addEventListener('error',function(e){
+  var t=e.target||{},js=t.tagName==='SCRIPT',u=String(t.src||t.href||'');
+  if(document.readyState!=='loading'||u.indexOf(location.origin+'/')!==0||!(js||t.rel==='stylesheet'))return;
+  if(js&&!t.async&&!/[?&]again$/.test(u)){document.write('<script src="'+u+(u.indexOf('?')<0?'?':'&')+'again"><\/script>');return;}
+  if(!/\/i18n\/(?!core\.)/.test(u))_boot.lost=u.slice(location.origin.length).split('?')[0];   // 언어 파일 하나는 없어도 영어로 쓸 수 있다
+},true);
+window.addEventListener('DOMContentLoaded',function(){if(_boot.lost)bootFail('파일을 못 받음 '+_boot.lost);});
+window.addEventListener('online',function(){if(_boot.el&&_boot.lost)location.reload();});
+bootWait();
+</script>
+<script>
+// 오류 수집(Sentry, tm-link/mandu-web) — 아래 Loader 주소가 '처음 오류가 날 때' Sentry 프로그램을 불러온다(평소 속도 영향 거의 없음, async — 안 열려도 앱은 뜬다).
 // 자체 오류 집계(js/error-report.js → 서버 '최근 7일 오류')는 그대로 두고 Sentry 에도 함께 보낸다.
 // 개인정보: 사용자 정보는 안 보내고, 화면 행동 기록(누른 글자·콘솔 등 breadcrumb)은 끄고,
 //           주소의 ? 뒤 값(초대 코드·가게 ID·추천 코드 등)은 지운다.
@@ -45,7 +108,7 @@ window.sentryOnLoad=function(){
   });
 };
 </script>
-<script src="https://js.sentry-cdn.com/084ca1d5eaf48630f0854bf98c582e1c.min.js" crossorigin="anonymous"></script>
+<script async src="https://js.sentry-cdn.com/084ca1d5eaf48630f0854bf98c582e1c.min.js" crossorigin="anonymous"></script>
 <!-- 화면 확대 막기: 큰 글씨 설정 휴대폰에서 입력칸을 누르면 화면이 저절로 확대된 채 남아 대화 입력창이 화면 밖으로 밀려났다(2026-11 신고).
      interactive-widget: 키보드가 올라오면 화면 높이를 줄여 입력창이 키보드 위에 보이게 한다. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content, viewport-fit=cover">
@@ -91,15 +154,9 @@ function openInBrowser(){
 <meta name="twitter:description" content="손님은 앱 설치·가입 없이 QR만 찍으면 끝. 25개 언어 자동번역 채팅">
 <meta name="twitter:image" content="https://mandu.bizmy.net/og-image.png?v=2">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-<script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging-compat.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<!-- 화면 문구: 한국어·영어 + 필요한 언어 파일 하나만 받는다(원본 i18n.js → tests/frontend/i18n-build.mjs 가 만듦) -->
-<script src="i18n/core.js?v=29"></script>
+<!-- 글꼴은 받는 대로 입힌다(media=print → all). 그냥 불러오면 구글 글꼴 서버가 느릴 때 앱 전체가 기다린다 -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
@@ -230,7 +287,7 @@ function openInBrowser(){
     </button>
   </div>
   <button class="google-btn" id="loginBtn">
-    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
     <span id="google-login-lbl">Google로 시작하기</span>
   </button>
   <div class="inapp-only" style="width:100%;max-width:280px;font-size:12px;color:var(--outline);text-align:center;line-height:1.6;">
@@ -1319,15 +1376,23 @@ function openInBrowser(){
   </div>
 </div>
 
+<!-- 화면 문구: 한국어·영어 + 필요한 언어 파일 하나만 받는다(원본 i18n.js → tests/frontend/i18n-build.mjs 가 만듦) -->
+<script src="i18n/core.js?v=29"></script>
+<!-- 필수 라이브러리(Firebase·QR)는 우리 저장소에 둔다: 바깥 서버(구글·cdnjs)가 막히거나 느리면 앱이 아예 안 열렸다(감사 ST-02). 바꾸는 법: lib/README.md -->
+<script src="lib/firebase-12.6.0/firebase-app-compat.js"></script>
+<script src="lib/firebase-12.6.0/firebase-auth-compat.js"></script>
+<script src="lib/firebase-12.6.0/firebase-firestore-compat.js"></script>
+<script src="lib/firebase-12.6.0/firebase-messaging-compat.js"></script>
+<script src="lib/qrcode-1.0.0.min.js"></script>
 <script src="js/core.js?v=9"></script>
 <script src="js/error-report.js?v=2"></script>
 <script src="js/account.js?v=24"></script>
-<script src="js/settings.js?v=13"></script>
+<script src="js/settings.js?v=14"></script>
 <script src="js/discover.js?v=5"></script>
 <script src="js/rooms.js?v=12"></script>
 <script src="js/store.js?v=10"></script>
 <script src="js/photo-translate.js?v=2"></script>
-<script src="js/login-extra.js?v=12"></script>
+<script src="js/login-extra.js?v=13"></script>
 <script src="js/chat.js?v=32"></script>
 <script src="js/translate-base.js?v=3"></script>
 <script src="js/referral.js?v=22"></script>

@@ -7,7 +7,8 @@
 
 | 파일 | 내용 |
 |---|---|
-| `index.html` | 화면 구조(HTML)와 파일 불러오기 순서만. **큰 코드를 다시 넣지 않는다.** |
+| `index.html` | 화면 구조(HTML)와 파일 불러오기 순서만. **큰 코드를 다시 넣지 않는다.** 예외는 맨 위 **시작 지킴이**(`bootWait`·`bootDone`·`bootFail`, 감사 ST-02): 필요한 파일을 못 받으면 한 번 더 받아 보고, 그래도 안 되거나 12초(오프라인이면 3초) 안에 첫 화면(`show()`)이 안 뜨면 '인터넷 연결을 확인하고… [다시 시도하기]' 화면을 보여 준다. 다른 파일이 없어도 움직여야 해서 여기에 둔다. 첫 화면보다 먼저 사용자에게 묻는 창을 새로 만들면 `askDisplayName`처럼 열 때 `bootDone()`, 닫을 때 `bootWait()`를 부른다. 생긴 횟수는 '최근 7일 오류'에 `[시작 실패]`로 |
+| `lib/` | 앱에 꼭 필요한 바깥 라이브러리(Firebase·QR)를 받아 둔 것. **내용을 고치지 않는다**(`SHA256SUMS`와 다르면 자동 검사 실패). 새 버전으로 바꾸는 법은 `lib/README.md`. 바깥 서버의 `<script>`·글꼴은 앱이 기다리지 않게 `async`·`media="print"`로만 넣는다(그 서버가 멈추면 앱이 안 열렸다) |
 | `style.css` | 앱 디자인 전체 |
 | `i18n.js` | 화면 다국어 문구의 **원본** — `UI_T`(19개 언어: 번체 중국어 zh-TW·터키어 tr 포함), 손님 화면 문구 `GUEST_T`, `_L()` 문구 번역 `L_T`, `_L` 함수, 브라우저 언어 감지(`detectBrowserLang`), 언어 파일 받기(`_i18nLoad` 등). **앱은 이 파일을 직접 불러오지 않는다** |
 | `i18n/` | `i18n.js`에서 **자동으로 만든** 파일(직접 고치지 않는다): `core.js`(한국어·영어 + 함수, `index.html`이 불러옴)와 `<언어>.js` 17개(그 기기에 필요한 언어만 받는다). 만들기: `cd tests/frontend && node i18n-build.mjs` |
@@ -97,18 +98,20 @@
 
 ## 자동 검사
 
-화면 코드(`*.html`·`js/`·`i18n.js`·`i18n/`·`class/`·`talk/`·`home/`·`style.css`·`sw.js`)가 바뀐 PR마다 `.github/workflows/frontend-check.yml`이 돈다.
+화면 코드(`*.html`·`js/`·`i18n.js`·`i18n/`·`class/`·`talk/`·`learn/`·`home/`·`lib/`·`style.css`·`sw.js`)가 바뀐 PR마다 `.github/workflows/frontend-check.yml`이 돈다.
 - 정적 검사 `tests/frontend/check.mjs`: 파일 목록·순서, `sw.js` 캐시 목록, `?v=` 표시, 문법, 없는 함수·변수, 화면 버튼이 부르는 함수, 불러오는 순서 문제, 사람이 입력한 값(이름·메시지 등)을 `_esc()` 없이 `innerHTML`로 넣는 곳,
   비밀 키(Firebase 웹 설정 키 말고 다른 구글 API 키·AI 키 등)가 파일에 들어간 곳과 화면 코드가 구글 번역·사진 API를 직접 부르는 곳 — **이 저장소는 공개라 키는 서버(Render 환경변수)에만 둔다**
   `i18n/` 파일이 원본 `i18n.js`와 같은지(`i18n-build.mjs`를 안 돌렸는지),
   번역 언어 목록이 곳마다 같은지 — `index.html`의 언어 선택 상자 5곳(`#my-lang`·`#pe-lang`·`#pe-ui-lang`·`#dict-from`·`#dict-to`), `i18n.js`의 `detectBrowserLang`, 한 화면으로 대화의 말하기 단추 글자(`js/one-screen.js` `ONE_T`), 링크 미리보기·소개 홈페이지의 "N개 언어".
   **번역 언어를 더하거나 뺄 때**는 이 곳들과 화면 문구가 없는 언어의 대신 쓸 화면 언어(`js/ui-lang.js` `UI_LANG_FALLBACK`, `i18n.js` `_i18nStart`), 서버 목록(`mandu-server`의 `server/rooms.py` `JOIN_LANGS`, `server/translate_engine.py` `LANG_NAMES`)도 함께 고친다
   만두 클래스(`class/`) 번역 언어가 학생 화면 `LANGS`·교수님 화면·`firestore.rules`에서 같은지, 학생 화면 문구 `T`가 언어마다 빠짐없는지(감사 CQ-01),
-  만두 클래스 두 화면이 불러오는 파일이 있는지·`?v=` 표시, 문법, 없는 함수·변수(다른 화면에만 있는 함수 포함), 같은 이름을 두 파일에서 만든 곳, 수업 이름·자막을 `innerHTML`로 넣는 곳(감사 CQ-02)
+  만두 클래스 두 화면이 불러오는 파일이 있는지·`?v=` 표시, 문법, 없는 함수·변수(다른 화면에만 있는 함수 포함), 같은 이름을 두 파일에서 만든 곳, 수업 이름·자막을 `innerHTML`로 넣는 곳(감사 CQ-02),
+  필수 라이브러리(`lib/`)가 받은 그대로인지·화면마다 Firebase 버전이 같은지·바깥 서버를 기다리는 `<script>`나 글꼴이 없는지(감사 ST-02)
 - 타입 검사 `npm run types`(tests/frontend): 오타 난 함수·속성 이름, 잘못된 값 종류(예: 숫자에 글자 함수). 메신저 앱은 `tsconfig.json`,
   만두 클래스는 화면마다 따로 `tsconfig.class-teacher.json`·`tsconfig.class-student.json`(두 화면과 앱에 `auth`·`db`·`show` 같은 같은 이름이 있어 한 번에 보면 가짜 오류가 난다).
   밖에서 불러오는 라이브러리나 `index.html` 안의 함수를 새로 쓰면 `tests/frontend/types/globals.d.ts`(만두 클래스는 `types/class.d.ts`)에 한 줄 알려 준다.
 - 브라우저 검사 `tests/frontend/smoke.mjs`: 첫 화면(온보딩·로그인·손님 링크·영어)이 오류 없이 뜨는지, 일본어·태국어 휴대폰은 그 언어 파일 하나만 받아 처음부터 그 언어로 뜨는지, 화면 언어를 바꾸면 받아서 적용하는지.
+  앱이 못 뜰 때는 파일을 일부러 끊어서: 바깥 서비스가 답이 없어도 뜨는지, 한 번 끊긴 파일은 다시 받는지, 못 받으면 그 나라 말 안내와 [다시 시도하기]가 나오고 연결되면 열리는지(감사 ST-02).
   메시지 보내기는 가짜 Firebase로 로그인해서: 저장이 거절되면 글이 남고(앱을 다시 켜도) [다시 보내기]로 한 번만 가는지, 보내는 동안 방을 옮겨도 다른 방에 섞이지 않는지(감사 ST-01).
   만두 클래스는 가짜 Firebase(`tests/frontend/fake-firebase.js`)로 교수님 로그인→지난 수업 목록→수업 만들기, 학생 코드 입력→언어 고르기→자막 화면이 오류 없이 되는지(인터넷 없이 돈다: `node smoke.mjs class`)
 

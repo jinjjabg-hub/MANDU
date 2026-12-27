@@ -15,8 +15,10 @@
 // 11) 만두 클래스 번역 언어 목록이 학생 화면·교수님 화면·보안 규칙에서 같은지, 학생 화면 문구(T)가 언어마다 다 있는지 (감사 CQ-01)
 // 12) 만두 클래스 두 화면(class/teacher.html·student.html)이 불러오는 파일: 있는지·?v= 표시, 문법, 없는 함수·변수,
 //     같은 이름을 두 파일에서 만든 곳(화면 코드 전체가 멈춘다), 사람이 쓴 값(수업 이름·자막 등)을 innerHTML 로 넣는 곳 (감사 CQ-02·AR-01)
+// 13) 필수 라이브러리(lib/: Firebase·QR)가 받은 그대로인지, 화면마다 같은 Firebase 버전을 쓰는지, 앱이 뜨는 데 필요한 파일을 바깥 서버에서 받지 않는지 (감사 ST-02)
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import * as acorn from 'acorn';
 import { Linter } from 'eslint';
@@ -31,15 +33,17 @@ const bad = (kind, msg) => problems.push(`[${kind}] ${msg}`);
 // ── index.html 의 <script> 를 문서 순서대로 (안쪽 코드 + 불러오는 파일) ──
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const scripts = [];   // {name, file?, code, lineOffset}
+const libs = [];      // 불러오는 필수 라이브러리(lib/…) — 우리가 쓴 코드가 아니라 문법·이름 검사는 하지 않고 13) 이 본다
 const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/g;
 let m;
 while ((m = re.exec(html))) {
   const src = (m[1].match(/\bsrc="([^"]+)"/) || [])[1];
   if (src) {
-    if (/^https?:/.test(src)) continue;   // 외부 라이브러리(Firebase·QR)는 아래 globals 로 처리
+    if (/^https?:/.test(src)) continue;   // 바깥 스크립트(Sentry)
     const clean = src.split('?')[0];
     const full = path.join(ROOT, clean);
     if (!fs.existsSync(full)) { bad('파일', `index.html이 불러오는 ${clean} 파일이 없어요`); continue; }
+    if (clean.startsWith('lib/')) { libs.push(clean); if (scripts.some(s => s.name.startsWith('js/'))) bad('순서', `${clean} 은 js/ 파일보다 먼저 불러와야 해요`); continue; }
     scripts.push({ name: clean, code: fs.readFileSync(full, 'utf8'), lineOffset: 0, src });
   } else if (m[2].trim()) {
     const lineOffset = html.slice(0, m.index).split('\n').length;   // <script> 줄 번호
@@ -60,7 +64,7 @@ if (!/href="style\.css\?v=\d+"/.test(html)) bad('버전', 'style.css에 ?v= 버�
 
 // 2) 오프라인 캐시 목록
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-for (const f of [...loaded, 'style.css']) if (!sw.includes(`'/${f}'`)) bad('캐시', `sw.js ASSETS에 /${f}이 없어요`);
+for (const f of [...loaded, ...libs, 'style.css']) if (!sw.includes(`'/${f}'`)) bad('캐시', `sw.js ASSETS에 /${f}이 없어요`);
 
 // 3) 문법 + 파싱
 const asts = [];
@@ -337,9 +341,36 @@ function stripEsc(line) {
   }
 }
 
+// 13) 필수 라이브러리 (감사 ST-02) — 구글·cdnjs 서버가 막히거나 답이 없으면 앱이 아예 안 열려서 lib/ 에 넣어 두고 쓴다.
+//     내용이 바뀌었는지(SHA256SUMS), 화면마다 Firebase 버전이 같은지, 그리고 바깥 서버의 파일을 기다리는 <script>·글꼴을 다시 넣지 않았는지 본다.
+{
+  const K = '필수 라이브러리';
+  const sums = new Map(fs.readFileSync(path.join(ROOT, 'lib/SHA256SUMS'), 'utf8').trim().split('\n').map(l => l.split(/\s+/).reverse()));
+  const files = fs.readdirSync(path.join(ROOT, 'lib'), { recursive: true }).map(f => String(f).split(path.sep).join('/')).filter(f => f.endsWith('.js'));
+  for (const f of new Set([...files, ...sums.keys()])) {
+    const at = path.join(ROOT, 'lib', f);
+    if (!fs.existsSync(at)) bad(K, `lib/SHA256SUMS 에 있는 lib/${f} 파일이 없어요`);
+    else if (crypto.createHash('sha256').update(fs.readFileSync(at)).digest('hex') !== sums.get(f)) bad(K, `lib/${f} 가 받은 그대로가 아니에요(SHA256SUMS 와 다름) — 고치지 말고 lib/README.md 대로 다시 받으세요`);
+  }
+  const versions = {};
+  for (const page of ['index.html', 'class/teacher.html', 'class/student.html', 'talk/index.html', 'learn/index.html', 'sw.js', 'firebase-messaging-sw.js']) {
+    const text = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    for (const mm of text.matchAll(/firebase(?:js\/|-)(\d+\.\d+\.\d+)\//g)) (versions[mm[1]] = versions[mm[1]] || new Set()).add(page);
+    if (!page.endsWith('.html')) continue;
+    for (const mm of text.matchAll(/<script\b([^>]*)\bsrc="([^"]+)"([^>]*)>/g)) {
+      const src = mm[2].split('?')[0];
+      if (/^https?:/.test(src)) { if (!/\basync\b/.test(mm[1] + mm[3])) bad(K, `${page} 가 바깥 서버의 ${src} 를 기다려요 — 그 서버가 멈추면 화면이 안 떠요. lib/ 에 넣거나(꼭 필요한 것) async 를 붙이세요`); }
+      else if (/(^|\/)lib\//.test(src) && !fs.existsSync(path.join(ROOT, path.dirname(page), src))) bad(K, `${page} 가 불러오는 ${src} 파일이 없어요`);
+    }
+    for (const mm of text.matchAll(/<link\b[^>]*\bhref="https?:[^"]*"[^>]*>/g))
+      if (/rel="stylesheet"/.test(mm[0]) && !/media="print"/.test(mm[0])) bad(K, `${page} 가 바깥 서버의 글꼴·디자인을 기다려요(${mm[0].slice(0, 90)}…) — media="print" onload="this.media='all'" 을 붙이세요`);
+  }
+  if (Object.keys(versions).length !== 1) bad(K, `Firebase 버전이 화면마다 달라요: ${Object.entries(versions).map(([v, p]) => v + ' (' + [...p].join(', ') + ')').join(' / ')}`);
+}
+
 // ── 만두 클래스 두 화면이 불러오는 스크립트를 화면마다 문서 순서대로 (11·12 가 같이 쓴다, 감사 CQ-02·AR-01, B-12) ──
 // 두 화면은 앱(index.html)과 따로 열리고 서로 전역 이름을 나누지 않는다 → 앱과 섞지 않고 화면마다 따로 모은다.
-// 바깥 라이브러리(https: Firebase·QR·Sentry)는 파일 대신 12) 의 전역 이름으로 처리한다.
+// 라이브러리(lib/ 의 Firebase·QR, 바깥의 Sentry)는 파일 대신 12) 의 전역 이름으로 처리한다.
 const CLASS_PAGES = ['class/teacher.html', 'class/student.html'];
 const classScripts = {};   // 화면 → [{name, code, lineOffset, src?}]
 const classHtml = {};
@@ -351,6 +382,7 @@ for (const page of CLASS_PAGES) {
     if (src) {
       if (/^https?:/.test(src)) continue;
       const clean = path.posix.join(path.posix.dirname(page), src.split('?')[0]);
+      if (clean.startsWith('lib/')) continue;   // 필수 라이브러리는 13) 이 본다
       if (!fs.existsSync(path.join(ROOT, clean))) { bad('파일', `${page} 가 불러오는 ${clean} 파일이 없어요`); continue; }
       if (!/\?v=\d+$/.test(src)) bad('버전', `${page} 가 불러오는 ${src} 에 ?v= 버전 표시가 없어요 — 파일을 고칠 때마다 1씩 올려야 휴대폰이 새 파일을 받아요`);
       list.push({ name: clean, code: fs.readFileSync(path.join(ROOT, clean), 'utf8'), lineOffset: 0, src });
@@ -460,7 +492,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'class')).filter(f => f.endsWith(
     const pageHtml = classHtml[page];
     const libs = { classReport: 'readonly' };
     if (/firebase-app-compat\.js/.test(pageHtml)) libs.firebase = 'readonly';
-    if (/qrcodejs\/[\d.]+\/qrcode(\.min)?\.js/.test(pageHtml)) libs.QRCode = 'readonly';
+    if (/lib\/qrcode-[\d.]+min\.js/.test(pageHtml)) libs.QRCode = 'readonly';
     let joined = '';
     const map = [];   // map[이어붙인 줄] = [스크립트 순번, 원래 줄]
     list.forEach((s, i) => { s.code.split('\n').forEach((_, k) => map.push([i, k + 1])); joined += s.code + '\n'; });
