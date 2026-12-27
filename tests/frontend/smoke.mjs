@@ -168,6 +168,12 @@ const CLASS_DOCS = {
   'classes/222222': { owner: 'someone-else', title: '남의 수업', status: 'ended', createdAt: { __ts: T0 - 864e5 }, updatedAt: { __ts: T0 - 864e5 } },
   // 일시정지 중이고 아직 자막이 없는 수업(다른 교수님 것 — 위 교수님의 지난 수업 목록 줄 수는 그대로)
   'classes/654321': { owner: 'someone-else', title: '쉬는 시간', status: 'paused', createdAt: { __ts: T0 - 600e3 }, updatedAt: { __ts: T0 - 60e3 } },
+  // 늦게 들어온 학생이 볼 수업(감사 UX-02, B-15) — 4문장 중 마지막 1문장만 영어 번역이 있다(앞 3문장은 들어오기 전에 말함)
+  'classes/333333': { owner: 'someone-else', title: '늦게 온 수업', status: 'live', createdAt: { __ts: T0 - 900e3 }, updatedAt: { __ts: T0 - 60e3 } },
+  'classes/333333/segments/c1': { t: T0 - 400e3, ko: '시장에는 수요와 공급이 있습니다.', tr: {} },
+  'classes/333333/segments/c2': { t: T0 - 300e3, ko: '가격은 둘이 만나는 곳에서 정해집니다.', tr: {}, why: { en: 'cap' } },
+  'classes/333333/segments/c3': { t: T0 - 200e3, ko: '이것을 균형 가격이라고 합니다.', tr: {} },
+  'classes/333333/segments/c4': { t: T0 - 100e3, ko: '다음 시간에는 탄력성을 배웁니다.', tr: { en: 'Next time we will learn about elasticity.' } },
 };
 const NEW_CODE = '345678';   // 가짜 서버가 [수업 만들기]에 답하는 코드 (수업은 서버가 만든다, 감사 SC-02)
 const LANG_COUNT = 23;   // 학생 언어 버튼: 한국어(자막만) + 번역 언어 22개 (class/student.js LANGS)
@@ -317,6 +323,8 @@ const CLASS_CASES = [
       expect(await live() === 0, '원문을 껐는데 말하는 중 자막을 계속 받음');
       await page.click('#btnKo');
       expect(await live() === 1, '원문을 다시 켰는데 말하는 중 자막을 다시 받지 않음');
+      // 번역 안 된 문장이 1개뿐이면 [앞부분 번역하기] 띠는 숨어 있다 (3개 이상일 때만, 감사 UX-02)
+      expect(await page.isHidden('#cuBar'), '번역 안 된 문장이 1개인데 보충 번역 띠가 보임');
     } },
   { name: '만두 클래스 학생: 일시정지 중인 수업(자막 없음) → \'기다리는 중\' 대신 일시정지 안내', path: '/class/student.html?room=654321', locale: 'en-US',
     async run(page) {
@@ -327,13 +335,104 @@ const CLASS_CASES = [
       await page.waitForFunction(() => document.getElementById('empty').textContent === '⏸ Paused', null, { timeout: 8000 })
         .catch(async () => { throw new Error(`빈 자막 안내 "${await page.textContent('#empty')}" (기대: "⏸ Paused")`); });
     } },
+  // 늦게 온 학생 보충 번역 (감사 UX-02, B-15): 번역 안 된 문장이 3개 이상이면 [앞부분 번역하기] → 서버가 번역을 자막 문서에 더한다
+  { name: '만두 클래스 학생: 늦게 들어옴(번역 안 된 3문장) → [앞부분 번역하기] → 번역하는 중 → 번역이 채워지고 띠가 사라짐', path: '/class/student.html?room=333333', locale: 'en-US',
+    gate: true,
+    async run(page, srv) {
+      await waitView(page, 'vLang');
+      await page.locator('#langs button', { hasText: 'English' }).click();
+      await waitView(page, 'vSubs');
+      await page.waitForSelector('#cuBar:not(.hidden)', { timeout: 8000 }).catch(() => { throw new Error('번역 안 된 문장이 3개인데 보충 번역 띠가 안 보임'); });
+      const label = await page.textContent('#btnCu');
+      expect(label === '⬆ Translate earlier lines (3)', `버튼 글자 "${label}" (기대: "⬆ Translate earlier lines (3)")`);
+      expect(await page.getAttribute('#btnCu', 'dir') === 'auto' && await page.getAttribute('#cuMsg', 'role') === 'status', '버튼 방향(dir=auto)·안내 읽어 주기(role=status)가 없음');
+      await page.click('#btnCu');
+      await page.waitForFunction(() => /Translating/.test(document.getElementById('btnCu').textContent), null, { timeout: 8000 })
+        .catch(() => { throw new Error('누른 뒤 "번역하는 중" 표시가 없음'); });
+      expect(await page.isDisabled('#btnCu'), '번역하는 동안 버튼을 또 누를 수 있음');
+      expect(srv.catchups.length === 1, `서버에 보충 번역 요청 ${srv.catchups.length}번 (기대: 1번)`);
+      const [rq] = srv.catchups;
+      expect(rq.body.room === '333333' && rq.body.lang === 'en' && /^Bearer \S/.test(rq.auth), `보낸 요청 ${JSON.stringify(rq)}`);
+      srv.release();
+      await page.waitForSelector('#cuBar.hidden', { state: 'attached', timeout: 8000 }).catch(() => { throw new Error('번역이 채워졌는데 보충 번역 띠가 그대로 보임'); });
+      const trs = await page.$$eval('#list .seg .tr', els => els.map(e => e.textContent));
+      expect(trs.length === 4 && trs.slice(0, 3).every(t => t.startsWith('[en] ')) && !trs.some(t => /not translated|limit/.test(t)),
+        `번역이 채워지지 않음: ${JSON.stringify(trs)}`);
+      expect(!(await wrote(page, 'set', /segments/)) && !(await wrote(page, 'update', /segments/)), '학생 화면이 자막 문서를 직접 고쳤음(서버가 해야 함)');
+    } },
+  { name: '만두 클래스 학생: 보충 번역 때 교수님 하루 한도 → 버튼 대신 "오늘 번역 한도" 안내', path: '/class/student.html?room=333333', locale: 'en-US',
+    catchupReply: () => ({ status: 200, body: { translated: 0, missing: 0, more: true, capped: true, busy: false } }),
+    async run(page, srv) {
+      await waitView(page, 'vLang');
+      await page.locator('#langs button', { hasText: 'English' }).click();
+      await waitView(page, 'vSubs');
+      await page.waitForSelector('#cuBar:not(.hidden)', { timeout: 8000 });
+      await page.click('#btnCu');
+      await page.waitForFunction(() => /translation limit/.test(document.getElementById('cuMsg').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`한도 안내 "${await page.textContent('#cuMsg')}" (기대: 오늘 번역 한도)`); });
+      expect(await page.isHidden('#btnCu') && await page.isVisible('#cuBar'), '한도에 닿았는데 버튼이 그대로 보이거나 안내 띠가 사라짐');
+      expect(srv.catchups.length === 1, `요청 ${srv.catchups.length}번`);
+    } },
+  { name: '만두 클래스 학생: 보충 번역 서버 오류(503) → 실패 안내 · 1분 뒤 다시 누를 수 있음 · 오류 알림', path: '/class/student.html?room=333333', locale: 'ja-JP',
+    clock: true, allowReports: /보충 번역/, allowConsole: /Failed to load resource: the server responded with a status of 503/,
+    catchupReply: () => ({ status: 503, body: { detail: 'Server not fully configured' } }),
+    async run(page, srv) {
+      await waitView(page, 'vLang');
+      await page.locator('#langs button', { hasText: '日本語' }).click();
+      await waitView(page, 'vSubs');
+      await page.waitForSelector('#cuBar:not(.hidden)', { timeout: 8000 });
+      expect(await page.textContent('#btnCu') === '⬆ 前の部分を翻訳 (4)', `버튼 글자 "${await page.textContent('#btnCu')}" (기대: 일본어, 4문장)`);
+      await page.click('#btnCu');
+      await page.waitForFunction(() => /翻訳できませんでした/.test(document.getElementById('cuMsg').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`실패 안내 "${await page.textContent('#cuMsg')}" (기대: 일본어 실패 안내)`); });
+      expect(await page.isDisabled('#btnCu') && /⏱ \d+/.test(await page.textContent('#btnCu')), `실패 뒤 1분 쉬는 표시가 없음: "${await page.textContent('#btnCu')}"`);
+      expect(srv.reports.some(r => /보충 번역/.test(r) && /503/.test(r)), '오류 알림(classReport)에 이유(HTTP 503)가 없음');
+      await page.clock.fastForward(61000);
+      await page.waitForFunction(() => !document.getElementById('btnCu').disabled, null, { timeout: 8000 })
+        .catch(() => { throw new Error('1분이 지나도 버튼이 다시 켜지지 않음'); });
+      expect(await page.textContent('#btnCu') === '⬆ 前の部分を翻訳 (4)', `1분 뒤 버튼 글자 "${await page.textContent('#btnCu')}"`);
+    } },
+  { name: '만두 클래스 학생: 새로고침해서 1분 안에 다시 누름(429) → 남은 초만 보이고 오류로 알리지 않음 · 수업이 끝나면 띠가 사라짐', path: '/class/student.html?room=333333', locale: 'en-US',
+    allowConsole: /Failed to load resource: the server responded with a status of 429/,
+    catchupReply: () => ({ status: 429, body: { detail: { code: 'TOO_SOON', message: 'Please wait a minute', retryAfter: 42 } } }),
+    async run(page, srv) {
+      await waitView(page, 'vLang');
+      await page.locator('#langs button', { hasText: 'English' }).click();
+      await waitView(page, 'vSubs');
+      await page.waitForSelector('#cuBar:not(.hidden)', { timeout: 8000 });
+      await page.click('#btnCu');
+      await page.waitForFunction(() => /⏱ \d+/.test(document.getElementById('btnCu').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`남은 초 표시가 없음: "${await page.textContent('#btnCu')}"`); });
+      const t = await page.textContent('#btnCu'), secs = Number(t.match(/⏱ (\d+)/)[1]);
+      expect(secs >= 38 && secs <= 42 && await page.isDisabled('#btnCu'), `서버가 42초 남았다고 했는데 "${t}"`);
+      expect(await page.textContent('#cuMsg') === '', `1분 안에 다시 누른 것뿐인데 실패 안내 "${await page.textContent('#cuMsg')}"`);
+      // 수업이 끝나면(교수님 [종료]) 띠가 사라진다 — 끝난 수업은 서버도 보충 번역을 받지 않는다(409)
+      await page.evaluate(d => window.__FAKE_FB_SERVER_WRITE('classes/333333', d), { ...CLASS_DOCS['classes/333333'], status: 'ended' });
+      await page.waitForSelector('#cuBar.hidden', { state: 'attached', timeout: 8000 }).catch(() => { throw new Error('수업이 끝났는데 보충 번역 띠가 그대로 보임'); });
+      expect(srv.catchups.length === 1, `요청 ${srv.catchups.length}번`);
+    } },
+  { name: '만두 클래스 학생: 보충 번역 때 접속 표시가 빠짐(403) → 접속 표시를 다시 보내고 실패 안내 · 오류로 알리지 않음', path: '/class/student.html?room=333333', locale: 'en-US',
+    allowConsole: /Failed to load resource: the server responded with a status of 403/,
+    catchupReply: () => ({ status: 403, body: { detail: { code: 'NOT_JOINED', message: 'Choose your language again' } } }),
+    async run(page) {
+      await waitView(page, 'vLang');
+      await page.locator('#langs button', { hasText: 'English' }).click();
+      await waitView(page, 'vSubs');
+      await page.waitForSelector('#cuBar:not(.hidden)', { timeout: 8000 });
+      const beats = () => page.evaluate(() => window.__FAKE_FB_WRITES.filter(([k, p]) => k === 'set' && p === 'classes/333333/languages/en').length);
+      const before = await beats();
+      await page.click('#btnCu');
+      await page.waitForFunction(() => /Couldn’t translate/.test(document.getElementById('cuMsg').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`실패 안내 "${await page.textContent('#cuMsg')}" (기대: Couldn’t translate…)`); });
+      expect(await beats() === before + 1, `접속 표시를 다시 보내지 않음 (보내기 ${before} → ${await beats()}번)`);
+    } },
 ];
 for (const c of ONLY === 'app' ? [] : CLASS_CASES) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errs = [], missing = [], strange = [], reports = [];
   // 가짜 서버가 받은 수업 만들기 요청 · 늦게 답하기(gate: 검사가 release() 할 때까지 답을 미룬다)
-  const srv = { creates: [], reports, release: () => {} };
+  const srv = { creates: [], catchups: [], reports, release: () => {} };
   const gate = c.gate ? new Promise(r => { srv.release = r; }) : null;
   page.on('pageerror', e => errs.push('스크립트 오류: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !(c.allowConsole && c.allowConsole.test(m.text()))) errs.push('콘솔 오류: ' + m.text().slice(0, 200)); });
@@ -364,7 +463,22 @@ for (const c of ONLY === 'app' ? [] : CLASS_CASES) {
           { owner: 'teacher-prof', title: body.title || '', status: 'ready', createdAt: now, updatedAt: now, ...(body.allowSave === false ? { allowSave: false } : {}) }]);
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: NEW_CODE }), headers: CORS });
       }
-      const ok = ['/api/ping', '/api/class/can-teach', '/api/errors/report', '/api/class/create'].includes(u.pathname);
+      // 보충 번역(감사 UX-02, B-15): 진짜 서버처럼 그 언어 번역이 없는 문장에 번역을 더한다 — 케이스의 catchupReply 가 있으면 그 답
+      if (u.pathname === '/api/class/catchup' && route.request().method() === 'POST') {
+        const rq = route.request(), body = JSON.parse(rq.postData() || '{}');
+        srv.catchups.push({ body, auth: rq.headers()['authorization'] || '' });
+        if (gate) await gate;
+        const reply = c.catchupReply && c.catchupReply(body);
+        if (reply) return route.fulfill({ status: reply.status, contentType: 'application/json', body: JSON.stringify(reply.body), headers: CORS });
+        const pre = `classes/${body.room}/segments/`;
+        const todo = Object.entries(CLASS_DOCS).filter(([p, d]) => p.startsWith(pre) && d.ko && !(d.tr || {})[body.lang]);
+        for (const [p, d] of todo) {
+          await page.evaluate(([x, y]) => window.__FAKE_FB_SERVER_WRITE(x, y), [p, { ...d, tr: { ...(d.tr || {}), [body.lang]: `[${body.lang}] ${d.ko}` } }]);
+        }
+        return route.fulfill({ status: 200, contentType: 'application/json', headers: CORS,
+          body: JSON.stringify({ translated: todo.length, missing: 0, more: false, capped: false, busy: false }) });
+      }
+      const ok = ['/api/ping', '/api/class/can-teach', '/api/errors/report', '/api/class/create', '/api/class/catchup'].includes(u.pathname);
       if (!ok) strange.push(u.pathname);
       return route.fulfill({ status: ok ? 200 : 404, contentType: 'application/json', body: JSON.stringify({ ok }),
         headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } });
