@@ -542,6 +542,17 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 /* 지운 메시지 (js/msg-delete.js) */
 .msg-bubble.msg-deleted-bubble{display:flex;align-items:center;gap:4px;background:none !important;color:var(--outline) !important;border:1.5px dashed var(--outline-variant) !important;font-style:italic;font-size:13px;}
 .msg-deleted-bubble .ms{font-size:15px;}
+/* 보내지 못한 메시지(js/outbox.js): 보내는 중 시계, '보내지 못했어요 [다시 보내기] [삭제]', 대화 목록 표시 */
+.read-receipt.sending{display:flex;align-items:center;justify-content:flex-end;gap:3px;letter-spacing:0;color:var(--outline);}
+.read-receipt.sending .ms{font-size:12px !important;}
+.msg-wrap.msg-failed{animation:none;}
+.msg-failed .msg-row{opacity:.65;}
+.msg-out-fail{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;padding:0 2px;font-size:12px;font-weight:600;color:var(--error);}
+.mine .msg-out-fail{justify-content:flex-end;}
+.msg-out-fail .ms{font-size:15px !important;margin-right:2px;}
+.msg-out-fail button{border:none;background:none;color:var(--primary);font:inherit;font-weight:700;cursor:pointer;min-height:44px;padding:0 8px;}
+.room-last.unsent{color:var(--error);font-weight:600;}
+.room-last.unsent .ms{font-size:14px !important;vertical-align:-2px;margin-right:3px;}
 /* 보낸 메시지 고치기(js/msg-edit.js): 입력창 위 '메시지 수정 중' 띠, 고치는 말풍선 강조 */
 .msg-edit-bar{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 14px;background:var(--primary-container,#e8f0fe);color:var(--on-primary-container,var(--primary));font-size:13px;font-weight:700;}
 .msg-edit-bar .ms{font-size:18px;}

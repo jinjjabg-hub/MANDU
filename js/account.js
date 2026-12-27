@@ -226,6 +226,7 @@ let _roomReadBy={};
 function _tsMs(v){return v&&typeof v.toMillis==='function'?v.toMillis():0;}
 function _paintReceipt(w){
   const el=w&&w.querySelector('.read-receipt');if(!el||!currentUser)return;
+  if(outboxPaintPending(w,el))return;   // 아직 서버에 저장되지 않은 메시지 — 숫자 대신 시계 (js/outbox.js)
   const ts=Number(w.dataset.ts||0)||Date.now();
   const joined=(_currentRoomData&&_currentRoomData.joinedAt)||{};
   const others=currentRoomMembers.filter(function(u){return u!==currentUser.uid&&!(_tsMs(joined[u])>ts);});
@@ -413,6 +414,7 @@ async function confirmDeleteAccount(){
     // 정기결제 중지·카드 삭제 → 개인 데이터 → 대화방 정리 → 올린 사진 → 로그인 계정.
     // 앱이 하나씩 지우면 중간에 꺼졌을 때 일부만 남고, 방 멤버 목록·사진은 앱 권한으로 지울 수 없었다.
     await billingFetch('/delete',{},user,ACCOUNT_API);
+    localStorage.removeItem(_outKey(user.uid));   // 이 기기에 남아 있던 보내지 못한 글도 (js/outbox.js)
     await auth.signOut().catch(function(){});
     showToast(_L('탈퇴가 완료됐어요.','Your account has been deleted.'));
   }catch(e){

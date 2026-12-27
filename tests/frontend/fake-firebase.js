@@ -1,5 +1,5 @@
-// 가짜 Firebase — 브라우저 검사(smoke.mjs)가 만두 클래스 화면(class/teacher.html · class/student.html)을
-// 인터넷·진짜 Firebase 없이 띄우려고 진짜 SDK(firebase-app-compat.js) 대신 넣는다(감사 CQ-02, B-12).
+// 가짜 Firebase — 브라우저 검사(smoke.mjs)가 만두 클래스 화면(class/teacher.html · class/student.html)과
+// 메신저 앱의 로그인한 화면을 인터넷·진짜 Firebase 없이 띄우려고 진짜 SDK(firebase-app-compat.js) 대신 넣는다(감사 CQ-02, B-12, ST-01).
 // 화면이 쓰는 만큼만 흉내 낸다: 로그인(익명·이메일·구글 단추), Firestore 문서·목록 읽기/쓰기/실시간 받기.
 // 보안 규칙은 흉내 내지 않는다 — 규칙은 tests/firestore-rules.test.mjs 가 본다.
 //
@@ -7,6 +7,8 @@
 //   값 {__ts: 밀리초} 는 Firestore 시각(Timestamp)으로 바뀐다. 이메일 로그인은 아무 이메일·비밀번호나 받는다.
 // 화면이 쓴 내용은 window.__FAKE_FB_WRITES 에 [종류, 경로, 값] 으로 쌓인다(검사에서 확인용).
 // 지금 실시간으로 받고 있는 곳의 수는 window.__FAKE_FB_LISTENING('경로') — 받기를 제때 끊는지 보는 데 쓴다(감사 PF-02·CQ-03).
+// 쓰기가 안 되는 때: window.__FAKE_FB_BLOCK = { re: '경로 모양', how: 'deny' | 'hold' } — 둘 다 진짜 SDK처럼 화면에는 먼저 보이고(서버 시각 칸은 null),
+//   deny(거절)는 곧 되돌리며 오류를, hold(느린 인터넷)는 window.__FAKE_FB_RELEASE() 를 부를 때까지 답을 주지 않는다(감사 ST-01).
 // 가짜 서버가 문서를 넣을 때는 window.__FAKE_FB_SERVER_WRITE('경로', 값) — 화면이 쓴 기록에는 남지 않는다(수업 만들기, 감사 SC-02).
 (function () {
   'use strict';
@@ -48,13 +50,16 @@
   };
   const clone = v => {
     if (Array.isArray(v)) return v.map(clone);
-    if (v instanceof Timestamp) return new Timestamp(v._ms);
+    if (v instanceof Timestamp) return v._ms === Infinity ? null : new Timestamp(v._ms);   // Infinity = 아직 저장되지 않은 서버 시각
     if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clone(x)]));
     return v;
   };
   // 쓰기 값 적용: 서버 시각·지우기·더하기
+  let pendingTs = false;
+  const held = [];
+  window.__FAKE_FB_RELEASE = () => held.splice(0).forEach(done => done());
   const applyValue = (old, v) => {
-    if (v && v[SPECIAL] === 'ts') return Timestamp.now();
+    if (v && v[SPECIAL] === 'ts') return pendingTs ? new Timestamp(Infinity) : Timestamp.now();
     if (v && v[SPECIAL] === 'inc') return (typeof old === 'number' ? old : 0) + v.n;
     if (v && v[SPECIAL] === 'union') return [...(Array.isArray(old) ? old : []), ...v.a.filter(x => !(old || []).includes(x))];
     if (v && v[SPECIAL] === 'remove') return (Array.isArray(old) ? old : []).filter(x => !v.a.includes(x));
@@ -104,7 +109,7 @@
     return x === y ? 0 : x == null ? -1 : y == null ? 1 : x < y ? -1 : 1;
   };
 
-  function query(coll, wheres = [], orders = [], lim = 0) {
+  function query(coll, wheres = [], orders = [], lim = 0) {   // lim: 앞에서 n개, 음수면 뒤에서 n개(limitToLast)
     const run = () => {
       let list = [...docs.keys()].filter(p => parentOf(p) === coll);
       for (const [f, op, v] of wheres) {
@@ -126,7 +131,7 @@
         return a < b ? -1 : a > b ? 1 : 0;
       });
       if (orders.length) list = list.filter(p => orders.every(([f]) => field(docs.get(p), f) !== undefined));
-      return lim ? list.slice(0, lim) : list;
+      return lim < 0 ? list.slice(lim) : lim ? list.slice(0, lim) : list;
     };
     const snapOf = (paths, changes) => {
       const ds = paths.map(p => docSnap(p));
@@ -139,6 +144,7 @@
       where: (f, op, v) => query(coll, [...wheres, [f, op, v]], orders, lim),
       orderBy: (f, dir) => query(coll, wheres, [...orders, [f, dir || 'asc']], lim),
       limit: n => query(coll, wheres, orders, n),
+      limitToLast: n => query(coll, wheres, orders, -n),
       get: () => new Promise((res, rej) => later(() => failGet.has(coll) ? rej(fbErr('permission-denied')) : res(snapOf(run())))),
       onSnapshot(...args) {
         const { next, error } = observer(args);
@@ -182,9 +188,16 @@
     });
   }
   function docRef(path) {
-    const write = (kind, fn) => new Promise((res, rej) => later(() => {
-      try { fn(); writes.push([kind, path]); notify(path); res(); } catch (e) { rej(e); }
-    }));
+    const write = (kind, fn) => new Promise((res, rej) => {
+      const done = () => { try { fn(); writes.push([kind, path]); notify(path); res(); } catch (e) { rej(e); } };
+      const block = window.__FAKE_FB_BLOCK;
+      if (!block || !new RegExp(block.re).test(path)) return later(done);
+      const before = docs.get(path);   // 저장되기 전에 화면에 먼저 보이는 모습
+      pendingTs = true; try { fn(); } finally { pendingTs = false; }
+      notify(path);
+      if (block.how === 'hold') { held.push(done); return; }
+      setTimeout(() => { if (before === undefined) docs.delete(path); else docs.set(path, before); rej(fbErr('permission-denied')); notify(path); }, 50);
+    });
     return {
       id: path.split('/').pop(), path,
       get parent() { return collRef(parentOf(path)); },
@@ -209,7 +222,7 @@
   const firestore = { collection: collRef, doc: docRef, settings() {}, enablePersistence: () => Promise.resolve() };
 
   // ── 로그인 ─────────────────────────────────────────
-  const makeUser = u => Object.assign({
+  const makeUser = u => Object.assign({   // 메신저 앱은 이메일 로그인 회원(uid 'teacher-…')도 그대로 쓴다
     uid: newId(), email: null, displayName: null, emailVerified: false, isAnonymous: false, providerData: [],
     getIdToken: () => Promise.resolve('fake-id-token'), reload: () => Promise.resolve(),
   }, u);

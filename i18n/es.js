@@ -327,7 +327,6 @@ I18N_PACK("es",{
 "잠시 쉬었다가 다시 말을 걸어주세요 (사용 한도)":"Espera un poco antes de seguir (límite alcanzado)",
 "AI 테스터가 답하지 못했어요":"El probador IA no pudo responder",
 "스티커":"Sticker",
-"스티커를 보내지 못했어요. 다시 시도해요":"No se pudo enviar el sticker. Inténtalo de nuevo",
 "20MB 이하 파일만 가능해요":"Solo archivos de 20 MB o menos",
 "파일 업로드 중...":"Subiendo archivo...",
 "파일 전송 완료!":"¡Archivo enviado!",
@@ -899,6 +898,11 @@ I18N_PACK("es",{
 "원래 이름: {name}":"Nombre original: {name}",
 "원래 이름으로 되돌리기":"Restaurar el nombre original",
 "이름을 바꿨어요 (나만 보여요)":"Nombre cambiado (solo tú lo ves)",
-"원래 이름으로 되돌렸어요":"Nombre original restaurado"
+"원래 이름으로 되돌렸어요":"Nombre original restaurado",
+"보내지 못했어요":"No se envió",
+"보내지 못한 메시지가 있어요":"Tienes un mensaje sin enviar",
+"아직 보내지 못했어요. 연결되면 자동으로 보내요":"Aún no se ha enviado. Se enviará solo al recuperar la conexión",
+"보내지 못한 이 메시지를 삭제할까요?":"¿Eliminar este mensaje sin enviar?",
+"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"No se envió. Termina esta pantalla y reenvíalo desde el chat"
 }
 });

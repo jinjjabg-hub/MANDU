@@ -327,7 +327,6 @@ I18N_PACK("da",{
 "잠시 쉬었다가 다시 말을 걸어주세요 (사용 한도)":"Vent lidt, før du skriver mere (grænse nået)",
 "AI 테스터가 답하지 못했어요":"AI-testeren kunne ikke svare",
 "스티커":"Klistermærke",
-"스티커를 보내지 못했어요. 다시 시도해요":"Kunne ikke sende klistermærket. Prøv igen",
 "20MB 이하 파일만 가능해요":"Kun filer på 20 MB eller mindre",
 "파일 업로드 중...":"Uploader fil...",
 "파일 전송 완료!":"Fil sendt!",
@@ -899,6 +898,11 @@ I18N_PACK("da",{
 "원래 이름: {name}":"Oprindeligt navn: {name}",
 "원래 이름으로 되돌리기":"Gendan det oprindelige navn",
 "이름을 바꿨어요 (나만 보여요)":"Omdøbt (kun synligt for dig)",
-"원래 이름으로 되돌렸어요":"Oprindeligt navn gendannet"
+"원래 이름으로 되돌렸어요":"Oprindeligt navn gendannet",
+"보내지 못했어요":"Ikke sendt",
+"보내지 못한 메시지가 있어요":"Du har en besked, der ikke er sendt",
+"아직 보내지 못했어요. 연결되면 자동으로 보내요":"Ikke sendt endnu. Sendes automatisk, når der er forbindelse igen",
+"보내지 못한 이 메시지를 삭제할까요?":"Slet denne usendte besked?",
+"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"Ikke sendt. Afslut denne skærm for at sende den igen fra chatten"
 }
 });

@@ -1,7 +1,8 @@
 // 앱 화면 브라우저 검사 — 실제 브라우저(Chromium)로 첫 화면들을 열어 오류 없이 뜨는지 본다.
 // 사용: (tests/frontend 에서) npm install && npx playwright install chromium && node smoke.mjs
 //       node smoke.mjs app / node smoke.mjs class — 메신저 앱만 / 만두 클래스만 (만두 클래스는 인터넷 없이도 돈다)
-// 메신저 앱: 로그인이 필요한 화면은 검사하지 않는다(테스트 계정 없음). 서버 연결 오류(네트워크·CORS)는 환경 탓이라 무시한다.
+// 메신저 앱: 첫 화면들은 진짜 Firebase 로(서버 연결 오류(네트워크·CORS)는 환경 탓이라 무시한다),
+//           로그인한 뒤 메시지 보내기는 가짜 Firebase(fake-firebase.js)로 본다(MSG_CASES, 감사 ST-01).
 // 만두 클래스(class/): 진짜 Firebase·서버 대신 가짜(fake-firebase.js)를 넣어 로그인 뒤 화면까지 본다 — 맨 아래.
 import http from 'http';
 import fs from 'fs';
@@ -102,7 +103,7 @@ for (const c of ONLY === 'class' ? [] : CASES) {
     if (JSON.stringify(rx) !== JSON.stringify(want)) why.push(`공감 결과 ${JSON.stringify(rx)} (기대: ${JSON.stringify(want)})`);
   }
   if (c.oneScreen) {
-    const one = await page.evaluate(() => {
+    const one = await page.evaluate(async () => {
       const recs = [], asked = [], docs = [], ended = [], room = 'guest_c1_shop', time = firebase.firestore.Timestamp.now();
       window.SpeechRecognition = class { start() { recs.push(this); } stop() { this.onend(); } abort() {} };
       window.requestSendTranslate = (r, id, text, src) => { asked.push(src + ':' + text); };
@@ -125,6 +126,7 @@ for (const c of ONLY === 'class' ? [] : CASES) {
       translated({ en: 'How <i>spicy</i>?' }); say('Medium, please.'); translated({ ko: '중간 맛으로 주세요.' });
       const bubbles = [...document.querySelectorAll('#one-screen .one-list .one-msg')].map(e => e.classList[1] + ': ' + [...e.querySelectorAll('.one-who,.one-orig,.one-tr')].map(x => x.textContent).join(' / '));
       const from = docs.map(x => x.d.uid + (x.d.spokenBy ? '→' + x.d.spokenBy : '')).join();
+      await new Promise(r => setTimeout(r, 0));                            // 번역 요청은 저장됐다는 답을 받은 뒤에 (js/outbox.js)
       closeOneScreen(); const closed = !document.getElementById('one-screen');
       // 손님 폰: 단추는 없고, 끝났다는 표시가 오면 저장 안내가 한 번만 뜬다
       isGuest = true; currentUser = { uid: 'c1', isAnonymous: true };
@@ -328,17 +330,83 @@ const CLASS_CASES = [
         .catch(async () => { throw new Error(`빈 자막 안내 "${await page.textContent('#empty')}" (기대: "⏸ Paused")`); });
     } },
 ];
-for (const c of ONLY === 'app' ? [] : CLASS_CASES) {
+
+// ── 메신저 앱: 메시지 보내기 (감사 ST-01) ────────────────────────────
+// 저장이 안 되면 쓴 글이 남고 다시 보낼 수 있는지, 보내는 동안 방을 옮겨도 다른 방에 섞이지 않는지 (js/outbox.js)
+const ME = 'teacher-me';   // 가짜 Firebase 의 이메일 로그인 회원 번호 (me@…)
+const dm = (other, name) => ({ type: 'dm', members: [ME, other], memberNames: { [ME]: '나', [other]: name }, memberPhotos: {}, memberLangs: { [ME]: 'ko', [other]: 'en' },
+  lastMessage: '처음', lastMessageUid: other, lastMessageTime: { __ts: T0 - 60e3 } });
+const MSG_DOCS = {
+  ['users/' + ME]: { uid: ME, manduid: 'me-test', displayName: '나', trLang: 'ko' },
+  'rooms/room-a': dm('a', '에이'), 'rooms/room-b': dm('b', '비'),
+};
+const LONG = '내일 오후 5시에 예약했는데 3명으로 바꿀 수 있을까요? <b>땅콩</b> 알레르기가 있어요.';
+const fbDoc = (page, p) => page.evaluate(async x => (await db.doc(x).get()).data(), p);
+const block = (page, how) => page.evaluate(h => { window.__FAKE_FB_BLOCK = h && { re: '^rooms/[^/]+/messages/', how: h }; }, how);
+const sent = srv => srv.calls.filter(x => /^\/api\/(messages\/translate|notify) /.test(x)).map(x => x.replace(/ .*"room(?:Id)?":"([^"]+)".*/, ' $1')).sort().join();
+async function openChat(page, room, name) {
+  await page.evaluate(([r, n]) => openRoom(r, n, '', false), [room, name]);
+  await page.waitForFunction(r => currentRoomId === r && document.getElementById('chat-screen').style.display === 'flex' && _currentRoomData, room, { timeout: 8000 });
+}
+async function loginApp(page) {
+  await page.waitForFunction(() => document.getElementById('login-screen').style.display === 'flex', null, { timeout: 8000 });
+  await page.evaluate(() => auth.signInWithEmailAndPassword('me@example.com', 'test-password'));
+  await page.waitForFunction(() => document.getElementById('main-screen').style.display === 'flex', null, { timeout: 8000 })
+    .catch(() => { throw new Error('로그인했는데 대화 목록 화면이 안 뜸'); });
+}
+const failedTexts = page => page.evaluate(() => [...document.querySelectorAll('.msg-failed .msg-bubble')].map(e => e.textContent));
+const MSG_CASES = [
+  { name: '메시지 저장이 거절되면 → 글이 남고(앱을 다시 켜도) [다시 보내기]로 한 번만 보내짐', path: '/', app: true, allowReports: /메시지\] 저장 실패/,
+    async run(page, srv) {
+      await loginApp(page); await openChat(page, 'room-a', '에이');
+      await block(page, 'deny');
+      await page.fill('#msg-input', LONG); await page.click('.send-btn');
+      const failed = () => page.waitForSelector('.msg-failed', { timeout: 8000 }).catch(() => { throw new Error('저장이 거절됐는데 "보내지 못했어요"가 안 보임(글이 사라짐)'); });
+      await failed();
+      expect((await failedTexts(page)).join() === LONG, `남은 글 "${await failedTexts(page)}" (기대: 쓴 그대로)`);
+      expect(await page.locator('#messages .msg-wrap').count() === 1, '보낸 것처럼 보이는 말풍선이 같이 남아 있음');
+      expect(!sent(srv), `저장되지 않았는데 번역·알림을 요청함: ${sent(srv)}`);
+      // 앱을 껐다 켜도 남아 있고, 대화 목록에서도 보인다
+      await page.reload({ waitUntil: 'load' }); await loginApp(page);
+      await page.waitForSelector('.room-last.unsent', { timeout: 8000 }).catch(() => { throw new Error('대화 목록에 "보내지 못한 메시지가 있어요"가 없음'); });
+      await openChat(page, 'room-a', '에이'); await failed();
+      expect(Object.keys(await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-mid]')].map(e => [e.dataset.mid, 1])))).length === 0, '앱을 다시 켰을 때 저절로 보내짐(사용자가 눌러야 함)');
+      await page.locator('.msg-out-fail button').first().click();
+      await page.waitForFunction(() => !document.querySelector('.msg-failed') && !localStorage.getItem('mandu_outbox_teacher-me'), null, { timeout: 8000 })
+        .catch(() => { throw new Error('[다시 보내기]를 눌러도 보내지지 않음'); });
+      const msgs = await page.evaluate(async () => (await db.collection('rooms/room-a/messages').get()).docs.map(d => d.data().text));
+      expect(msgs.join('|') === LONG, `저장된 메시지 ${JSON.stringify(msgs)} (기대: 1개)`);
+      expect(sent(srv) === '/api/messages/translate room-a,/api/notify room-a', `번역·알림 요청 "${sent(srv)}" (기대: 그 방으로 1번씩)`);
+      expect((await fbDoc(page, 'rooms/room-a')).lastMessage === LONG, '방 미리보기가 바뀌지 않음');
+    } },
+  { name: '느린 인터넷에서 보내는 동안 다른 방으로 옮겨도 → 글·미리보기·알림이 처음 방으로만', path: '/', app: true,
+    async run(page, srv) {
+      await loginApp(page); await openChat(page, 'room-a', '에이');
+      await block(page, 'hold');
+      await page.fill('#msg-input', '에이에게만 하는 말'); await page.click('.send-btn');
+      await page.waitForSelector('.read-receipt.sending .ms', { state: 'attached', timeout: 8000 }).catch(() => { throw new Error('1초가 지나도 보내는 중 표시(시계)가 없음'); });
+      await openChat(page, 'room-b', '비');
+      await block(page, ''); await page.evaluate(() => window.__FAKE_FB_RELEASE());
+      await page.waitForFunction(() => !localStorage.getItem('mandu_outbox_teacher-me'), null, { timeout: 8000 });
+      await page.waitForTimeout(300);
+      const [a, b] = [await fbDoc(page, 'rooms/room-a'), await fbDoc(page, 'rooms/room-b')];
+      expect(a.lastMessage === '에이에게만 하는 말' && b.lastMessage === '처음', `미리보기: 에이 "${a.lastMessage}" · 비 "${b.lastMessage}" (기대: 비 방은 그대로)`);
+      expect(sent(srv) === '/api/messages/translate room-a,/api/notify room-a', `번역·알림 요청 "${sent(srv)}" (기대: 에이 방으로만)`);
+      expect(!(await page.textContent('#messages')).includes('에이에게만'), '비 방 화면에 에이에게 쓴 글이 보임');
+    } },
+];
+
+for (const c of [...(ONLY === 'class' ? [] : MSG_CASES), ...(ONLY === 'app' ? [] : CLASS_CASES)]) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errs = [], missing = [], strange = [], reports = [];
   // 가짜 서버가 받은 수업 만들기 요청 · 늦게 답하기(gate: 검사가 release() 할 때까지 답을 미룬다)
-  const srv = { creates: [], reports, release: () => {} };
+  const srv = { creates: [], reports, calls: [], release: () => {} };
   const gate = c.gate ? new Promise(r => { srv.release = r; }) : null;
   page.on('pageerror', e => errs.push('스크립트 오류: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !(c.allowConsole && c.allowConsole.test(m.text()))) errs.push('콘솔 오류: ' + m.text().slice(0, 200)); });
   page.on('response', r => { if (r.url().startsWith(BASE) && r.status() >= 400) missing.push(r.url().slice(BASE.length) + ' ' + r.status()); });
-  await ctx.addInitScript(docs => { window.__FAKE_FB = { docs }; }, CLASS_DOCS);
+  await ctx.addInitScript(docs => { window.__FAKE_FB = { docs }; }, c.app ? MSG_DOCS : CLASS_DOCS);
   if (c.init) await ctx.addInitScript(c.init);
   if (c.clock) await page.clock.install();   // 시간을 앞으로 감아 볼 수 있게(page.clock.fastForward)
   // 바깥 주소는 모두 여기서 답한다 — 화면이 새 바깥 주소를 부르기 시작하면 '모르는 바깥 주소'로 알려 준다
@@ -349,7 +417,10 @@ for (const c of ONLY === 'app' ? [] : CLASS_CASES) {
     if (u.host === 'www.gstatic.com' && /\/firebase-(auth|firestore)-compat\.js$/.test(u.pathname)) return js('');
     if (u.host === 'js.sentry-cdn.com') return js('');
     if (u.host === 'cdnjs.cloudflare.com' && u.pathname.includes('/qrcodejs/')) return js(FAKE_QR);
+    if (c.app && /^fonts\./.test(u.host)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    if (c.app && u.host === 'www.gstatic.com') return js('');   // 푸시 알림(messaging) — 없어도 앱은 돈다
     if (u.host === 'mandu-server.onrender.com') {
+      srv.calls.push(u.pathname + ' ' + (route.request().postData() || ''));
       const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
       if (u.pathname === '/api/errors/report') reports.push((route.request().postData() || '').slice(0, 300));
       // 수업 만들기(감사 SC-02): 진짜 서버처럼 수업 문서를 넣고 코드를 답한다 — 케이스의 createReply 가 있으면 그 답(거절·오류)
@@ -364,7 +435,7 @@ for (const c of ONLY === 'app' ? [] : CLASS_CASES) {
           { owner: 'teacher-prof', title: body.title || '', status: 'ready', createdAt: now, updatedAt: now, ...(body.allowSave === false ? { allowSave: false } : {}) }]);
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: NEW_CODE }), headers: CORS });
       }
-      const ok = ['/api/ping', '/api/class/can-teach', '/api/errors/report', '/api/class/create'].includes(u.pathname);
+      const ok = c.app || ['/api/ping', '/api/class/can-teach', '/api/errors/report', '/api/class/create'].includes(u.pathname);
       if (!ok) strange.push(u.pathname);
       return route.fulfill({ status: ok ? 200 : 404, contentType: 'application/json', body: JSON.stringify({ ok }),
         headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } });

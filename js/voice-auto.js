@@ -204,7 +204,8 @@ function _vaSend(text){
       const done=sendMessage();
       input.value=typed;autoResize(input);
       _vaCount('talk_chat_sent');_vaTouch();
-      return done;
+      // 저장을 기다리지 않는다 — 인터넷이 끊겨 있으면 다음 문장들이 여기서 멈춰 있다가 앱을 닫을 때 사라졌다. 순서는 Firestore 가 지킨다
+      Promise.resolve(done).then(function(ok){if(ok===false)_vaCount('talk_chat_err');});
     }).catch(function(e){console.warn('자동 보내기 실패:',e);_vaCount('talk_chat_err');});
   });
 }

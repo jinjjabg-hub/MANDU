@@ -191,6 +191,7 @@ function _trTimer(w,b,d,myLang,mine,ms){
 function _trShowRetry(w,b,d,myLang,mine){
   const m=w._trMsg||d;
   if(w._tr||m.trDone||m.untranslated||m.deleted||m.text!==d.text)return;   // 그 사이 번역이 왔거나 글이 바뀌었다
+  if(outboxPending(d._id)){_trTimer(w,b,d,myLang,mine,TR_WAIT_MS);return;}   // 메시지가 아직 저장되지 않았다 — 번역 실패가 아니다 (js/outbox.js)
   let line=w.querySelector('.msg-translated');
   if(!line){line=document.createElement('div');w.appendChild(line);}
   _trFailLine(line,function(){_retrySendTranslate(w,b,line,d,myLang,mine);});

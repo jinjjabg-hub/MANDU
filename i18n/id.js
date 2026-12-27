@@ -327,7 +327,6 @@ I18N_PACK("id",{
 "잠시 쉬었다가 다시 말을 걸어주세요 (사용 한도)":"Tunggu sebentar sebelum lanjut (batas tercapai)",
 "AI 테스터가 답하지 못했어요":"Penguji AI tidak bisa membalas",
 "스티커":"Stiker",
-"스티커를 보내지 못했어요. 다시 시도해요":"Tidak bisa mengirim stiker. Coba lagi",
 "20MB 이하 파일만 가능해요":"Hanya file 20MB atau lebih kecil",
 "파일 업로드 중...":"Mengunggah file...",
 "파일 전송 완료!":"File terkirim!",
@@ -899,6 +898,11 @@ I18N_PACK("id",{
 "원래 이름: {name}":"Nama asli: {name}",
 "원래 이름으로 되돌리기":"Kembalikan nama asli",
 "이름을 바꿨어요 (나만 보여요)":"Nama diubah (hanya Anda yang melihat)",
-"원래 이름으로 되돌렸어요":"Nama asli dikembalikan"
+"원래 이름으로 되돌렸어요":"Nama asli dikembalikan",
+"보내지 못했어요":"Tidak terkirim",
+"보내지 못한 메시지가 있어요":"Ada pesan yang belum terkirim",
+"아직 보내지 못했어요. 연결되면 자동으로 보내요":"Belum terkirim. Akan terkirim otomatis saat tersambung lagi",
+"보내지 못한 이 메시지를 삭제할까요?":"Hapus pesan yang belum terkirim ini?",
+"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"Tidak terkirim. Selesaikan layar ini untuk mengirim ulang dari chat"
 }
 });

@@ -199,6 +199,7 @@ function loadRooms(){
         list.innerHTML='<div class="empty-state"><div class="empty-emoji">'+MANDU_LOGO_HTML+'</div><div class="empty-title">'+t('chats_empty_title')+'</div><div class="empty-desc">'+t('chats_empty_desc')+'</div></div>';
         return;
       }
+      const unsent=outboxFailedRooms();   // 보내지 못한 글이 있는 방 (js/outbox.js)
       docs.forEach(function(doc){
         const r=doc.data();
         const isGroup=r.type==='group';
@@ -208,12 +209,14 @@ function loadRooms(){
         const rb=r.readBy||{};const mr=rb[currentUser.uid];
         const isUnread=r.lastMessageTime&&r.lastMessageUid&&r.lastMessageUid!==currentUser.uid&&(!mr||r.lastMessageTime.toMillis()>mr.toMillis());
         const pLang=partnerUid&&usersMap[partnerUid]?localStorage.getItem('mandu_lang_'+partnerUid)||'':null;
+        const last=unsent[doc.id]?'<span class="ms">error</span>'+_L('보내지 못한 메시지가 있어요','You have an unsent message')
+          :r.lastMessage?_esc(_previewText(r)):r.lastMessageDeleted?_esc(_msgDeletedLabel()):t('chat_start_hint');
         const item=document.createElement('div');
         item.className='room-item';
         item.innerHTML=
           '<div class="av-wrap"><div class="av">'+(_safeUrl(photo)?'<img src="'+_esc(_safeUrl(photo))+'" alt="">':( isGroup?'<span class="ms">group</span>':'<span class="ms">person</span>'))+'</div></div>'+
           '<div class="room-info"><div class="room-name-row"><span class="room-name">'+_esc(name)+'</span>'+(isRoomMuted(doc.id)?'<span class="ms" style="font-size:15px;opacity:.5;margin-left:2px;" title="'+_L('알림 꺼짐','Muted')+'">notifications_off</span>':'')+(r.isGuestRoom?'<span class="country-pill">'+t('guest_badge')+'</span>':'')+(r.roomType==='lecture'?'<span class="country-pill">'+t('lecture_badge')+'</span>':'')+(pLang&&!r.isGuestRoom?'<span class="country-pill">'+(LANG_FLAGS[pLang]||'')+' '+pLang.toUpperCase()+'</span>':'')+'</div>'+
-          '<div class="room-last">'+(r.lastMessage?_esc(_previewText(r)):r.lastMessageDeleted?_esc(_msgDeletedLabel()):t('chat_start_hint'))+'</div></div>'+
+          '<div class="room-last'+(unsent[doc.id]?' unsent':'')+'">'+last+'</div></div>'+
           '<div class="room-meta"><span class="room-time">'+formatTime(r.lastMessageTime)+'</span>'+(isUnread?'<span class="unread-badge">'+(r.unreadCount&&r.unreadCount[currentUser.uid]>0?r.unreadCount[currentUser.uid]:'1')+'</span>':'')+'<button class="room-del" title="'+_L('삭제','Delete')+'"><span class="ms">delete</span></button></div>';
         item.querySelector('.room-del').onclick=function(e){e.stopPropagation();deleteRoom(doc.id,name);};
         item.onclick=function(){openRoom(doc.id,name,photo,isGroup);};
@@ -770,7 +773,7 @@ function openRoom(roomId,name,photo,isGroup){
   setTimeout(_checkEdgeToEdge,800);   // 입력창이 가려지는지 확인(위)
   // 알림 허용은 처음 대화방에 들어갈 때 묻는다(가입 직후에 묻지 않음 — js/account.js initFCM)
   try{if(currentUser&&!currentUser.isAnonymous&&!isGuest&&window.Notification&&Notification.permission==='default')initFCM(true);}catch(e){}
-  currentRoomId=roomId;lastMyMsgWrap=null;_currentRoomData=null;
+  currentRoomId=roomId;lastMyMsgWrap=null;_currentRoomData=null;currentRoomMembers=[];   // 앞에 본 방의 멤버가 남아 있지 않게
   if(myHiddenRooms[roomId]){delete myHiddenRooms[roomId];_writeHidden(roomId,false).catch(function(){});} // 삭제했던 방을 다시 열면 목록에 복귀
   _updateChatBell();
   _chatRawName=name;_chatIsGroup=!!isGroup;
@@ -963,6 +966,7 @@ function loadMessages(keepLimit){
       }
       const wasFirst=firstLoad;
       firstLoad=false;
+      outboxOnMessages(roomIdNow);   // 보내지 못한 글을 맨 아래에 [다시 보내기]와 함께 (js/outbox.js)
       oneScreenOnMessages(roomIdNow,snap);   // 한 화면으로 대화가 열려 있으면 같은 대화를 두 언어로 그린다 (js/one-screen.js)
       // '이전 메시지 더 보기'로 다시 불러온 경우엔 맨 위에 머물러 이어서 읽게 한다
       // 공감만 바뀌었으면 맨 아래를 보고 있을 때만 — 지난 대화를 읽는 중에 누가 공감을 눌러도 화면이 튀지 않게
