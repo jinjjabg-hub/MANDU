@@ -12,7 +12,7 @@
 | `style.css` | 앱 디자인 전체 |
 | `i18n.js` | 화면 다국어 문구의 **원본** — `UI_T`(19개 언어: 번체 중국어 zh-TW·터키어 tr 포함), 손님 화면 문구 `GUEST_T`, `_L()` 문구 번역 `L_T`, `_L` 함수, 브라우저 언어 감지(`detectBrowserLang`), 언어 파일 받기(`_i18nLoad` 등). **앱은 이 파일을 직접 불러오지 않는다** |
 | `i18n/` | `i18n.js`에서 **자동으로 만든** 파일(직접 고치지 않는다): `core.js`(한국어·영어 + 함수, `index.html`이 불러옴)와 `<언어>.js` 17개(그 기기에 필요한 언어만 받는다). 만들기: `cd tests/frontend && node i18n-build.mjs` |
-| `js/core.js` | `whenAllLoaded` 장치, 앱 초기화(Firebase 설정), 공통 상태 변수, 주소(URL) 값 읽기, 온보딩, 테마, 아이콘 스타일, 내 링크·QR |
+| `js/core.js` | 여러 화면이 같이 쓰는 도우미(`showToast`·`_esc`·`_safeUrl`·`_serverPost`), `whenAllLoaded` 장치, 앱 초기화(Firebase 설정), 공통 상태 변수, 주소(URL) 값 읽기, 온보딩, 테마, 아이콘 스타일, 내 링크·QR |
 | `js/error-report.js` | 화면 오류를 서버(`/api/errors/report`)로 알리기 — 운영자 화면 "최근 7일 오류"에서 본다. `core.js` 바로 뒤 |
 | `js/account.js` | 만두 ID, 푸시 알림 준비, 이메일 로그인·가입·인증, 회원 탈퇴, 개인정보처리방침, ID 자동 생성, 로그인 상태 처리(`onAuthStateChanged`), 공개 명함, 손님 언어(`_guestLang`) |
 | `js/settings.js` | 카드북 연결 동의, ID 검색 허용, 로그인 후 화면 갱신, 언어 저장(기기 `mandu_lang_{uid}`·`mandu_ui_lang_{uid}` + 회원은 계정 `users/{uid}.trLang`·`uiLang` — 새 휴대폰에서 `restoreAccountLang`이 되살려 이미 번역된 대화를 다시 번역하지 않게 한다), 화면 전환(`show`·`switchTab`) |
@@ -21,8 +21,15 @@
 | `js/store.js` | 매장용 기능, 매장 설정 화면 |
 | `js/photo-translate.js` | 사진 속 글자 번역 |
 | `js/login-extra.js` | 추가 로그인(전화번호·Apple·카카오) |
-| `js/chat.js` | 그룹 초대, 대화방 목록, 친구, 방 만들기, 대화방 열기·메시지, 알림음, 대화 중 멤버 추가 |
-| `sounds/` | 알림음 mp3(만두 차임 + 목소리 5종). `js/chat.js`의 `NOTIF_SOUNDS`가 `file`로 쓰고, 처음 울릴 때 한 번 받아 둔다(못 받으면 기본음). 음원을 바꿀 때는 새 이름으로 넣고 `file`도 바꾼다(같은 이름이면 휴대폰이 예전 소리를 쓸 수 있다). 목소리(`voice`)는 '말하면 바로 보내기'(`js/voice-auto.js`)를 쓰는 동안엔 마이크에 잡히지 않게 기본음으로 바뀐다 |
+| `js/room-invite.js` | 그룹 초대 링크·QR(만들기·공유, 받은 사람이 들어오기). 초대 코드와 멤버 추가는 서버가 한다 |
+| `js/room-list.js` | **대화방 목록**(채팅 탭): 실시간 받기(`loadRooms`, 한 사람당 하나만), 안 읽은 수(`_roomUnread`)·앱 아이콘 숫자, 다른 방 새 메시지 소리, 목록 그리기. 받아 둔 방 정보는 `_cachedRoomData(방)` |
+| `js/friends.js` | **친구 탭**: 친구 프로필 받기(`needFriends`), 친구 추가·숨기기·즐겨찾기, 목록 그리기, 그룹 줄 |
+| `js/room-create.js` | 새 대화 만들기(1:1 `startDM`·그룹 `createRoom`)와 대화 중 멤버 추가(1:1 → 그룹 전환 포함) |
+| `js/room-names.js` | **대화방 제목·사람 이름**: 화면에 보이는 이름은 모두 `_memberLabel`·`_roomTitle`을 거친다(사칭 막기), 대화 상대 목록, 방 이름 바꾸기(나만·모두에게), 이 방에서 내 이름 |
+| `js/chat.js` | **대화방**: 열기(`openRoom`)·뒤로가기, 열어 둔 방 정보 받기(`_watchOpenRoom`), 메시지 받기(`loadMessages` — 바뀐 메시지를 받아 번역·수정·삭제·공감을 그리는 곳으로 넘긴다), 입력창이 가려지는지 확인. 말풍선 그리기는 `js/translate.js` `renderMsg`, 보내기는 `js/outbox.js` |
+| `js/notif-sound.js` | 알림음: 소리 종류(`NOTIF_SOUNDS`), 재생, 고르기(기본·방마다) |
+| `js/lang-detect.js` | 글자를 보고 어느 나라 말인지 짐작하기(`detectLang` — 번역을 건너뛸지 정할 때) |
+| `sounds/` | 알림음 mp3(만두 차임 + 목소리 5종). `js/notif-sound.js`의 `NOTIF_SOUNDS`가 `file`로 쓰고, 처음 울릴 때 한 번 받아 둔다(못 받으면 기본음). 음원을 바꿀 때는 새 이름으로 넣고 `file`도 바꾼다(같은 이름이면 휴대폰이 예전 소리를 쓸 수 있다). 목소리(`voice`)는 '말하면 바로 보내기'(`js/voice-auto.js`)를 쓰는 동안엔 마이크에 잡히지 않게 기본음으로 바뀐다 |
 | `js/translate-base.js` | 플랜별 월 한도, 번역 건너뛰기, 기본 사전, 사용량 |
 | `js/referral.js` | 추천인 제도, 운영자 화면(추천 현황·번역 차감 시뮬레이션 — 그 안에 만두 클래스 수업별 번역 원가 `_appendClassUsage`, 서버 `/api/admin/class-usage`), 날짜 도우미(`getYearMonth` 등) |
 | `js/translate.js` | 번역 결과 저장·계정 백업, 메인 번역 함수, AI 번역 설정, 번역 표시·신고·다시 번역, 링크 미리보기 |
@@ -46,7 +53,7 @@
 | `js/one-screen.js` | **한 화면으로 대화**: QR로 들어온 매장 손님 방 위쪽 단추(가게 주인·직원 기기에만 보임) → 가게 기기 하나를 손님과 같이 보며 번갈아 말하는 큰 화면. 말풍선마다 말한 그대로 + 번역, 아래 말하기 단추 2개(왼쪽 손님 언어·오른쪽 가게 언어) + ⌨. 말이 끝나면 방에 저장(보낼 때 번역 그대로, 차감도 같음) → 번역이 화면에 뜨면 상대 언어 마이크가 자동으로 켜진다. 메시지에 `one:true`, 손님이 한 말이면 `spokenBy`(손님 uid, 보낸 `uid`는 가게) — `firestore.rules` `oneScreenOk`가 가게 쪽만 허용하고, 말한 사람은 `js/translate.js` `_speakerUid`로 본다. 서버도 `spokenBy`를 본다(`mandu-server` `send_translate.py` `_msg_speaker`, `message_delete.py`, `message_edit.py`). 같은 자리라 푸시·알림음 없음(방에 `oneMsgAt`). 끝내면 방에 `oneEndedAt` → 가입 안 한 손님 폰에 '가입하고 대화 저장' 안내(`js/guest-exit.js`). 말하기 단추 글자 `ONE_T`는 번역 언어 전부(자동 검사가 확인). 횟수는 `/api/funnel/event`(`talk_one_*`) |
 | `js/room-keep.js` | **1:1 대화 보관 기간**: 대화방 메뉴(⋮) '대화 보관 기간' — 30일·1년·계속 보관(기본). 줄이려면 지워질 범위를 보여 주고 상대에게 제안 → 상대가 방을 열면 동의·거절, 늘리기·되돌리기는 바로. 서버 `/api/rooms/keep`(`mandu-server` `server/room_keep.py`)가 방의 `keep`·`keepAsk`를 적고(앱은 못 적음, `firestore.rules` `keepSame`), 동의 하루 뒤부터 기간이 지난 메시지를 지운다. 단체방·매장 손님방은 안 됨. 서버 환경변수 `ROOM_KEEP_ON=1`일 때만 메뉴가 보인다(`/api/ping`의 `roomKeep`). 기간을 바꾸면 `ROOM_KEEP_CHOICES`와 서버 `ROOM_KEEP_DAYS`를 함께 |
 | `js/chat-export.js` | **대화 내보내기**: 대화방 메뉴(⋮) '대화 내보내기' → 기간(7일·30일·1년·전체·날짜 직접) → 텍스트 파일(.txt, UTF-8+BOM)을 만들어 저장·공유(아이폰은 공유 창, 카카오톡 등 앱 안 브라우저는 공유 또는 복사). 날짜·시간, 보낸 사람, 원문, 번역문. 내가 볼 수 있는 메시지만(들어온 시각 `joinedAt` 뒤 — `firestore.rules`도 막음, 차단한 사람 글·지운 글 제외). 번역을 새로 하지 않아 글자 차감 없음(저장된 번역이 없으면 '없음'). 파일 하나에 10,000개까지(`EXPORT_MAX`). '법적 증거'라는 식의 표현은 쓰지 않는다 |
-| `js/peer-nick.js` | **나만 보는 상대 이름(별명)**: 대화방 메뉴(⋮)·대화 상대 목록·친구 옆 ⋮에서 바꾼다. 내 문서 `users/{내 uid}.peerNicks`에만 적어 상대는 볼 수 없고 알림도 없다(단체방 이름은 예전부터 있던 `roomNames`, `js/chat.js` `saveRoomRename`). 화면의 사람 이름은 `js/chat.js` `_memberLabel`·`_roomTitle`, 친구는 `_friendName`을 거친다. 휴대폰 알림 제목은 서버 `server/notify.py`가 바꾼다. **남이 볼 수 있는 곳(방 문서에 적는 이름·초대 화면·내보낸 파일·한 화면으로 대화)에는 별명을 쓰지 않는다** — `{orig:true}`. 검색(돋보기)에서 별명·원래 이름·방 이름으로 대화방 찾기(`_searchRooms`) |
+| `js/peer-nick.js` | **나만 보는 상대 이름(별명)**: 대화방 메뉴(⋮)·대화 상대 목록·친구 옆 ⋮에서 바꾼다. 내 문서 `users/{내 uid}.peerNicks`에만 적어 상대는 볼 수 없고 알림도 없다(단체방 이름은 예전부터 있던 `roomNames`, `js/room-names.js` `saveRoomRename`). 화면의 사람 이름은 `js/room-names.js` `_memberLabel`·`_roomTitle`, 친구는 `_friendName`을 거친다. 휴대폰 알림 제목은 서버 `server/notify.py`가 바꾼다. **남이 볼 수 있는 곳(방 문서에 적는 이름·초대 화면·내보낸 파일·한 화면으로 대화)에는 별명을 쓰지 않는다** — `{orig:true}`. 검색(돋보기)에서 별명·원래 이름·방 이름으로 대화방 찾기(`_searchRooms`) |
 | `js/app-start.js` | 약관·환불·해지 안내, 서버 깨우기(10분 넘게 쉬었다 돌아올 때 포함 `wakeServerIfIdle`), **앱 시작 코드**(페이지를 열면 바로 실행), 서비스 워커 등록 |
 | `js/pwa.js` | 앱 설치 유도 배너(로그인 화면 단추를 덮지 않게 자리를 비워 둔다 — `body.install-banner`) |
 | `js/ready.js` | **맨 마지막 파일.** `whenAllLoaded`로 미뤄 둔 일(로그인 상태 처리 등)을 실행 |
@@ -62,7 +69,7 @@
 ## 코드를 넣을 때 규칙
 
 1. **기존 기능을 고칠 때**: 위 표에서 그 기능의 파일을 찾아 그 파일에서 고친다.
-2. **새 기능을 넣을 때**: 어느 정도 크기(함수 여러 개, 수십 줄 이상)면 `js/`에 새 파일을 만든다. 작은 것은 가장 관련 있는 파일에 넣는다.
+2. **새 기능을 넣을 때**: 어느 정도 크기(함수 여러 개, 수십 줄 이상)면 `js/`에 새 파일을 만든다. 작은 것은 가장 관련 있는 파일에 넣는다. 넣으려는 파일이 400줄을 넘으면 기능별로 나눌 수 있는지 먼저 본다(감사 CQ-01).
 3. **새 파일을 만들면 함께 할 일**
    - `index.html`의 `<script src="js/….js?v=1">` 목록에 추가한다. **순서가 중요하다** — 아래 "불러오는 순서" 참고.
    - `sw.js`의 `ASSETS` 목록에 추가하고 `CACHE` 버전 숫자를 올린다.
@@ -85,7 +92,7 @@
 
 ## 사람이 입력한 글을 화면에 넣을 때
 
-이름·메시지·파일 이름·매장 안내 글처럼 사용자가 쓴 값은 `textContent`로 넣거나, HTML 문자열에 넣을 때는 `_esc()`(`js/chat.js`)로 감싼다.
+이름·메시지·파일 이름·매장 안내 글처럼 사용자가 쓴 값은 `textContent`로 넣거나, HTML 문자열에 넣을 때는 `_esc()`(`js/core.js`)로 감싼다.
 주소(사진·링크)는 `_safeUrl()`·`_safeHttpsUrl()`을 거친다. 안 하면 다른 사람 화면에서 남의 코드가 실행될 수 있다(XSS).
 
 ## 데이터베이스(Firestore)를 읽고 쓸 때 (감사 PF-01)

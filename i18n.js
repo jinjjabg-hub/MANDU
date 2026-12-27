@@ -3193,7 +3193,7 @@ const L_T_GUEST_SHARE={
 };
 Object.keys(L_T_GUEST_SHARE).forEach(function(k){Object.keys(L_T_GUEST_SHARE[k]).forEach(function(l){L_T[l]=L_T[l]||{};L_T[l][k]=L_T_GUEST_SHARE[k][l];});});
 
-// 대화방 이름(js/chat.js): 방마다 내 이름(별명), 방 이름을 모두에게 바꾸기 — _L 문구, 한국어 문구가 키
+// 대화방 이름(js/room-names.js): 방마다 내 이름(별명), 방 이름을 모두에게 바꾸기 — _L 문구, 한국어 문구가 키
 const L_T_ROOMNAME={
 "모든 멤버에게도 바꾸기":{"ja":"メンバー全員に変更","zh":"为所有成员更改","zh-TW":"為所有成員更改","es":"Cambiar para todos","fr":"Modifier pour tout le monde","de":"Für alle ändern","vi":"Đổi cho mọi người","th":"เปลี่ยนให้ทุกคน","mn":"Бүх гишүүнд өөрчлөх","hi":"सभी के लिए बदलें","pt":"Alterar para todos","ar":"التغيير للجميع","id":"Ubah untuk semua","it":"Cambia per tutti","da":"Skift for alle","ru":"Изменить для всех","tr":"Herkes için değiştir"},
 "방 이름을 모두에게 바꿨어요":{"ja":"全員のチャット名を変更しました","zh":"已为所有人更改聊天名称","zh-TW":"已為所有人更改聊天名稱","es":"Nombre del chat cambiado para todos","fr":"Discussion renommée pour tout le monde","de":"Chat für alle umbenannt","vi":"Đã đổi tên cuộc trò chuyện cho mọi người","th":"เปลี่ยนชื่อแชทให้ทุกคนแล้ว","mn":"Чатын нэрийг бүгдэд өөрчиллөө","hi":"सभी के लिए चैट का नाम बदल दिया गया","pt":"Nome do chat alterado para todos","ar":"تم تغيير اسم الدردشة للجميع","id":"Nama obrolan diubah untuk semua","it":"Chat rinominata per tutti","da":"Chatten er omdøbt for alle","ru":"Чат переименован для всех","tr":"Sohbet herkes için yeniden adlandırıldı"},

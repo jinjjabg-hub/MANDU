@@ -234,7 +234,7 @@ function _storeAddQuick(){
 function _storeRenderStaff(){
   const list=document.getElementById('store-staff-list');if(!list)return;
   list.innerHTML='';
-  _watchProfiles(_storeDraft.staff);needFriends();   // 다 받으면 _scheduleFriendRender 가 다시 그린다 (js/chat.js)
+  _watchProfiles(_storeDraft.staff);needFriends();   // 다 받으면 _scheduleFriendRender 가 다시 그린다 (js/friends.js)
   const friends=_knownUsers().filter(function(u){return myContactUids.has(u.uid)||_storeDraft.staff.indexOf(u.uid)>=0;});
   if(!friends.length&&_friendsLoading()){list.innerHTML=_friendsLoadingHtml();return;}
   if(!friends.length){list.innerHTML='<div class="store-sec-desc">'+_L('먼저 친구 탭에서 직원을 친구로 추가해 주세요.','Add your staff as friends first.')+'</div>';return;}

@@ -1,7 +1,7 @@
 // MANDU — 손님 링크·QR(?u=·?host=·?join=)의 첫 화면: 가게 찾기, "바로 대화 시작하기", 안 될 때 이유별 안내 (감사 ST-03)
 // 왜: 없는 링크와 인터넷 연결 실패가 똑같이 이름 자리에 '—', 누르면 '오류가 발생했어요'로만 보여서, 손님은 새 QR을 받아야 하는지
 //     인터넷을 확인해야 하는지 알 수 없었다. 전에 왔던 손님은 아예 빈 화면이었다 → 이유와 다음에 할 일을 말해 준다.
-// 그룹 초대(?join=)의 서버 요청은 js/chat.js loadInviteInfo·joinByInvite 가 하고, 화면 상태는 여기 _setGuestState 로 알린다.
+// 그룹 초대(?join=)의 서버 요청은 js/room-invite.js loadInviteInfo·joinByInvite 가 하고, 화면 상태는 여기 _setGuestState 로 알린다.
 
 // 상태: wait 찾는 중 · ok 찾음 · none 없는 링크 · expired 만료된 초대 · fail 연결 안 됨. 못 들어가는 상태에서 감출 것은 style.css '#guest-screen.stuck'
 let _guestState='',_guestName='';           // _guestName: 찾은 가게·방 이름

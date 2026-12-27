@@ -264,7 +264,7 @@ function switchTab(tab){
       history.replaceState({manduScreen:'main',tab:tab},'');
     }
   }
-  if(tab==='friends')needFriends();   // 친구 프로필은 친구 탭을 처음 열 때 받는다 (js/chat.js)
+  if(tab==='friends')needFriends();   // 친구 프로필은 친구 탭을 처음 열 때 받는다 (js/friends.js)
   if(tab==='settings')renderUsageUI();
   if(tab==='discover')loadDiscover();
 }

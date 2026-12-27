@@ -57,7 +57,7 @@ function oneScreenCan(data){
   const me=currentUser&&!currentUser.isAnonymous?currentUser.uid:'';
   return !!(me&&data&&data.storeUid&&data.customerUid&&data.customerUid!==me&&(data.storeUid===me||(data.staff||[]).indexOf(me)>=0));
 }
-// 방의 마지막 글이 한 화면 대화에서 남긴 것인지 (방 목록의 소리·미리보기 이름 — js/chat.js)
+// 방의 마지막 글이 한 화면 대화에서 남긴 것인지 (방 목록의 소리·미리보기 이름 — js/room-list.js)
 function oneScreenLast(r){return !!(r&&r.oneMsgAt)&&_tsMs(r.oneMsgAt)===_tsMs(r.lastMessageTime);}
 
 // 방을 열 때·방 정보가 바뀔 때마다 (js/chat.js openRoom). data 없음 = 방금 열어서 아직 모름

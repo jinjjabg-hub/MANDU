@@ -193,7 +193,7 @@ function outboxRetry(e){
   _outBubbleOff(e.id);
   _outTry(e);   // 말풍선은 js/chat.js 가 새 메시지로 받아 다시 그린다
 }
-// 보내지 못한 글이 있는 방 {방: 1} — 대화 목록 표시용 (js/chat.js loadRooms)
+// 보내지 못한 글이 있는 방 {방: 1} — 대화 목록 표시용 (js/room-list.js loadRooms)
 function outboxFailedRooms(){
   const out={};
   if(currentUser)_outAll(currentUser.uid).forEach(function(e){if(!outboxPending(e.id))out[e.room]=1;});

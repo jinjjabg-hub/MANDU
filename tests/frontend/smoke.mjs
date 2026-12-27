@@ -535,7 +535,7 @@ const GUEST_CASES = [
       same(await guestSees(page, 'This invite link has expired'), { notice: 'Please ask the person who invited you for a new link.', name: false, start: false });
       await page.clock.install(); srv.down = true;
       await page.evaluate(() => { loadGuestLink(); });
-      for (let i = 0; i < 4; i++) { await page.waitForTimeout(150); await page.clock.fastForward(6000); }   // 서버가 잠든 경우를 위해 세 번 다시 해 본다(js/chat.js _serverPost)
+      for (let i = 0; i < 4; i++) { await page.waitForTimeout(150); await page.clock.fastForward(6000); }   // 서버가 잠든 경우를 위해 세 번 다시 해 본다(js/core.js _serverPost)
       same(await guestSees(page, "Couldn't connect"), { notice: 'Check your internet connection and try again.', name: false, start: 'Try again' });
     } },
 ];

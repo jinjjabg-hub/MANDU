@@ -2,19 +2,19 @@
 // index.html에서 불러오는 순서가 중요하다(CLAUDE.md 참고). 이 파일은 함수만 정의하고, 불러오는 순간 실행하는 코드는 없다.
 // ══════════════════════════════════════════════════════
 //  - 내 문서에만 적는다(보안 규칙상 본인만 읽음) → 상대에게 보이지 않고 알림도 가지 않는다. 내 다른 기기에는 바로 맞춰진다.
-//  - 화면의 사람 이름은 대부분 js/chat.js _memberLabel·_roomTitle 을 거치므로 거기서 별명을 쓴다. 친구 목록은 _friendName.
+//  - 화면의 사람 이름은 대부분 js/room-names.js _memberLabel·_roomTitle 을 거치므로 거기서 별명을 쓴다. 친구 목록은 _friendName.
 //    휴대폰 알림 제목은 서버(mandu-server server/notify.py)가 받는 사람의 peerNicks 를 보고 바꾼다.
 //  - **다른 사람이 볼 수 있는 곳에는 별명을 쓰지 않는다**: 방 문서에 적는 이름·안내 글, 초대 링크, 내보낸 파일(js/chat-export.js),
 //    한 화면으로 대화(js/one-screen.js, 손님과 같이 보는 화면) — _memberLabel·_roomTitle 에 {orig:true}.
 //  - 바꾸는 곳: 대화방 메뉴(⋮), 대화 상대 목록(대화방 제목을 누르면), 친구 옆 ⋮. 원래 이름은 그 화면들에 함께 보인다. 손님(가입 전)은 못 쓴다.
-//  - 단체방 이름을 나만 보이게 바꾸는 것은 users.roomNames (js/chat.js saveRoomRename)
+//  - 단체방 이름을 나만 보이게 바꾸는 것은 users.roomNames (js/room-names.js saveRoomRename)
 // ══════════════════════════════════════════════════════
 let myPeerNicks={};
 function _peerNick(uid){return (uid&&Object.prototype.hasOwnProperty.call(myPeerNicks,uid)&&String(myPeerNicks[uid]||'').trim())||'';}
 function _friendName(u){return _peerNick(u.uid)||u.displayName||'';}
 function _origNameLine(name){return _L('원래 이름: {name}','Original name: {name}',{name:name});}
 
-// 내 문서를 받을 때마다(js/chat.js _watchProfiles, js/rooms.js loadMutedRooms) — 바뀌었으면 화면을 다시 그린다
+// 내 문서를 받을 때마다(js/friends.js _watchProfiles, js/rooms.js loadMutedRooms) — 바뀌었으면 화면을 다시 그린다
 function _setPeerNicks(map){
   const next=Object.assign({},map||{}),a=Object.keys(next),b=Object.keys(myPeerNicks);
   if(a.length===b.length&&a.every(function(k){return next[k]===myPeerNicks[k];}))return;
