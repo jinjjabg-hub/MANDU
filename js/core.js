@@ -29,7 +29,7 @@ try{if(firebase.messaging.isSupported())messaging=firebase.messaging();}catch(e)
 
 let currentUser=null,currentRoomId=null,currentRoomMembers=[];
 let unsubMsg=null,unsubRoom=null,lastMyMsgWrap=null;
-let heartbeatInterval=null,selectedUsers=[],allUsers=[],usersMap={},myContactUids=new Set();
+let heartbeatInterval=null,selectedUsers=[],usersMap={},myContactUids=new Set();
 // 친구 관리: friends/{내 uid} = {added:{uid:ms}, hidden:{uid:ms}, fav:{uid:ms}} — 본인만 읽고 쓴다
 let myFriendData={added:{},hidden:{},fav:{}},_roomContactUids=new Set(),_profileUnsubs={},_usersLoadedFor=null,_unsubFriends=null;
 let currentTab='chats',isGuest=false,guestMsgCount=0,hostUID=null;

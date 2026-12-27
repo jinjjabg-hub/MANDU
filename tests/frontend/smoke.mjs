@@ -3,7 +3,7 @@
 //       node smoke.mjs app / node smoke.mjs class — 메신저 앱만 / 만두 클래스만 (만두 클래스는 인터넷 없이도 돈다)
 // 메신저 앱: 첫 화면들은 진짜 Firebase 로(서버 연결 오류(네트워크·CORS)는 환경 탓이라 무시한다),
 //           앱이 못 뜰 때의 복구 화면은 파일을 일부러 끊어 보고(BOOT_CASES, 감사 ST-02),
-//           로그인한 뒤 메시지 보내기(MSG_CASES, 감사 ST-01)와 손님 링크로 못 들어갈 때(GUEST_CASES, 감사 ST-03),
+//           로그인한 뒤 메시지 보내기(MSG_CASES, 감사 ST-01·PF-01)와 손님 링크로 못 들어갈 때(GUEST_CASES, 감사 ST-03),
 //           작은 휴대폰에서 첫 화면들의 단추를 손가락·키보드로 다 누를 수 있는지(PHONE_CASES, 감사 UX-01)는 가짜 Firebase(fake-firebase.js)로 본다.
 // 만두 클래스(class/): 진짜 Firebase·서버 대신 가짜(fake-firebase.js)를 넣어 로그인 뒤 화면까지 본다 — 맨 아래.
 import http from 'http';
@@ -405,6 +405,7 @@ const dm = (other, name) => ({ type: 'dm', members: [ME, other], memberNames: { 
 const MSG_DOCS = {
   ['users/' + ME]: { uid: ME, manduid: 'me-test', displayName: '나', trLang: 'ko' },
   'rooms/room-a': dm('a', '에이'), 'rooms/room-b': dm('b', '비'),
+  'public_profiles/a': { displayName: '에이', photoURL: '', manduid: 'aaa' }, 'public_profiles/b': { displayName: '비', photoURL: '', manduid: 'bbb' },
   'manduid_index/goodshop': { uid: 'shop-owner' }, 'public_profiles/shop-owner': { displayName: '만두네 <b>가게</b>', photoURL: '', manduid: 'goodshop', isGuest: false },
 };
 const LONG = '내일 오후 5시에 예약했는데 3명으로 바꿀 수 있을까요? <b>땅콩</b> 알레르기가 있어요.';
@@ -460,6 +461,40 @@ const MSG_CASES = [
       expect(a.lastMessage === '에이에게만 하는 말' && b.lastMessage === '처음', `미리보기: 에이 "${a.lastMessage}" · 비 "${b.lastMessage}" (기대: 비 방은 그대로)`);
       expect(sent(srv) === '/api/messages/translate room-a,/api/notify room-a', `번역·알림 요청 "${sent(srv)}" (기대: 에이 방으로만)`);
       expect(!(await page.textContent('#messages')).includes('에이에게만'), '비 방 화면에 에이에게 쓴 글이 보임');
+    } },
+  // 감사 PF-01: 방 문서가 바뀔 때마다 그 방을 보고 있는 모두가 다시 읽고(요금), 받는 곳이 둘이면 두 번 읽는다
+  { name: '데이터베이스 요금: 메시지 하나에 방 문서는 한 번만 쓰고, 같은 방을 두 번 받지 않고, 친구는 볼 때만 받음', path: '/', app: true,
+    async run(page) {
+      const on = p => page.evaluate(x => window.__FAKE_FB_LISTENING(x), p), wrote = p => page.evaluate(x => window.__FAKE_FB_WRITES.filter(w => w[1] === x).length, p);
+      await loginApp(page); await page.waitForSelector('.room-item'); await page.waitForTimeout(300);
+      expect(await on('public_profiles/a') === 0 && await on('public_profiles/b') === 0, '앱을 켜자마자 친구 프로필을 모두 받음(친구 수만큼 읽기)');
+      await openChat(page, 'room-a', '에이'); await page.waitForTimeout(300);
+      expect(await on('rooms') === 1 && await on('rooms/room-a') === 0, `대화 목록을 ${await on('rooms')}번, 열어 둔 방을 따로 ${await on('rooms/room-a')}번 받음 (기대: 목록에서만)`);
+      const before = await wrote('rooms/room-a');
+      await page.fill('#msg-input', '안녕하세요'); await page.click('.send-btn');
+      await page.waitForFunction(() => !localStorage.getItem('mandu_outbox_teacher-me'), null, { timeout: 8000 }); await page.waitForTimeout(300);
+      expect(await wrote('rooms/room-a') - before === 1, `메시지 하나에 방 문서를 ${await wrote('rooms/room-a') - before}번 씀 (기대: 메시지와 함께 1번)`);
+      const room = await fbDoc(page, 'rooms/room-a'); expect(room.lastMessage === '안녕하세요' && room.readBy[ME], '방 미리보기나 내 읽음 표시가 저장되지 않음');
+      await page.evaluate(() => { showMain(); switchTab('friends'); });
+      await page.waitForFunction(() => [...document.querySelectorAll('#user-list .user-name')].map(e => e.textContent).join() === '비,에이', null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`친구 탭에 "${await page.textContent('#user-list')}" (기대: 비, 에이)`); });
+      expect(await on('public_profiles/a') === 1, '친구 프로필을 실시간으로 받지 않음(이름을 바꿔도 그대로)');
+    } },
+  { name: '방을 보면서 읽은 메시지는 서버가 늦게 +1 해도 안 읽음으로 남지 않고, 안 본 메시지는 숫자가 뜸', path: '/', app: true,
+    init: () => { window.__icon = 0; navigator.setAppBadge = async n => { window.__icon = n; }; navigator.clearAppBadge = async () => { window.__icon = 0; }; },   // 앱 아이콘 숫자
+    async run(page) {
+      await loginApp(page); await openChat(page, 'room-a', '에이');
+      const server = (p, d) => page.evaluate(([x, y]) => window.__FAKE_FB_SERVER_WRITE(x, y), [p, d]), now = () => ({ __ts: Date.now() });
+      const at = now(), room = { ...dm('a', '에이'), lastMessage: '새 글', lastMessageTime: at };
+      await server('rooms/room-a/messages/m1', { text: '새 글', uid: 'a', displayName: '에이', createdAt: at }); await server('rooms/room-a', room);
+      await page.waitForFunction(async me => { const r = (await db.doc('rooms/room-a').get()).data(); return r.readBy && r.readBy[me]; }, ME, { timeout: 8000 }).catch(() => { throw new Error('방을 보고 있는데 읽음 표시를 적지 않음'); });
+      await server('rooms/room-a', { ...room, readBy: { [ME]: now() }, unreadCount: { [ME]: 1 } });   // 읽은 뒤에 도착한 서버의 +1
+      await page.evaluate(() => showMain()); await page.waitForTimeout(300);
+      const badge = name => page.evaluate(n => { const i = [...document.querySelectorAll('.room-item')].find(e => e.querySelector('.room-name').textContent === n), b = i.querySelector('.unread-badge'); return b ? b.textContent : ''; }, name);
+      const icon = () => page.evaluate(() => window.__icon);
+      expect(await badge('에이') === '' && await badge('비') === '1' && await icon() === 1, `에이 방은 다 읽었는데 목록 숫자 "${await badge('에이')}", 앱 아이콘 ${await icon()} (기대: 없음, 비 방의 1만)`);
+      await server('rooms/room-b', { ...dm('b', '비'), lastMessage: '못 본 글', lastMessageTime: now(), unreadCount: { [ME]: 2 } });
+      await page.waitForTimeout(300); expect(await badge('비') === '2' && await icon() === 2, `안 읽은 메시지가 2개인데 목록 숫자 "${await badge('비')}", 앱 아이콘 ${await icon()}`);
     } },
 ];
 

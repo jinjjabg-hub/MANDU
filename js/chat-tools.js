@@ -352,7 +352,9 @@ document.addEventListener('DOMContentLoaded',function(){
 function openSearch(){
   document.getElementById('search-backdrop').classList.add('open');
   document.getElementById('search-sheet').classList.add('open');
-  setTimeout(()=>document.getElementById('search-input').focus(),350);
+  const inp=/** @type {HTMLInputElement} */(document.getElementById('search-input'));
+  setTimeout(()=>inp.focus(),350);
+  needFriends().then(function(){if(inp.value.trim())runSearch(inp.value);});   // 친구 프로필을 받는 동안 이미 입력했으면 다시 찾는다 (js/chat.js)
 }
 function closeSearch(){
   document.getElementById('search-backdrop').classList.remove('open');

@@ -79,7 +79,7 @@ function _searchRooms(q){
     const names=[_roomTitle(doc.id,r),r.type==='group'?r.name:''];
     Object.keys(mn).forEach(function(u){if(u!==currentUser.uid)names.push(mn[u],_peerNick(u));});
     return names.some(function(x){return String(x||'').toLowerCase().includes(q);});
-  }).sort(function(a,b){return _tsMs(b.data().lastMessageTime)-_tsMs(a.data().lastMessageTime);}).slice(0,30);
+  }).sort(function(a,b){return _roomTimeMs(b.data())-_roomTimeMs(a.data());}).slice(0,30);
 }
 function _searchRoomItem(doc){
   const r=doc.data(),name=_roomTitle(doc.id,r),p=_roomPeer(r),group=r.type==='group';

@@ -214,9 +214,12 @@ async function testPushNotification(){
 function markRead(roomId){
   if(!currentUser||!roomId)return;
   _clearRoomNotifications(roomId);   // 읽었으면 그 방 알림도 알림창에서 지운다(아이콘 숫자도 같이 줄어듦)
-  const update={readBy:{[currentUser.uid]:firebase.firestore.FieldValue.serverTimestamp()}};
-  update.unreadCount={[currentUser.uid]:0}; // 중첩 객체로 (set(merge)에서 'unreadCount.uid' 키는 점 들어간 별도 칸이 됨)
-  db.collection('rooms').doc(roomId).set(update,{merge:true});
+  db.collection('rooms').doc(roomId).set(_readMark(),{merge:true});
+}
+// '여기까지 읽었다' — 방 문서에 적을 내용. 메시지를 보낼 때는 메시지와 함께 한 번에 적는다 (js/outbox.js _outWrite)
+function _readMark(){
+  const me=currentUser.uid;
+  return {readBy:{[me]:firebase.firestore.FieldValue.serverTimestamp()},unreadCount:{[me]:0}};   // 중첩 객체로 (set(merge)에서 'unreadCount.uid' 키는 점 들어간 별도 칸이 됨)
 }
 
 // 읽음 표시: 내 메시지마다 '아직 안 읽은 사람 수'를 숫자로 보여 준다(모두 읽으면 ✓✓).

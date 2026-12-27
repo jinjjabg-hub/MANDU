@@ -106,7 +106,36 @@ function handleBack(){
 }
 
 let _roomsSoundReady=false,_roomsSoundReadyAt=0;const _roomLastSoundMs={};
-let _lastSyncedUnread=null; // 마지막으로 users/{uid}.unreadTotal 에 적은 값
+let _roomsBadge=null;   // 마지막으로 센 안 읽은 메시지 합계
+// 이 방에서 내가 안 읽은 메시지 수(없으면 0): 마지막 메시지를 남이 보냈고, 내가 그 뒤로 방을 보지 않았을 때만 센다.
+//  - 서버가 더하는 수(unreadCount)만 보면, 방을 보면서 바로 읽은 메시지도 서버가 조금 늦게 +1 해서 다 읽었는데 앱 아이콘에 1이 남았다.
+//  - readBy 에 내 칸은 있는데 값이 비어 있으면 방금 읽어 서버 시각을 기다리는 중이다 → 읽은 것.
+function _roomUnread(r){
+  const me=currentUser.uid,rb=r.readBy||{},last=_tsMs(r.lastMessageTime);
+  if(!last||!r.lastMessageUid||r.lastMessageUid===me)return 0;
+  if(me in rb&&(!rb[me]||_tsMs(rb[me])>=last))return 0;
+  return Math.max(1,Number((r.unreadCount||{})[me])||0);
+}
+// 마지막 메시지 시각(ms, 없으면 0). 방금 보내 아직 저장되지 않은 글은 서버 시각이 비어 있다(null) → 지금으로 친다(목록 맨 아래로 내려가지 않게)
+function _roomTimeMs(r){return r.lastMessageTime===null?Date.now():_tsMs(r.lastMessageTime);}
+// 안 읽은 메시지 합계를 내 문서(users/{uid}.unreadTotal)에 맞춰 둔다 — 서버가 푸시 알림에 붙이는 아이콘 숫자의 기준
+// (서버가 사람마다 모든 방을 다시 읽지 않게).
+//  - 줄었으면(읽음) 바로 적는다: 읽고 곧바로 앱을 닫아도 다음 알림 숫자가 맞게.
+//  - 늘었으면 5초 뒤에도 다를 때만 적는다: 새 메시지는 서버(/api/notify)가 +1 한다. 앱까지 바로 적으면 1통에 2가 되기도 했다.
+let _unreadSynced=null,_unreadSyncTimer=null;
+function _syncUnreadTotal(n){
+  if(currentUser.isAnonymous)return;
+  const me=currentUser.uid;
+  const saved=function(){const v=(usersMap[me]||{}).unreadTotal;return typeof v==='number'?v:_unreadSynced;};
+  const write=function(){
+    if(!currentUser||currentUser.uid!==me||n===saved())return;
+    _unreadSynced=n;if(usersMap[me])usersMap[me].unreadTotal=n;
+    db.collection('users').doc(me).set({unreadTotal:n},{merge:true}).catch(function(){});
+  };
+  clearTimeout(_unreadSyncTimer);
+  if(saved()!==null&&n<saved())write();
+  else _unreadSyncTimer=setTimeout(write,5000);   // 앱을 막 켜서 내 문서를 아직 못 받았을 때도 기다린다(대개 같은 값이라 쓸 일이 없다)
+}
 // 대화 목록 구독은 한 사람당 하나만. 예전엔 showMain()(대화방에서 뒤로 올 때마다)·화면 언어 적용 때마다 구독을 새로 열고
 // 옛 구독을 닫지 않아서, 앱을 오래 쓸수록 같은 목록을 여러 번 읽었다(Firestore 읽기·쓰기가 몇 배로 늘어남).
 let _unsubRooms=null,_roomsFor=null;
@@ -118,6 +147,7 @@ function loadRooms(){
   }
   if(_unsubRooms){try{_unsubRooms();}catch(e){}_unsubRooms=null;}
   _roomsFor=currentUser.uid;
+  _lastRoomsSnap=null;_roomsBadge=null;   // 다른 계정의 목록이 남아 있지 않게
   const list=document.getElementById('room-list');
   const sub=document.getElementById('chats-sub');
   _unsubRooms=db.collection('rooms').where('members','array-contains',currentUser.uid)
@@ -140,7 +170,9 @@ function loadRooms(){
       // 방마다 내 언어를 적어 둔다(다를 때만) — 보낼 때 서버가 멤버 언어로 번역 (js/send-translate.js)
       snap.docs.forEach(function(d){syncMyRoomLang(d.id,d.data());});
       if(!_roomsSoundReady){_roomsSoundReady=true;_roomsSoundReadyAt=Date.now()-5000;}
+      const fresh=snap!==_lastRoomsSnap;   // 새로 받은 목록인가(받아 둔 목록으로 다시 그리는 때가 아니라)
       _lastRoomsSnap=snap;
+      if(fresh)_feedOpenRoom(snap);
       list.innerHTML='';
       if(snap.empty){
         _renderGroupCards([]);
@@ -148,10 +180,8 @@ function loadRooms(){
         list.innerHTML='<div class="empty-state"><div class="empty-emoji">'+MANDU_LOGO_HTML+'</div><div class="empty-title">'+t('chats_empty_title')+'</div><div class="empty-desc">'+t('chats_empty_desc')+'</div></div>';
         return;
       }
-      const docs=snap.docs.filter(function(d){return _roomVisible(d);}).sort(function(a,b){
-        const at=a.data().lastMessageTime,bt=b.data().lastMessageTime;
-        if(!at)return 1;if(!bt)return -1;return bt.toMillis()-at.toMillis();
-      });
+      const at={};snap.docs.forEach(function(d){at[d.id]=_roomTimeMs(d.data());});
+      const docs=snap.docs.filter(function(d){return _roomVisible(d);}).sort(function(a,b){return at[b.id]-at[a.id];});
       // 자동 친구 = 1:1로 대화한 상대 + 매장↔손님 관계만. 단톡방 멤버는 자동으로 넣지 않는다(직접 추가).
       // 대화방을 지워도 친구 목록에서는 빠지지 않게, 숨긴 방도 포함해서 집계
       _roomContactUids=new Set();
@@ -166,24 +196,12 @@ function loadRooms(){
       });
       _recomputeContacts();
       _renderGroupCards(docs);
-      const unread=docs.filter(function(d){
-        const r=d.data();const rb=r.readBy||{};const mr=rb[currentUser.uid];
-        return r.lastMessageTime&&r.lastMessageUid&&r.lastMessageUid!==currentUser.uid&&(!mr||r.lastMessageTime.toMillis()>mr.toMillis());
-      }).length;
+      const unread=docs.filter(function(d){return _roomUnread(d.data())>0;}).length;
       // 앱 아이콘 숫자 = 안 읽은 '메시지' 수 합계 (카카오톡처럼). 알림 끈 방은 빼고 센다 — 서버(/api/notify)도 같은 기준.
       // 지원: iOS 16.4+ 홈화면 앱, PC Chrome/Edge 설치 앱. 안드로이드는 런처가 알림 개수로 표시.
-      const badgeCount=docs.reduce(function(sum,d){
-        if(isRoomMuted(d.id))return sum;
-        const r=d.data();const rb=r.readBy||{};const mr=rb[currentUser.uid];
-        const isU=r.lastMessageTime&&r.lastMessageUid&&r.lastMessageUid!==currentUser.uid&&(!mr||r.lastMessageTime.toMillis()>mr.toMillis());
-        const n=(r.unreadCount&&r.unreadCount[currentUser.uid])||0;
-        return sum+(n>0?n:(isU?1:0));
-      },0);
-      // 서버가 푸시 알림에 붙이는 아이콘 숫자의 기준 — 바뀔 때만 내 문서에 적는다 (서버가 사람마다 모든 방을 다시 읽지 않게)
-      if(badgeCount!==_lastSyncedUnread&&!currentUser.isAnonymous){
-        _lastSyncedUnread=badgeCount;
-        db.collection('users').doc(currentUser.uid).set({unreadTotal:badgeCount},{merge:true}).catch(function(){});
-      }
+      const badgeCount=docs.reduce(function(sum,d){return isRoomMuted(d.id)?sum:sum+_roomUnread(d.data());},0);
+      if(fresh||badgeCount!==_roomsBadge)_syncUnreadTotal(badgeCount);   // 그리기만 다시 할 때는 하지 않는다(기기 둘이 서로 덮어쓰기를 되풀이하지 않게)
+      _roomsBadge=badgeCount;
       // 안 읽은 메시지가 하나도 없으면 알림창에 남은 만두 알림도 모두 지운다 (안드로이드 아이콘 숫자 = 알림 개수)
       if(badgeCount===0&&document.visibilityState==='visible')_clearRoomNotifications('');
       if('setAppBadge' in navigator){
@@ -203,9 +221,8 @@ function loadRooms(){
         const name=_roomTitle(doc.id,r);
         const photo=!isGroup&&r.memberPhotos?Object.entries(r.memberPhotos).filter(function(e){return e[0]!==currentUser.uid;})[0]?.[1]:'';
         const partnerUid=!isGroup?Object.keys(r.memberNames||{}).find(function(k){return k!==currentUser.uid;}):null;
-        const rb=r.readBy||{};const mr=rb[currentUser.uid];
-        const isUnread=r.lastMessageTime&&r.lastMessageUid&&r.lastMessageUid!==currentUser.uid&&(!mr||r.lastMessageTime.toMillis()>mr.toMillis());
-        const pLang=partnerUid&&usersMap[partnerUid]?localStorage.getItem('mandu_lang_'+partnerUid)||'':null;
+        const unreadN=_roomUnread(r);
+        const pLang=partnerUid?localStorage.getItem('mandu_lang_'+partnerUid)||'':null;
         const last=unsent[doc.id]?'<span class="ms">error</span>'+_L('보내지 못한 메시지가 있어요','You have an unsent message')
           :r.lastMessage?_esc(_previewText(r)):r.lastMessageDeleted?_esc(_msgDeletedLabel()):t('chat_start_hint');
         const item=document.createElement('div');
@@ -214,7 +231,7 @@ function loadRooms(){
           '<div class="av-wrap"><div class="av">'+(_safeUrl(photo)?'<img src="'+_esc(_safeUrl(photo))+'" alt="">':( isGroup?'<span class="ms">group</span>':'<span class="ms">person</span>'))+'</div></div>'+
           '<div class="room-info"><div class="room-name-row"><span class="room-name">'+_esc(name)+'</span>'+(isRoomMuted(doc.id)?'<span class="ms" style="font-size:15px;opacity:.5;margin-left:2px;" title="'+_L('알림 꺼짐','Muted')+'">notifications_off</span>':'')+(r.isGuestRoom?'<span class="country-pill">'+t('guest_badge')+'</span>':'')+(r.roomType==='lecture'?'<span class="country-pill">'+t('lecture_badge')+'</span>':'')+(pLang&&!r.isGuestRoom?'<span class="country-pill">'+(LANG_FLAGS[pLang]||'')+' '+pLang.toUpperCase()+'</span>':'')+'</div>'+
           '<div class="room-last'+(unsent[doc.id]?' unsent':'')+'">'+last+'</div></div>'+
-          '<div class="room-meta"><span class="room-time">'+formatTime(r.lastMessageTime)+'</span>'+(isUnread?'<span class="unread-badge">'+(r.unreadCount&&r.unreadCount[currentUser.uid]>0?r.unreadCount[currentUser.uid]:'1')+'</span>':'')+'<button class="room-del" title="'+_L('삭제','Delete')+'"><span class="ms">delete</span></button></div>';
+          '<div class="room-meta"><span class="room-time">'+(r.lastMessageTime===null?'<span class="ms">schedule</span>':formatTime(r.lastMessageTime))+'</span>'+(unreadN?'<span class="unread-badge">'+unreadN+'</span>':'')+'<button class="room-del" title="'+_L('삭제','Delete')+'"><span class="ms">delete</span></button></div>';
         item.querySelector('.room-del').onclick=function(e){e.stopPropagation();deleteRoom(doc.id,name);};
         item.onclick=function(){openRoom(doc.id,name,photo,isGroup);};
         list.appendChild(item);
@@ -223,6 +240,7 @@ function loadRooms(){
       // 에러 콜백이 없으면 에러 발생 시(권한 거부 등) "불러오는 중..."에서 영원히 멈춤
       console.error('loadRooms 실패:',err);
       _unsubRooms=null;_roomsFor=null; // 다음에 다시 구독할 수 있게
+      if(_openRoomFeed&&!_openRoomFeed.stop)_watchRoomDoc(_openRoomFeed);   // 열어 둔 방은 따로 받는다
       sub.textContent=_L('불러오기 실패','Failed to load');
       list.innerHTML='<div class="empty-state"><div class="empty-emoji"><span class="ms">error</span></div><div class="empty-title">'+_L('채팅 목록을 불러오지 못했어요','Couldn\'t load your chats')+'</div><div class="empty-desc">'+_esc(err&&err.message?err.message:'')+'</div></div>';
     });
@@ -232,7 +250,7 @@ function loadRooms(){
 function loadUsers(){
   if(!currentUser)return;
   if(_usersLoadedFor===currentUser.uid)return; // showMain이 여러 번 불려도 구독은 한 번만
-  if(_usersLoadedFor){Object.keys(_profileUnsubs).forEach(function(k){_profileUnsubs[k]();});_profileUnsubs={};usersMap={};allUsers=[];if(_unsubFriends)_unsubFriends();}
+  if(_usersLoadedFor){Object.keys(_profileUnsubs).forEach(function(k){_profileUnsubs[k]();});_profileUnsubs={};_profileFirst={};_friendsNeeded=false;usersMap={};if(_unsubFriends)_unsubFriends();}
   _usersLoadedFor=currentUser.uid;
   _watchProfiles([currentUser.uid]);
   _unsubFriends=db.collection('friends').doc(currentUser.uid).onSnapshot(function(s){
@@ -241,23 +259,35 @@ function loadUsers(){
     _recomputeContacts();
   },function(e){console.warn('friends listener 실패:',e);});
 }
+// 친구 프로필(이름·사진)은 친구가 나오는 화면(친구 탭·새 대화·멤버 추가·검색·직원 고르기)을 처음 열 때 받는다.
+// 예전엔 앱을 켤 때마다 친구 수만큼 읽었다 — 친구가 200명이면 켤 때마다 200번 (감사 PF-01).
+// 한 번 받으면 앱을 켠 동안 실시간으로 맞춰진다. 돌려주는 값: 모두 받으면(늦어도 5초 뒤) 끝나는 약속
+let _friendsNeeded=false,_profileFirst={};   // _profileFirst: 사람마다 {done 처음 답을 받았나, p 그때 끝나는 약속, ok}
+function needFriends(){
+  if(!_friendsNeeded){_friendsNeeded=true;_recomputeContacts();}
+  const all=Array.from(myContactUids).map(function(uid){return (_profileFirst[uid]||{}).p;});
+  return Promise.race([Promise.all(all),new Promise(function(r){setTimeout(r,5000);})]);
+}
+function _friendsLoading(){return Array.from(myContactUids).some(function(uid){return !(_profileFirst[uid]||{}).done;});}
+function _friendsLoadingHtml(){return '<div class="empty-state"><div class="empty-desc">'+_L('불러오는 중...','Loading...')+'</div></div>';}
 function _watchProfiles(uids){
   (uids||[]).forEach(function(uid){
     if(!uid||_profileUnsubs[uid])return;
+    const first=_profileFirst[uid]={done:false,p:null,ok:null};
+    first.p=new Promise(function(r){first.ok=function(){first.done=true;r();};});
     // 내 문서는 users(본인만 읽기 가능), 다른 사람은 공개 프로필
     const ref=(currentUser&&uid===currentUser.uid)?db.collection('users').doc(uid):_profileRef(uid);
     _profileUnsubs[uid]=ref.onSnapshot(function(d){
       if(d.exists){const u=d.data();u.uid=d.id;usersMap[d.id]=u;}else delete usersMap[d.id];
       if(currentUser&&uid===currentUser.uid)_setPeerNicks(d.exists?d.data().peerNicks:null);   // 나만 보는 상대 이름 (js/peer-nick.js)
-      _scheduleFriendRender();
-    },function(e){console.warn('프로필 구독 실패:',uid,e&&e.code);});
+      _scheduleFriendRender();first.ok();
+    },function(e){console.warn('프로필 구독 실패:',uid,e&&e.code);first.ok();});
   });
 }
 let _friendRenderTimer=null;
 function _scheduleFriendRender(){
   clearTimeout(_friendRenderTimer);
   _friendRenderTimer=setTimeout(function(){
-    allUsers=Object.keys(usersMap).filter(function(k){return currentUser&&k!==currentUser.uid&&!usersMap[k].isGuest;}).map(function(k){return usersMap[k];});
     const kw=document.getElementById('friend-search')?document.getElementById('friend-search').value:'';
     renderUserList(kw);
     if(_storeDraft&&document.getElementById('store-staff-list'))_storeRenderStaff();
@@ -271,7 +301,7 @@ function _recomputeContacts(){
   Object.keys(myFriendData.added||{}).forEach(function(uid){set.add(uid);});
   set.delete(currentUser.uid);
   myContactUids=set;
-  _watchProfiles(Array.from(set));
+  if(_friendsNeeded)_watchProfiles(Array.from(set));
   _scheduleFriendRender();
 }
 // 친구 탭 '그룹' 줄: 내가 속한 단톡방(숨긴 방·매장 손님방 제외)을 최근 대화순으로
@@ -320,7 +350,8 @@ function isFriendFav(uid){return !!(myFriendData.fav&&myFriendData.fav[uid]);}
 function _friendSort(a,b){
   return _friendName(a).localeCompare(_friendName(b),['ko','en'],{sensitivity:'base',numeric:true});
 }
-function myFriends(){return allUsers.filter(function(u){return myContactUids.has(u.uid)&&!isBlocked(u.uid)&&!isFriendHidden(u.uid);}).sort(_friendSort);}
+function _knownUsers(){return Object.keys(usersMap).filter(function(k){return currentUser&&k!==currentUser.uid&&!usersMap[k].isGuest;}).map(function(k){return usersMap[k];});}
+function myFriends(){return _knownUsers().filter(function(u){return myContactUids.has(u.uid)&&!isBlocked(u.uid)&&!isFriendHidden(u.uid);}).sort(_friendSort);}
 // 친구 옆 ⋮ 메뉴 — 차단 없이 목록에서만 치우는 '숨기기' 제공
 function openFriendMenu(u){
   if(!currentUser||currentUser.isAnonymous)return;
@@ -379,6 +410,7 @@ function renderUserList(keyword){
       })
     :contacts;
   list.innerHTML='';
+  if(contacts.length===0&&_friendsLoading()){list.innerHTML=_friendsLoadingHtml();return;}
   if(contacts.length===0){
     list.innerHTML='<div class="empty-state"><div class="empty-emoji">'+MANDU_LOGO_HTML+'</div><div class="empty-title">'+t('friends_empty_title')+'</div><div class="empty-desc">'+t('friends_empty_desc')+'</div><button class="empty-btn" onclick="copyMyLink()">'+t('friends_empty_btn')+'</button></div>';
     return;
@@ -425,9 +457,14 @@ async function startDM(partner){
 function showCreate(){
   selectedUsers=[];
   show('create-screen');
+  _drawCreateList();
+  needFriends().then(function(){if(document.getElementById('create-screen').style.display!=='none')_drawCreateList();});
+}
+function _drawCreateList(){
   const list=document.getElementById('select-user-list');
   list.innerHTML='';
   const friends=myFriends();
+  if(!friends.length&&_friendsLoading()){list.innerHTML=_friendsLoadingHtml();return;}
   if(!friends.length){
     list.innerHTML='<div class="empty-state"><div class="empty-emoji">'+MANDU_LOGO_HTML+'</div><div class="empty-title">'+t('friends_empty_title')+'</div><div class="empty-desc">'+_L('내 링크·QR을 보내거나, 검색에서 @만두ID로 찾아 대화를 시작하세요','Share your link or QR, or search an exact @ManduID to start a chat')+'</div></div>';
   }
@@ -436,6 +473,7 @@ function showCreate(){
     item.className='user-item';
     item.innerHTML='<div class="av"></div><div class="user-info"><div class="user-name">'+_esc(_friendName(u)||_L('익명','Anonymous'))+'</div>'+(u.manduid?'<div class="user-status">@'+_esc(u.manduid)+'</div>':'')+'</div><span class="ms check-icon">check_circle</span>';
     _avatarInto(item.querySelector('.av'),u.photoURL);
+    if(selectedUsers.some(function(x){return x.uid===u.uid;}))item.classList.add('selected');
     item.onclick=function(){
       const idx=selectedUsers.findIndex(function(x){return x.uid===u.uid;});
       if(idx>=0){selectedUsers.splice(idx,1);item.classList.remove('selected');}
@@ -770,7 +808,8 @@ function openRoom(roomId,name,photo,isGroup){
   setTimeout(_checkEdgeToEdge,800);   // 입력창이 가려지는지 확인(위)
   // 알림 허용은 처음 대화방에 들어갈 때 묻는다(가입 직후에 묻지 않음 — js/account.js initFCM)
   try{if(currentUser&&!currentUser.isAnonymous&&!isGuest&&window.Notification&&Notification.permission==='default')initFCM(true);}catch(e){}
-  currentRoomId=roomId;lastMyMsgWrap=null;_currentRoomData=null;currentRoomMembers=[];   // 앞에 본 방의 멤버가 남아 있지 않게
+  const known=_listedRoom(roomId);   // 대화 목록에서 이미 받고 있는 방 정보(없으면 null)
+  currentRoomId=roomId;lastMyMsgWrap=null;_currentRoomData=known;currentRoomMembers=(known&&known.members)||[];   // 앞에 본 방의 멤버가 남아 있지 않게
   if(myHiddenRooms[roomId]){delete myHiddenRooms[roomId];_writeHidden(roomId,false).catch(function(){});} // 삭제했던 방을 다시 열면 목록에 복귀
   _updateChatBell();
   _chatRawName=name;_chatIsGroup=!!isGroup;
@@ -787,8 +826,7 @@ function openRoom(roomId,name,photo,isGroup){
   markRead(roomId);
   loadMessages();
   if(unsubRoom)unsubRoom();
-  unsubRoom=db.collection('rooms').doc(roomId).onSnapshot(function(snap){
-    const data=snap.data();if(!data)return;
+  unsubRoom=_watchOpenRoom(roomId,function(data){
     currentRoomMembers=data.members||[];_currentRoomData=data;
     _syncMyMemberName(roomId,data);
     if(data.type==='group'){_chatIsGroup=true;if(_myRoomName(roomId))_chatRawName=_myRoomName(roomId);else if(data.name&&!(data.customerUid===currentUser.uid&&data.storeUid))_chatRawName=data.name;}
@@ -797,7 +835,30 @@ function openRoom(roomId,name,photo,isGroup){
     syncMyRoomLang(roomId,data);updateRoomLangNote(data); // 내 언어 적기 + "이 방은 N개 언어로 번역됩니다"
     roomKeepOnRoom(roomId,data);   // 상대가 보관 기간을 제안했으면 보여 준다 (js/room-keep.js)
     oneScreenOnRoom(data);   // [한 화면으로 대화] 단추 · 손님 폰의 대화 저장 안내 (js/one-screen.js)
-  },function(err){console.error('room listener 실패:',err);});
+  });
+}
+// 열어 둔 방의 정보(멤버·읽음·언어)를 실시간으로 받는다 → 그만 받을 때 부를 함수를 돌려준다.
+// 대화 목록 구독(loadRooms)이 내 방을 모두 받고 있으므로 거기서 그 방만 골라 쓴다. 예전엔 같은 방을 따로 또 구독해서 방 문서가
+// 바뀔 때마다(메시지 하나에 몇 번씩) 보고 있는 사람마다 한 번씩 더 읽었다(감사 PF-01). 방을 열 때 다시 읽지 않아 대화도 더 빨리 뜬다.
+// 목록에 없는 방(손님, 알림을 눌러 목록보다 먼저 연 방)만 따로 구독하고, 목록이 오면 그때부터 목록에서 받는다.
+let _openRoomFeed=null;   // 열어 둔 방 {id, fn 받을 함수, stop 따로 구독하고 있으면 그만두는 함수}
+function _listedRoom(roomId){return _unsubRooms&&currentUser&&_roomsFor===currentUser.uid?_cachedRoomData(roomId):null;}
+function _watchOpenRoom(roomId,fn){
+  const feed=_openRoomFeed={id:roomId,fn:fn,stop:null};
+  if(_listedRoom(roomId))setTimeout(function(){const data=_openRoomFeed===feed&&_listedRoom(roomId);if(data)fn(data);},0);
+  else _watchRoomDoc(feed);
+  return function(){if(feed.stop)feed.stop();feed.stop=null;if(_openRoomFeed===feed)_openRoomFeed=null;};
+}
+function _watchRoomDoc(feed){
+  feed.stop=db.collection('rooms').doc(feed.id).onSnapshot(function(snap){const data=snap.data();if(data)feed.fn(data);},
+    function(err){console.error('room listener 실패:',err);});
+}
+// 대화 목록이 새로 왔을 때(loadRooms)
+function _feedOpenRoom(snap){
+  const f=_openRoomFeed,doc=f&&snap.docs.find(function(d){return d.id===f.id;});if(!doc)return;
+  const moved=!!f.stop;if(moved){f.stop();f.stop=null;}
+  if(!moved&&!snap.docChanges().some(function(c){return c.doc.id===f.id;}))return;
+  try{f.fn(doc.data());}catch(e){setTimeout(function(){throw e;},0);}   // 여기서 난 오류로 대화 목록까지 멈추지 않게(오류 알림은 그대로 간다)
 }
 
 // 방에 적힌 내 이름·사진이 지금 프로필과 다르면 내 칸만 고친다 (남의 이름은 그 사람만 바꿀 수 있어서, 각자 자기 것을 맞춘다)
@@ -1174,10 +1235,18 @@ function showAddMember(){
   const ib=document.getElementById('addmember-invite-btn');
   if(ib){ib.style.display=_canInviteRoom()?'flex':'none';document.getElementById('addmember-invite-lbl').textContent=_L('링크·QR로 초대하기','Invite with link or QR');}
   _addMemberSelected=[];
+  _drawAddMemberList();
+  updateAddMemberBtn();
+  document.getElementById('addmember-backdrop').classList.add('open');
+  document.getElementById('addmember-sheet').classList.add('open');
+  needFriends().then(function(){if(document.getElementById('addmember-sheet').classList.contains('open'))_drawAddMemberList();});
+}
+function _drawAddMemberList(){
   const list=document.getElementById('add-member-list');
   list.innerHTML='';
   const candidates=myFriends().filter(function(u){return currentRoomMembers.indexOf(u.uid)===-1;});
-  if(candidates.length===0){
+  if(candidates.length===0&&_friendsLoading())list.innerHTML=_friendsLoadingHtml();
+  else if(candidates.length===0){
     list.innerHTML='<div class="empty-state"><div class="empty-emoji">'+MANDU_LOGO_HTML+'</div><div class="empty-title">'+t('addmember_none')+'</div></div>';
   }else{
     candidates.forEach(function(u){
@@ -1185,6 +1254,7 @@ function showAddMember(){
       item.className='user-item';
       item.innerHTML='<div class="av"></div><div class="user-info"><div class="user-name">'+_esc(_friendName(u)||_L('익명','Anonymous'))+'</div>'+(u.manduid?'<div class="user-status">@'+_esc(u.manduid)+'</div>':'')+'</div><span class="ms check-icon">check_circle</span>';
       _avatarInto(item.querySelector('.av'),u.photoURL);
+      if(_addMemberSelected.some(function(x){return x.uid===u.uid;}))item.classList.add('selected');
       item.onclick=function(){
         const idx=_addMemberSelected.findIndex(function(x){return x.uid===u.uid;});
         if(idx>=0){_addMemberSelected.splice(idx,1);item.classList.remove('selected');}
@@ -1194,9 +1264,6 @@ function showAddMember(){
       list.appendChild(item);
     });
   }
-  updateAddMemberBtn();
-  document.getElementById('addmember-backdrop').classList.add('open');
-  document.getElementById('addmember-sheet').classList.add('open');
 }
 function updateAddMemberBtn(){
   const btn=document.getElementById('addmember-confirm-btn');

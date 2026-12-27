@@ -4,7 +4,7 @@
 //     보내는 동안 다른 방으로 옮기면 그 방의 미리보기·알림으로 내용이 새기도 했고, 사진은 아예 옮긴 방으로 갔다.
 // 무엇: 글·스티커·사진·파일·한 화면으로 대화가 모두 outboxSend 하나로 보낸다.
 //  1) 누르는 순간 보낼 방을 정하고, 내용을 이 기기(localStorage mandu_outbox_{uid})에 적어 둔 뒤 저장한다.
-//  2) 저장됐다는 답을 받으면 기기에서 지우고, 그 방에 번역 요청·미리보기·알림을 한다.
+//  2) 저장됐다는 답을 받으면(방 미리보기도 같이 저장된다) 기기에서 지우고, 그 방에 번역 요청·알림을 한다.
 //  3) 못 보냈으면 말풍선 아래 '보내지 못했어요 [다시 보내기] [삭제]'. 앱을 닫았다 열어도 그 방에 남아 있고 대화 목록에도 표시된다.
 //  - 인터넷이 잠깐 끊긴 동안은 Firestore 가 들고 있다가 이어지면 알아서 보낸다 → 그동안은 시계 표시만 (js/account.js _paintReceipt).
 //  - 두 번 가지 않는다: 메시지 번호(id)를 앱이 먼저 정하고 다시 보낼 때도 같은 번호를 쓴다. 이미 저장된 번호면 보안 규칙이 막는다 → 보낸 것으로 친다.
@@ -53,8 +53,8 @@ function _outRef(room){return db.collection('rooms').doc(room).collection('messa
 async function _outTry(e){
   _outLive[e.id]=Date.now();
   [OUTBOX_CLOCK_MS,OUTBOX_NOTE_MS].forEach(function(ms){setTimeout(function(){if(outboxPending(e.id))_paintReceipt(_outWrap(e.id));},ms+50);});
-  let err=null,savedAt=0;
-  try{await _outWrite(e);}
+  let err=null,savedAt=0,whole=false;
+  try{whole=await _outWrite(e);}
   catch(x){
     err=x;
     // 저장은 됐는데 답을 못 받고 앱이 닫혔던 글을 다시 보냈으면 '이미 있음'으로 막힌다 → 보낸 것이다
@@ -63,17 +63,26 @@ async function _outTry(e){
   }
   delete _outLive[e.id];
   if(err){_outFail(e,err);return false;}
-  _outSent(e,savedAt);
+  _outSent(e,whole,savedAt);
   return true;
 }
-function _outWrite(e){
+// 메시지·방 미리보기·내 읽음 표시를 한 번에 저장한다. 메시지만 저장했으면 false (감사 PF-01)
+//  - 방 문서가 바뀔 때마다 그 방을 보고 있는 모두가 다시 읽는다(요금) → 두 번(미리보기, 내 읽음) 고치던 것을 한 번으로.
+//  - 미리보기를 나중에 따로 저장하면 그 시각이 메시지보다 늦어서, 그사이 벌써 읽은 사람의 목록에 '안 읽음 1'이 남았다.
+//  - 한 화면으로 대화는 oneMsgAt 이 lastMessageTime 과 같아야 다른 직원 폰이 소리를 내지 않는다(js/one-screen.js oneScreenLast).
+async function _outWrite(e){
+  const ref=_outRef(e.room).doc(e.id),b=db.batch();
   const msg=Object.assign({},e.msg,{createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-  if(!e.msg.one)return _outRef(e.room).doc(e.id).set(msg);
-  // 한 화면으로 대화는 메시지와 방 미리보기를 한 번에 — oneMsgAt 이 lastMessageTime 과 같아야 다른 직원 폰이 소리를 내지 않는다(js/one-screen.js oneScreenLast)
-  const b=db.batch();
-  b.set(_outRef(e.room).doc(e.id),msg);
-  b.set(db.collection('rooms').doc(e.room),_outPreview(e.msg),{merge:true});
-  return b.commit();
+  b.set(ref,msg);
+  b.set(db.collection('rooms').doc(e.room),Object.assign(_outPreview(e.msg),_outOnScreen(e.room)?_readMark():{}),{merge:true});
+  try{await b.commit();return true;}
+  catch(x){
+    if(e.msg.one||!x||x.code!=='permission-denied')throw x;
+    // 메시지는 쓸 수 있는데 방 문서는 못 고치는 방(예전에 만들어져 방 정보가 지금 보안 규칙과 맞지 않는 방)일 수 있다 → 메시지만이라도 보낸다
+    const w=_outWrap(e.id);if(w)w.remove();
+    await ref.set(msg);
+    return false;
+  }
 }
 // 대화 목록 미리보기 글
 function _outLabel(m){return m.sticker?'['+_stickerLabel()+']':m.imageUrl?'[사진]':m.fileUrl?'[파일] '+(m.fileName||''):m.text;}
@@ -83,18 +92,22 @@ function _outPreview(m){
   return p;
 }
 
-// 저장됐다 → 보낸 그 방에 번역 요청·미리보기·알림 (지금 어느 방을 보고 있든)
+// 저장됐다 → 보낸 그 방에 번역 요청·알림 (지금 어느 방을 보고 있든)
+// whole: 방 미리보기·내 읽음 표시까지 같이 저장됐다. 아니면 여기서 따로 적는다
 // savedAt: 방금이 아니라 전에 저장된 메시지면 그 시각 — 그 뒤에 온 메시지의 미리보기를 덮지 않는다
-function _outSent(e,savedAt){
+function _outSent(e,whole,savedAt){
   if(!_outForget(e))return;
   _paintReceipt(_outWrap(e.id));   // 시계 → 안 읽은 사람 수
   const m=e.msg,here=_outOnScreen(e.room);
   if(m.trMode==='send'&&m.text&&(m.one||!isSkippable(m.text)))requestSendTranslate(e.room,e.id,m.text,e.src);
-  if(here)markRead(e.room);
-  if(m.one)return;   // 같은 자리에서 한 말 — 미리보기는 같이 저장했고 알림·부재 응답은 없다
-  const rd=_cachedRoomData(e.room)||(e.room===currentRoomId&&_currentRoomData)||{};
-  if(!savedAt||_tsMs(rd.lastMessageTime)<savedAt)
-    db.collection('rooms').doc(e.room).set(_outPreview(m),{merge:true}).catch(function(x){console.warn('방 미리보기 저장 실패:',x&&x.code);});
+  if(whole){if(here)_clearRoomNotifications(e.room);}
+  else{
+    if(here)markRead(e.room);
+    const rd=_cachedRoomData(e.room)||(e.room===currentRoomId&&_currentRoomData)||{};
+    if(!savedAt||_tsMs(rd.lastMessageTime)<savedAt)
+      db.collection('rooms').doc(e.room).set(_outPreview(m),{merge:true}).catch(function(x){console.warn('방 미리보기 저장 실패:',x&&x.code);});
+  }
+  if(m.one)return;   // 같은 자리에서 한 말 — 알림·부재 응답은 없다
   // 받는 사람들의 안 읽음 수는 서버(/api/notify)가 올린다 — 앱은 남의 숫자를 바꿀 수 없다(firestore.rules)
   _outMembers(e.room).then(function(list){sendPushNotification(e.room,list.filter(function(u){return u!==m.uid;}),_outLabel(m),e.id);});
   if(m.text||m.sticker){
@@ -142,7 +155,7 @@ function outboxOnMessages(room){
   _outAll(currentUser.uid).forEach(function(e){
     if(e.room!==room||outboxPending(e.id))return;
     const w=_outWrap(e.id);
-    if(w)_outSent(e,Number(w.dataset.ts)||Date.now());   // 저장은 됐는데 마무리하기 전에 앱이 닫혔던 글
+    if(w)_outSent(e,false,Number(w.dataset.ts)||Date.now());   // 저장은 됐는데 마무리하기 전에 앱이 닫혔던 글
     else left[e.id]=e;
   });
   // 보내지 못한 글은 새 메시지가 와도 늘 맨 아래에

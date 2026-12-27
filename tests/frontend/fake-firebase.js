@@ -1,6 +1,6 @@
 // 가짜 Firebase — 브라우저 검사(smoke.mjs)가 만두 클래스 화면(class/teacher.html · class/student.html)과
 // 메신저 앱의 로그인한 화면을 인터넷·진짜 Firebase 없이 띄우려고 진짜 SDK(firebase-app-compat.js) 대신 넣는다(감사 CQ-02, B-12, ST-01).
-// 화면이 쓰는 만큼만 흉내 낸다: 로그인(익명·이메일·구글 단추), Firestore 문서·목록 읽기/쓰기/실시간 받기.
+// 화면이 쓰는 만큼만 흉내 낸다: 로그인(익명·이메일·구글 단추), Firestore 문서·목록 읽기/쓰기(batch 포함)/실시간 받기.
 // 보안 규칙은 흉내 내지 않는다 — 규칙은 tests/firestore-rules.test.mjs 가 본다.
 //
 // 처음 데이터: 페이지보다 먼저 window.__FAKE_FB = { docs: { 'classes/123456': {...} }, failGet: ['경로'] } 를 넣는다(page.addInitScript).
@@ -9,6 +9,7 @@
 // 지금 실시간으로 받고 있는 곳의 수는 window.__FAKE_FB_LISTENING('경로') — 받기를 제때 끊는지 보는 데 쓴다(감사 PF-02·CQ-03).
 // 쓰기가 안 되는 때: window.__FAKE_FB_BLOCK = { re: '경로 모양', how: 'deny' | 'hold' } — 둘 다 진짜 SDK처럼 화면에는 먼저 보이고(서버 시각 칸은 null),
 //   deny(거절)는 곧 되돌리며 오류를, hold(느린 인터넷)는 window.__FAKE_FB_RELEASE() 를 부를 때까지 답을 주지 않는다(감사 ST-01).
+//   여러 문서를 한 번에 쓰면(batch) 하나만 걸려도 모두 저장되지 않는다(진짜와 같다, 감사 PF-01).
 // 읽기가 안 되는 때(인터넷 연결 없음): window.__FAKE_FB_OFFLINE = true — 읽기(get)가 진짜 SDK처럼 'unavailable' 로 실패한다. false 로 바꾸면 다시 된다(감사 ST-03).
 // 가짜 서버가 문서를 넣을 때는 window.__FAKE_FB_SERVER_WRITE('경로', 값) — 화면이 쓴 기록에는 남지 않는다(수업 만들기, 감사 SC-02).
 (function () {
@@ -188,30 +189,40 @@
       add: data => { const r = docRef(path + '/' + newId()); return r.set(data).then(() => r); },
     });
   }
+  // 쓰기 한 번 = ops [[종류, 경로, 적용하는 함수], …] — 문서 하나면 하나, batch 면 여러 개. 하나라도 안 되면 모두 되돌린다
+  const commit = ops => new Promise((res, rej) => {
+    const put = () => { const old = ops.map(([, p]) => [p, docs.get(p)]); try { ops.forEach(([, , fn]) => fn()); } catch (e) { undo(old); throw e; } return old; };
+    const undo = old => old.reverse().forEach(([p, d]) => { if (d === undefined) docs.delete(p); else docs.set(p, d); });
+    const tell = () => new Set(ops.map(([, p]) => p)).forEach(notify);
+    const done = () => { try { put(); ops.forEach(([kind, p]) => writes.push([kind, p])); tell(); res(); } catch (e) { rej(e); } };
+    const block = window.__FAKE_FB_BLOCK;
+    if (!block || !ops.some(([, p]) => new RegExp(block.re).test(p))) return later(done);
+    let old;   // 저장되기 전에 화면에 먼저 보이는 모습
+    pendingTs = true; try { old = put(); } finally { pendingTs = false; }
+    tell();
+    if (block.how === 'hold') { held.push(done); return; }
+    setTimeout(() => { undo(old); rej(fbErr('permission-denied')); tell(); }, 50);
+  });
   function docRef(path) {
-    const write = (kind, fn) => new Promise((res, rej) => {
-      const done = () => { try { fn(); writes.push([kind, path]); notify(path); res(); } catch (e) { rej(e); } };
-      const block = window.__FAKE_FB_BLOCK;
-      if (!block || !new RegExp(block.re).test(path)) return later(done);
-      const before = docs.get(path);   // 저장되기 전에 화면에 먼저 보이는 모습
-      pendingTs = true; try { fn(); } finally { pendingTs = false; }
-      notify(path);
-      if (block.how === 'hold') { held.push(done); return; }
-      setTimeout(() => { if (before === undefined) docs.delete(path); else docs.set(path, before); rej(fbErr('permission-denied')); notify(path); }, 50);
-    });
+    const op = {   // 종류마다: 저장소에 적용하는 함수
+      set: (data, opt) => () => docs.set(path, opt && opt.merge ? merge(clone(docs.get(path) || {}), data) : replace(data)),
+      update: data => () => {
+        if (!docs.has(path)) throw fbErr('not-found', '가짜 Firebase: 없는 문서를 고치려 함 ' + path);
+        const d = clone(docs.get(path));
+        Object.entries(data).forEach(([k, v]) => setPath(d, k, v));
+        docs.set(path, d);
+      },
+      delete: () => () => docs.delete(path),
+    };
     return {
       id: path.split('/').pop(), path,
       get parent() { return collRef(parentOf(path)); },
       collection: name => collRef(path + '/' + name),
       get: () => new Promise((res, rej) => later(() => window.__FAKE_FB_OFFLINE ? rej(fbErr('unavailable', 'Failed to get document because the client is offline.')) : failGet.has(path) ? rej(fbErr('permission-denied')) : res(docSnap(path)))),
-      set: (data, opt) => write('set', () => docs.set(path, opt && opt.merge ? merge(clone(docs.get(path) || {}), data) : replace(data))),
-      update: data => write('update', () => {
-        if (!docs.has(path)) throw fbErr('not-found', '가짜 Firebase: 없는 문서를 고치려 함 ' + path);
-        const d = clone(docs.get(path));
-        Object.entries(data).forEach(([k, v]) => setPath(d, k, v));
-        docs.set(path, d);
-      }),
-      delete: () => write('delete', () => docs.delete(path)),
+      set: (data, opt) => commit([['set', path, op.set(data, opt)]]),
+      update: data => commit([['update', path, op.update(data)]]),
+      delete: () => commit([['delete', path, op.delete()]]),
+      _op: (kind, ...a) => [kind, path, op[kind](...a)],   // batch 용
       onSnapshot(...args) {
         const { next, error } = observer(args);
         const l = { path, fire() { if (failGet.has(path)) { error && error(fbErr('permission-denied')); return; } next(docSnap(path)); } };
@@ -220,7 +231,12 @@
       },
     };
   }
-  const firestore = { collection: collRef, doc: docRef, settings() {}, enablePersistence: () => Promise.resolve() };
+  function batch() {
+    const ops = [], b = { commit: () => commit(ops) };
+    for (const kind of ['set', 'update', 'delete']) b[kind] = (ref, ...a) => { ops.push(ref._op(kind, ...a)); return b; };
+    return b;
+  }
+  const firestore = { collection: collRef, doc: docRef, batch, settings() {}, enablePersistence: () => Promise.resolve() };
 
   // ── 로그인 ─────────────────────────────────────────
   const makeUser = u => Object.assign({   // 메신저 앱은 이메일 로그인 회원(uid 'teacher-…')도 그대로 쓴다

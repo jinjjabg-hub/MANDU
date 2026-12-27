@@ -234,6 +234,7 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 .room-last{font-size:13px;color:var(--on-surface-variant);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .room-meta{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;}
 .room-time{font-size:11px;color:var(--outline);font-weight:500;}
+.room-time .ms{font-size:14px;}
 .room-del{border:none;background:none;color:var(--outline);padding:2px;margin:-2px -4px 0 0;cursor:pointer;display:flex;border-radius:50%;opacity:.6;}
 .room-del .ms{font-size:19px !important;}
 .room-del:hover,.room-del:active{opacity:1;color:#e53935;}
