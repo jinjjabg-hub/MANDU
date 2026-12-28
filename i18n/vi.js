@@ -214,7 +214,11 @@ I18N_PACK("vi",{
 "app_btn":"Mở bằng ứng dụng MANDU",
 "connecting":"Đang kết nối…",
 "retry":"Thử lại",
-"slow":"Kết nối hơi lâu. Hãy kiểm tra Internet rồi bấm lại."
+"slow":"Kết nối hơi lâu. Hãy kiểm tra Internet rồi bấm lại.",
+"none_t":"Không tìm thấy cửa hàng hoặc người này",
+"none_d":"Liên kết hoặc mã QR có thể đã thay đổi. Hãy xin liên kết mới từ cửa hàng hoặc người đã gửi cho bạn.",
+"fail_t":"Không kết nối được",
+"expired_d":"Hãy xin liên kết mới từ người đã mời bạn."
 },
 "L_T":{
 "테이블 QR 인쇄물":"QR in để bàn",
@@ -327,7 +331,6 @@ I18N_PACK("vi",{
 "잠시 쉬었다가 다시 말을 걸어주세요 (사용 한도)":"Vui lòng nghỉ một chút rồi nói tiếp (đã đạt giới hạn)",
 "AI 테스터가 답하지 못했어요":"AI thử nghiệm không thể trả lời",
 "스티커":"Nhãn dán",
-"스티커를 보내지 못했어요. 다시 시도해요":"Không thể gửi nhãn dán. Vui lòng thử lại",
 "20MB 이하 파일만 가능해요":"Chỉ tệp từ 20MB trở xuống",
 "파일 업로드 중...":"Đang tải tệp lên...",
 "파일 전송 완료!":"Đã gửi tệp!",
@@ -899,6 +902,12 @@ I18N_PACK("vi",{
 "원래 이름: {name}":"Tên gốc: {name}",
 "원래 이름으로 되돌리기":"Khôi phục tên gốc",
 "이름을 바꿨어요 (나만 보여요)":"Đã đổi tên (chỉ bạn thấy)",
-"원래 이름으로 되돌렸어요":"Đã khôi phục tên gốc"
+"원래 이름으로 되돌렸어요":"Đã khôi phục tên gốc",
+"보내지 못했어요":"Chưa gửi được",
+"보내지 못한 메시지가 있어요":"Có tin nhắn chưa gửi được",
+"아직 보내지 못했어요. 연결되면 자동으로 보내요":"Chưa gửi được. Sẽ tự động gửi khi có kết nối lại",
+"보내지 못한 이 메시지를 삭제할까요?":"Xóa tin nhắn chưa gửi này?",
+"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"Chưa gửi được. Kết thúc màn hình này để gửi lại trong cuộc trò chuyện",
+"비밀번호 보기":"Hiện mật khẩu"
 }
 });

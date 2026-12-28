@@ -57,7 +57,7 @@ function oneScreenCan(data){
   const me=currentUser&&!currentUser.isAnonymous?currentUser.uid:'';
   return !!(me&&data&&data.storeUid&&data.customerUid&&data.customerUid!==me&&(data.storeUid===me||(data.staff||[]).indexOf(me)>=0));
 }
-// 방의 마지막 글이 한 화면 대화에서 남긴 것인지 (방 목록의 소리·미리보기 이름 — js/chat.js)
+// 방의 마지막 글이 한 화면 대화에서 남긴 것인지 (방 목록의 소리·미리보기 이름 — js/room-list.js)
 function oneScreenLast(r){return !!(r&&r.oneMsgAt)&&_tsMs(r.oneMsgAt)===_tsMs(r.lastMessageTime);}
 
 // 방을 열 때·방 정보가 바뀔 때마다 (js/chat.js openRoom). data 없음 = 방금 열어서 아직 모름
@@ -328,26 +328,19 @@ function _oneTypeSend(){
 // ── 방에 남기기 ──
 // src: 말한 언어(글자로 썼으면 '' — 글을 보고 정한다) · next: 번역이 화면에 뜨면 이어서 들을 쪽(없으면 '')
 function _oneSay(side,text,src,next){
-  const FV=firebase.firestore.FieldValue,me=currentUser.uid,room=_one.room,who=side==='guest'?_one.cust:me;
-  const roomRef=db.collection('rooms').doc(room);
+  const who=side==='guest'?_one.cust:currentUser.uid;
   for(let i=0;i<text.length;i+=MAX_CHARS_PER_MSG){   // 메시지 1개 최대 500자
-    const part=text.slice(i,i+MAX_CHARS_PER_MSG),ref=roomRef.collection('messages').doc();
-    const msg={text:part,uid:me,displayName:String(((_currentRoomData||{}).memberNames||{})[who]||''),createdAt:FV.serverTimestamp(),trMode:'send',one:true};
+    const msg={text:text.slice(i,i+MAX_CHARS_PER_MSG),displayName:String(((_currentRoomData||{}).memberNames||{})[who]||''),trMode:'send',one:true};
     if(side==='guest')msg.spokenBy=who;
-    _one.wait=next?{id:ref.id,next:next}:null;
     _one.sent++;_oneCount('talk_one_sent');
-    // 메시지와 방 미리보기를 한 번에 저장. 글은 저장을 기다리지 않고 바로 화면에 보인다(인터넷이 끊겨도 순서대로 나중에 저장)
-    const b=db.batch();
-    b.set(ref,msg);
-    b.set(roomRef,{lastMessage:part,lastMessageTime:FV.serverTimestamp(),lastMessageUid:me,oneMsgAt:FV.serverTimestamp()},{merge:true});
-    b.commit().then(function(){
-      requestSendTranslate(room,ref.id,part,src);
-      markRead(room);
-    }).catch(function(e){
-      console.warn('한 화면 대화 저장 실패:',e&&e.code);
+    // 글은 저장을 기다리지 않고 바로 화면에 보인다(인터넷이 끊겨도 순서대로 나중에 저장). 방 미리보기 저장·번역 요청은 js/outbox.js
+    const out=outboxSend(_one.room,msg,src);
+    _one.wait=next?{id:out.id,next:next}:null;
+    out.done.then(function(ok){
+      if(ok)return;
       _oneCount('talk_one_err');
-      if(_one.wait&&_one.wait.id===ref.id)_one.wait=null;
-      _oneNote(_L('전송에 실패했어요. 다시 시도해주세요','Could not send. Please try again.'));
+      if(_one.wait&&_one.wait.id===out.id)_one.wait=null;
+      _oneNote(_L('보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요','Not sent. Finish this screen to send it again from the chat.'));
     });
   }
 }

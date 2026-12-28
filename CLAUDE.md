@@ -7,11 +7,12 @@
 
 | 파일 | 내용 |
 |---|---|
-| `index.html` | 화면 구조(HTML)와 파일 불러오기 순서만. **큰 코드를 다시 넣지 않는다.** |
+| `index.html` | 화면 구조(HTML)와 파일 불러오기 순서만. **큰 코드를 다시 넣지 않는다.** 예외는 맨 위 **시작 지킴이**(`bootWait`·`bootDone`·`bootFail`, 감사 ST-02): 필요한 파일을 못 받으면 한 번 더 받아 보고, 그래도 안 되거나 12초(오프라인이면 3초) 안에 첫 화면(`show()`)이 안 뜨면 '인터넷 연결을 확인하고… [다시 시도하기]' 화면을 보여 준다. 다른 파일이 없어도 움직여야 해서 여기에 둔다. 첫 화면보다 먼저 사용자에게 묻는 창을 새로 만들면 `askDisplayName`처럼 열 때 `bootDone()`, 닫을 때 `bootWait()`를 부른다. 생긴 횟수는 '최근 7일 오류'에 `[시작 실패]`로 |
+| `lib/` | 앱에 꼭 필요한 바깥 라이브러리(Firebase·QR)를 받아 둔 것. **내용을 고치지 않는다**(`SHA256SUMS`와 다르면 자동 검사 실패). 새 버전으로 바꾸는 법은 `lib/README.md`. 바깥 서버의 `<script>`·글꼴은 앱이 기다리지 않게 `async`·`media="print"`로만 넣는다(그 서버가 멈추면 앱이 안 열렸다) |
 | `style.css` | 앱 디자인 전체 |
 | `i18n.js` | 화면 다국어 문구의 **원본** — `UI_T`(19개 언어: 번체 중국어 zh-TW·터키어 tr 포함), 손님 화면 문구 `GUEST_T`, `_L()` 문구 번역 `L_T`, `_L` 함수, 브라우저 언어 감지(`detectBrowserLang`), 언어 파일 받기(`_i18nLoad` 등). **앱은 이 파일을 직접 불러오지 않는다** |
 | `i18n/` | `i18n.js`에서 **자동으로 만든** 파일(직접 고치지 않는다): `core.js`(한국어·영어 + 함수, `index.html`이 불러옴)와 `<언어>.js` 17개(그 기기에 필요한 언어만 받는다). 만들기: `cd tests/frontend && node i18n-build.mjs` |
-| `js/core.js` | `whenAllLoaded` 장치, 앱 초기화(Firebase 설정), 공통 상태 변수, 주소(URL) 값 읽기, 온보딩, 테마, 아이콘 스타일, 내 링크·QR |
+| `js/core.js` | 여러 화면이 같이 쓰는 도우미(`showToast`·`_esc`·`_safeUrl`·`_serverPost`), `whenAllLoaded` 장치, 앱 초기화(Firebase 설정), 공통 상태 변수, 주소(URL) 값 읽기, 온보딩, 테마, 아이콘 스타일, 내 링크·QR |
 | `js/error-report.js` | 화면 오류를 서버(`/api/errors/report`)로 알리기 — 운영자 화면 "최근 7일 오류"에서 본다. `core.js` 바로 뒤 |
 | `js/account.js` | 만두 ID, 푸시 알림 준비, 이메일 로그인·가입·인증, 회원 탈퇴, 개인정보처리방침, ID 자동 생성, 로그인 상태 처리(`onAuthStateChanged`), 공개 명함, 손님 언어(`_guestLang`) |
 | `js/settings.js` | 카드북 연결 동의, ID 검색 허용, 로그인 후 화면 갱신, 언어 저장(기기 `mandu_lang_{uid}`·`mandu_ui_lang_{uid}` + 회원은 계정 `users/{uid}.trLang`·`uiLang` — 새 휴대폰에서 `restoreAccountLang`이 되살려 이미 번역된 대화를 다시 번역하지 않게 한다), 화면 전환(`show`·`switchTab`) |
@@ -20,8 +21,15 @@
 | `js/store.js` | 매장용 기능, 매장 설정 화면 |
 | `js/photo-translate.js` | 사진 속 글자 번역 |
 | `js/login-extra.js` | 추가 로그인(전화번호·Apple·카카오) |
-| `js/chat.js` | 그룹 초대, 대화방 목록, 친구, 방 만들기, 대화방 열기·메시지, 알림음, 대화 중 멤버 추가 |
-| `sounds/` | 알림음 mp3(만두 차임 + 목소리 5종). `js/chat.js`의 `NOTIF_SOUNDS`가 `file`로 쓰고, 처음 울릴 때 한 번 받아 둔다(못 받으면 기본음). 음원을 바꿀 때는 새 이름으로 넣고 `file`도 바꾼다(같은 이름이면 휴대폰이 예전 소리를 쓸 수 있다). 목소리(`voice`)는 '말하면 바로 보내기'(`js/voice-auto.js`)를 쓰는 동안엔 마이크에 잡히지 않게 기본음으로 바뀐다 |
+| `js/room-invite.js` | 그룹 초대 링크·QR(만들기·공유, 받은 사람이 들어오기). 초대 코드와 멤버 추가는 서버가 한다 |
+| `js/room-list.js` | **대화방 목록**(채팅 탭): 실시간 받기(`loadRooms`, 한 사람당 하나만), 안 읽은 수(`_roomUnread`)·앱 아이콘 숫자, 다른 방 새 메시지 소리, 목록 그리기. 받아 둔 방 정보는 `_cachedRoomData(방)` |
+| `js/friends.js` | **친구 탭**: 친구 프로필 받기(`needFriends`), 친구 추가·숨기기·즐겨찾기, 목록 그리기, 그룹 줄 |
+| `js/room-create.js` | 새 대화 만들기(1:1 `startDM`·그룹 `createRoom`)와 대화 중 멤버 추가(1:1 → 그룹 전환 포함) |
+| `js/room-names.js` | **대화방 제목·사람 이름**: 화면에 보이는 이름은 모두 `_memberLabel`·`_roomTitle`을 거친다(사칭 막기), 대화 상대 목록, 방 이름 바꾸기(나만·모두에게), 이 방에서 내 이름 |
+| `js/chat.js` | **대화방**: 열기(`openRoom`)·뒤로가기, 열어 둔 방 정보 받기(`_watchOpenRoom`), 메시지 받기(`loadMessages` — 바뀐 메시지를 받아 번역·수정·삭제·공감을 그리는 곳으로 넘긴다), 입력창이 가려지는지 확인. 말풍선 그리기는 `js/translate.js` `renderMsg`, 보내기는 `js/outbox.js` |
+| `js/notif-sound.js` | 알림음: 소리 종류(`NOTIF_SOUNDS`), 재생, 고르기(기본·방마다) |
+| `js/lang-detect.js` | 글자를 보고 어느 나라 말인지 짐작하기(`detectLang` — 번역을 건너뛸지 정할 때) |
+| `sounds/` | 알림음 mp3(만두 차임 + 목소리 5종). `js/notif-sound.js`의 `NOTIF_SOUNDS`가 `file`로 쓰고, 처음 울릴 때 한 번 받아 둔다(못 받으면 기본음). 음원을 바꿀 때는 새 이름으로 넣고 `file`도 바꾼다(같은 이름이면 휴대폰이 예전 소리를 쓸 수 있다). 목소리(`voice`)는 '말하면 바로 보내기'(`js/voice-auto.js`)를 쓰는 동안엔 마이크에 잡히지 않게 기본음으로 바뀐다 |
 | `js/translate-base.js` | 플랜별 월 한도, 번역 건너뛰기, 기본 사전, 사용량 |
 | `js/referral.js` | 추천인 제도, 운영자 화면(추천 현황·번역 차감 시뮬레이션 — 그 안에 만두 클래스 수업별 번역 원가 `_appendClassUsage`, 서버 `/api/admin/class-usage`), 날짜 도우미(`getYearMonth` 등) |
 | `js/translate.js` | 번역 결과 저장·계정 백업, 메인 번역 함수, AI 번역 설정, 번역 표시·신고·다시 번역, 링크 미리보기 |
@@ -34,18 +42,20 @@
 | `js/store-qr-print.js` | 가게용 테이블 QR 인쇄물(A6): 가게 이름 + QR + 여러 언어 안내를 그려 이미지 저장·인쇄(PDF) |
 | `js/open-in-app.js` | 손님 링크·QR을 만두 앱이 깔린 사람이 브라우저로 열면 앱(로그인된 계정)으로 넘기기 |
 | `js/community.js` | 번역 고치기 제안: "번역이 이상해요"에서 더 나은 번역을 받아 내 사전에 저장·말풍선 바로 교체·서버 신고에 `suggestion`·`roomKind` 함께 보냄. 맨 위 `COMMUNITY_PUBLIC` 스위치(꺼져 있으면 관리자만 보임) |
+| `js/guest-link.js` | **손님 링크·QR 첫 화면**(감사 ST-03): `?u=`·`?host=`·`?join=`로 온 손님에게 화면부터 띄우고(`loadGuestLink`) 가게를 찾는다(`_findGuestHost` — 회원이 링크로 열 때도 쓴다). 상태(`_guestState`)는 찾는 중·찾음·없는 링크·만료된 초대·연결 안 됨 다섯 가지이고, 상태마다 이름 자리 글자·안내·단추를 `_paintGuest`가 그린다. 연결 안 됨이면 [다시 시도하기], 인터넷이 다시 이어지면 저절로도 다시 찾는다. '바로 대화 시작하기'(`startGuestChat`)와 손님 대화방 열기(`openGuestRoom`)도 여기. 새 실패 이유가 생기면 '오류가 발생했어요'로 뭉뚱그리지 말고 상태를 더한다(문구는 `i18n.js` `GUEST_T_LINK` 19개 언어). 없는 링크로 온 횟수는 '최근 7일 오류'에 `[손님 링크]`로(만두 ID는 보내지 않는다) |
 | `js/guest-exit.js` | 손님 **대화 끝 화면**: 손님이 대화방에서 뒤로가기를 누르면 'Google로 가입하고 대화 저장'·카카오·이메일·앱 받기(안드로이드)·돌아가기·나가기, Google 가입 뒤 '앱에서 이어서 보기'. 버튼 누른 기록(`_funnel`)을 서버 `/api/funnel/event`로 보낸다 → 운영자 화면 '오류·손님 가입 전환' |
 | `js/help.js` | **사용방법(도움말)**: 설정 맨 위 '사용방법' 메뉴(회원 6개 카테고리·항목 16개, 항목마다 설명 + '바로 가기')와 손님 첫 화면 '사용방법' 링크(손님용 3개). 항목을 펼친 횟수를 서버에 기록(`help_*`). 글은 `_L`, 17개 언어는 `i18n.js`의 `L_T_HELP`(한국어 문구가 키). 항목을 더하면 서버 `FUNNEL_HELP_ITEMS`에도 id 추가 |
 | `js/voice-auto.js` | **말하면 바로 보내기 + 차례대로 듣기**: 대화방 🎤를 한 번 누르면 말이 끊길 때 그 문장을 바로 보내고(`sendMessage`, 보낼 때 번역 그대로) 내 마이크를 끈다(상대 차례). 상대 메시지가 오면(`js/chat.js` → `voiceAutoOnOthers`) 내 마이크가 자동으로 켜진다(내 차례) — 마주 앉아도 한 번에 한 폰만 들어서 내 말이 상대 폰에 잡히지 않게. 상대 차례에 🎤 = 바로 내 차례, 내 차례에 🎤·[멈춤] = 끔. 5분 무활동·대화방 나감(`show`)·앱 숨김이면 끔. 띠의 [자동 보내기] 스위치(끄면 `js/chat-tools.js`의 예전 방식, 기기에 `mandu_voice_auto`). 시작·보낸 수·오류를 모아 `/api/funnel/event`(`talk_chat_*`) |
 | `js/msg-delete.js` | **보낸 메시지 지우기**: 내 메시지를 길게 누르면 '메시지 삭제'(보낸 지 1시간 안만, `MSG_DELETE_WINDOW_MS` — 서버 `server/message_delete.py`와 같게) → 서버 `/api/messages/delete`가 확인하고 글·사진·번역을 지움. 지운 자리는 모두의 화면에 '삭제된 메시지입니다'(`_paintDeleted` — `js/chat.js`가 바뀐 메시지를 받아, `js/translate.js` `renderMsg`가 처음 그릴 때 부른다), 방 목록 미리보기도(`lastMessageDeleted`) |
 | `js/msg-edit.js` | **보낸 메시지 고치기**: 내 글 메시지를 길게 누르면 '메시지 수정'(보낸 지 1시간 안·한 메시지 10번까지, `MSG_EDIT_WINDOW_MS`·`MSG_EDIT_MAX_TIMES` — 서버 `server/message_edit.py`와 같게) → 입력창에 원래 글 + '메시지 수정 중 ✕' 띠, 보내기 = 저장(`sendMessage`가 `saveMsgEdit`로 넘김) → 서버 `/api/messages/edit`가 글을 바꾸고 새로 보낸 메시지처럼 다시 번역·차감. 모두의 화면은 `js/chat.js`가 바뀐 메시지를 받아 `_repaintEdited`로 다시 그리고 시간 옆에 '수정됨'(`js/translate.js` `renderMsg`) |
+| `js/outbox.js` | **보내지 못한 메시지 지키기**(감사 ST-01): 글·스티커·사진·파일·한 화면으로 대화가 모두 `outboxSend(방, 내용)` 하나로 보낸다 — **메시지를 새로 저장하는 코드를 다른 곳에 만들지 않는다**(번역 요청·방 미리보기·알림도 저장된 뒤 여기서 한다). 내용을 기기(`mandu_outbox_{uid}`)에 적어 둔 뒤 저장하고, 저장되면 지운다. 저장이 거절되거나 저장 전에 앱이 닫히면 그 방 맨 아래에 '보내지 못했어요 [다시 보내기] [삭제]', 대화 목록에 '보내지 못한 메시지가 있어요'. 인터넷이 끊긴 동안은 시계(10초 뒤 '연결되면 자동으로 보내요') — 이어지면 Firestore가 알아서 보낸다. 메시지·방 미리보기·내 읽음 표시는 한 묶음(batch)으로 저장한다(`_outWrite`, 감사 PF-01). 메시지 번호를 앱이 먼저 정해 다시 보내도 두 번 가지 않는다(이미 있는 번호는 `firestore.rules`가 막음). 앱을 다시 켰을 때 **자동으로 보내지는 않는다**(사용자가 [다시 보내기]) |
 | `js/reactions.js` | **메시지 공감**(카카오톡처럼 ❤️ 👍 만두 스티커): 받은 메시지 시간 위 작은 단추·길게 누르기 메뉴 맨 위 줄·이미 붙은 칩을 누르면 남기고, 다시 누르면 취소. 칩 줄의 + = 전체 고르기, 사람 = 누가 눌렀는지. 메시지 문서 `reactions.{내 uid}`에 앱이 바로 적는다(서버를 거치지 않음, 번역 글자 차감 없음, 알림 없음) — `firestore.rules` `reactionsOk`가 내 칸만·정해 둔 이모지만·10개까지 허용. 그리기는 `_paintReactions`(`js/chat.js`가 바뀐 메시지를 받아, `js/translate.js` `renderMsg`가 처음 그릴 때). **이모지를 더하거나 빼면** `REACTIONS`와 `firestore.rules` `reactionList()`를 함께(다르면 자동 검사 실패) |
 | `js/one-screen.js` | **한 화면으로 대화**: QR로 들어온 매장 손님 방 위쪽 단추(가게 주인·직원 기기에만 보임) → 가게 기기 하나를 손님과 같이 보며 번갈아 말하는 큰 화면. 말풍선마다 말한 그대로 + 번역, 아래 말하기 단추 2개(왼쪽 손님 언어·오른쪽 가게 언어) + ⌨. 말이 끝나면 방에 저장(보낼 때 번역 그대로, 차감도 같음) → 번역이 화면에 뜨면 상대 언어 마이크가 자동으로 켜진다. 메시지에 `one:true`, 손님이 한 말이면 `spokenBy`(손님 uid, 보낸 `uid`는 가게) — `firestore.rules` `oneScreenOk`가 가게 쪽만 허용하고, 말한 사람은 `js/translate.js` `_speakerUid`로 본다. 서버도 `spokenBy`를 본다(`mandu-server` `send_translate.py` `_msg_speaker`, `message_delete.py`, `message_edit.py`). 같은 자리라 푸시·알림음 없음(방에 `oneMsgAt`). 끝내면 방에 `oneEndedAt` → 가입 안 한 손님 폰에 '가입하고 대화 저장' 안내(`js/guest-exit.js`). 말하기 단추 글자 `ONE_T`는 번역 언어 전부(자동 검사가 확인). 횟수는 `/api/funnel/event`(`talk_one_*`) |
 | `js/room-keep.js` | **1:1 대화 보관 기간**: 대화방 메뉴(⋮) '대화 보관 기간' — 30일·1년·계속 보관(기본). 줄이려면 지워질 범위를 보여 주고 상대에게 제안 → 상대가 방을 열면 동의·거절, 늘리기·되돌리기는 바로. 서버 `/api/rooms/keep`(`mandu-server` `server/room_keep.py`)가 방의 `keep`·`keepAsk`를 적고(앱은 못 적음, `firestore.rules` `keepSame`), 동의 하루 뒤부터 기간이 지난 메시지를 지운다. 단체방·매장 손님방은 안 됨. 서버 환경변수 `ROOM_KEEP_ON=1`일 때만 메뉴가 보인다(`/api/ping`의 `roomKeep`). 기간을 바꾸면 `ROOM_KEEP_CHOICES`와 서버 `ROOM_KEEP_DAYS`를 함께 |
 | `js/chat-export.js` | **대화 내보내기**: 대화방 메뉴(⋮) '대화 내보내기' → 기간(7일·30일·1년·전체·날짜 직접) → 텍스트 파일(.txt, UTF-8+BOM)을 만들어 저장·공유(아이폰은 공유 창, 카카오톡 등 앱 안 브라우저는 공유 또는 복사). 날짜·시간, 보낸 사람, 원문, 번역문. 내가 볼 수 있는 메시지만(들어온 시각 `joinedAt` 뒤 — `firestore.rules`도 막음, 차단한 사람 글·지운 글 제외). 번역을 새로 하지 않아 글자 차감 없음(저장된 번역이 없으면 '없음'). 파일 하나에 10,000개까지(`EXPORT_MAX`). '법적 증거'라는 식의 표현은 쓰지 않는다 |
-| `js/peer-nick.js` | **나만 보는 상대 이름(별명)**: 대화방 메뉴(⋮)·대화 상대 목록·친구 옆 ⋮에서 바꾼다. 내 문서 `users/{내 uid}.peerNicks`에만 적어 상대는 볼 수 없고 알림도 없다(단체방 이름은 예전부터 있던 `roomNames`, `js/chat.js` `saveRoomRename`). 화면의 사람 이름은 `js/chat.js` `_memberLabel`·`_roomTitle`, 친구는 `_friendName`을 거친다. 휴대폰 알림 제목은 서버 `server/notify.py`가 바꾼다. **남이 볼 수 있는 곳(방 문서에 적는 이름·초대 화면·내보낸 파일·한 화면으로 대화)에는 별명을 쓰지 않는다** — `{orig:true}`. 검색(돋보기)에서 별명·원래 이름·방 이름으로 대화방 찾기(`_searchRooms`) |
+| `js/peer-nick.js` | **나만 보는 상대 이름(별명)**: 대화방 메뉴(⋮)·대화 상대 목록·친구 옆 ⋮에서 바꾼다. 내 문서 `users/{내 uid}.peerNicks`에만 적어 상대는 볼 수 없고 알림도 없다(단체방 이름은 예전부터 있던 `roomNames`, `js/room-names.js` `saveRoomRename`). 화면의 사람 이름은 `js/room-names.js` `_memberLabel`·`_roomTitle`, 친구는 `_friendName`을 거친다. 휴대폰 알림 제목은 서버 `server/notify.py`가 바꾼다. **남이 볼 수 있는 곳(방 문서에 적는 이름·초대 화면·내보낸 파일·한 화면으로 대화)에는 별명을 쓰지 않는다** — `{orig:true}`. 검색(돋보기)에서 별명·원래 이름·방 이름으로 대화방 찾기(`_searchRooms`) |
 | `js/app-start.js` | 약관·환불·해지 안내, 서버 깨우기(10분 넘게 쉬었다 돌아올 때 포함 `wakeServerIfIdle`), **앱 시작 코드**(페이지를 열면 바로 실행), 서비스 워커 등록 |
-| `js/pwa.js` | 앱 설치 유도 배너 |
+| `js/pwa.js` | 앱 설치 유도 배너(로그인 화면 단추를 덮지 않게 자리를 비워 둔다 — `body.install-banner`) |
 | `js/ready.js` | **맨 마지막 파일.** `whenAllLoaded`로 미뤄 둔 일(로그인 상태 처리 등)을 실행 |
 | `sw.js` | 오프라인 캐시(서비스 워커) |
 | `firestore.rules` | Firestore 보안 규칙 (테스트: `tests/firestore-rules.test.mjs`) |
@@ -59,7 +69,7 @@
 ## 코드를 넣을 때 규칙
 
 1. **기존 기능을 고칠 때**: 위 표에서 그 기능의 파일을 찾아 그 파일에서 고친다.
-2. **새 기능을 넣을 때**: 어느 정도 크기(함수 여러 개, 수십 줄 이상)면 `js/`에 새 파일을 만든다. 작은 것은 가장 관련 있는 파일에 넣는다.
+2. **새 기능을 넣을 때**: 어느 정도 크기(함수 여러 개, 수십 줄 이상)면 `js/`에 새 파일을 만든다. 작은 것은 가장 관련 있는 파일에 넣는다. 넣으려는 파일이 400줄을 넘으면 기능별로 나눌 수 있는지 먼저 본다(감사 CQ-01).
 3. **새 파일을 만들면 함께 할 일**
    - `index.html`의 `<script src="js/….js?v=1">` 목록에 추가한다. **순서가 중요하다** — 아래 "불러오는 순서" 참고.
    - `sw.js`의 `ASSETS` 목록에 추가하고 `CACHE` 버전 숫자를 올린다.
@@ -73,10 +83,27 @@
    - `index.html`에 직접 적는 한국어 문구는 `data-l="영어"`(글자만), `data-l-html`(<br>·<strong> 섞임), `data-l-placeholder`·`data-l-title`·`data-l-aria-label`을 붙이고,
      같은 방법으로 `L_T`에 한국어 문구를 키로 넣는다(`js/ui-lang.js`의 `_applyHtmlL`이 바꿔 준다). 코드가 나중에 글자를 덮어쓰는 요소에는 붙이지 않는다.
 
+## 단추를 만들 때 (감사 UX-01)
+
+- 누르는 것은 **진짜 단추** `<button type="button">`(다른 페이지로 가면 `<a href>`)로 만든다. `<div onclick>`·`<span onclick>`은 키보드로 갈 수 없고 화면 읽어 주기도 단추인 줄 모른다. 글자처럼 보이는 단추는 `class="txt-btn"`(회색은 `txt-btn sub`).
+- 누르는 자리는 **높이 44px 이상**(애플·구글 권장). 글자가 작아도 `min-height`로 자리만 넓힌다. 문장 속 링크는 24px 이상(`legal-link`).
+- 첫 화면들(`#lang-screen`·`#id-screen`·`#login-screen`·`#verify-screen`·`#guest-screen`)은 `style.css`의 한 규칙으로 가운데에 두고, 화면보다 길면 스크롤된다. `body`가 넘친 부분을 잘라 내므로(`overflow:hidden`) **새 첫 화면도 그 규칙에 넣는다**(안 넣으면 작은 휴대폰에서 아래쪽 단추에 손이 닿지 않는다).
+- [앱 설치] 띠가 아래쪽 단추를 덮지 않게, 띠가 뜰 휴대폰에서는 `js/pwa.js`가 `body`에 `install-banner`를 붙여 그만큼 비워 둔다.
+
 ## 사람이 입력한 글을 화면에 넣을 때
 
-이름·메시지·파일 이름·매장 안내 글처럼 사용자가 쓴 값은 `textContent`로 넣거나, HTML 문자열에 넣을 때는 `_esc()`(`js/chat.js`)로 감싼다.
+이름·메시지·파일 이름·매장 안내 글처럼 사용자가 쓴 값은 `textContent`로 넣거나, HTML 문자열에 넣을 때는 `_esc()`(`js/core.js`)로 감싼다.
 주소(사진·링크)는 `_safeUrl()`·`_safeHttpsUrl()`을 거친다. 안 하면 다른 사람 화면에서 남의 코드가 실행될 수 있다(XSS).
+
+## 데이터베이스(Firestore)를 읽고 쓸 때 (감사 PF-01)
+
+요금은 **읽은 문서 수**로 나온다(무료는 서비스 전체를 합쳐 하루 읽기 50,000번·쓰기 20,000번). 실시간 받기(`onSnapshot`)는 문서가 바뀔 때마다 **받고 있는 사람 수만큼** 다시 읽는다.
+
+- **방 문서(`rooms/{방}`)가 가장 비싸다.** 한 번 바뀔 때마다 그 방을 보고 있는 한 사람당 2번 읽는다(대화 목록 1 + 메시지 보안 규칙이 방을 다시 확인 1).
+  메시지 하나에 방 문서를 쓰는 횟수를 늘리지 않는다 — 보낼 때 방에 적을 것이 생기면 `js/outbox.js` `_outWrite`의 같은 묶음에 넣는다. '입력 중'처럼 자주 바뀌는 값은 방 문서에 두지 않는다.
+- **같은 문서를 두 번 받지 않는다.** 열어 둔 방의 정보는 `_watchOpenRoom`(대화 목록 구독에서 골라 쓴다)·`_currentRoomData`, 다른 방은 `_cachedRoomData(방)`로 본다.
+- **친구 프로필은 볼 때만 받는다.** 친구가 나오는 화면을 새로 만들면 `needFriends()`를 부르고(끝나면 다시 그리기), 받는 동안은 `_friendsLoading()`으로 '불러오는 중'을 보여 준다. `usersMap`에 친구가 처음부터 들어 있다고 생각하지 않는다.
+- 잰 값(2026-12, 에뮬레이터에서 진짜 앱·보안 규칙·서버 코드로. 고치기 전 → 뒤): 둘이 보는 방의 메시지 하나 읽기 49 → 32번·쓰기 14 → 9번, 다섯이 보는 방 161 → 110번·33 → 17번, 앱을 한 번 켤 때 대화방·친구가 50이면 155 → 105번, 200이면 505 → 305번.
 
 ## 불러오는 순서 (중요)
 
@@ -96,18 +123,25 @@
 
 ## 자동 검사
 
-화면 코드(`*.html`·`js/`·`i18n.js`·`i18n/`·`class/`·`talk/`·`home/`·`style.css`·`sw.js`)가 바뀐 PR마다 `.github/workflows/frontend-check.yml`이 돈다.
+화면 코드(`*.html`·`js/`·`i18n.js`·`i18n/`·`class/`·`talk/`·`learn/`·`home/`·`lib/`·`style.css`·`sw.js`)가 바뀐 PR마다 `.github/workflows/frontend-check.yml`이 돈다.
 - 정적 검사 `tests/frontend/check.mjs`: 파일 목록·순서, `sw.js` 캐시 목록, `?v=` 표시, 문법, 없는 함수·변수, 화면 버튼이 부르는 함수, 불러오는 순서 문제, 사람이 입력한 값(이름·메시지 등)을 `_esc()` 없이 `innerHTML`로 넣는 곳,
   비밀 키(Firebase 웹 설정 키 말고 다른 구글 API 키·AI 키 등)가 파일에 들어간 곳과 화면 코드가 구글 번역·사진 API를 직접 부르는 곳 — **이 저장소는 공개라 키는 서버(Render 환경변수)에만 둔다**
   `i18n/` 파일이 원본 `i18n.js`와 같은지(`i18n-build.mjs`를 안 돌렸는지),
   번역 언어 목록이 곳마다 같은지 — `index.html`의 언어 선택 상자 5곳(`#my-lang`·`#pe-lang`·`#pe-ui-lang`·`#dict-from`·`#dict-to`), `i18n.js`의 `detectBrowserLang`, 한 화면으로 대화의 말하기 단추 글자(`js/one-screen.js` `ONE_T`), 링크 미리보기·소개 홈페이지의 "N개 언어".
   **번역 언어를 더하거나 뺄 때**는 이 곳들과 화면 문구가 없는 언어의 대신 쓸 화면 언어(`js/ui-lang.js` `UI_LANG_FALLBACK`, `i18n.js` `_i18nStart`), 서버 목록(`mandu-server`의 `server/rooms.py` `JOIN_LANGS`, `server/translate_engine.py` `LANG_NAMES`)도 함께 고친다
   만두 클래스(`class/`) 번역 언어가 학생 화면 `LANGS`·교수님 화면·`firestore.rules`에서 같은지, 학생 화면 문구 `T`가 언어마다 빠짐없는지(감사 CQ-01),
-  만두 클래스 두 화면이 불러오는 파일이 있는지·`?v=` 표시, 문법, 없는 함수·변수(다른 화면에만 있는 함수 포함), 같은 이름을 두 파일에서 만든 곳, 수업 이름·자막을 `innerHTML`로 넣는 곳(감사 CQ-02)
+  만두 클래스 두 화면이 불러오는 파일이 있는지·`?v=` 표시, 문법, 없는 함수·변수(다른 화면에만 있는 함수 포함), 같은 이름을 두 파일에서 만든 곳, 수업 이름·자막을 `innerHTML`로 넣는 곳(감사 CQ-02),
+  필수 라이브러리(`lib/`)가 받은 그대로인지·화면마다 Firebase 버전이 같은지·바깥 서버를 기다리는 `<script>`나 글꼴이 없는지(감사 ST-02),
+  첫 화면들에 키보드로 갈 수 없는 가짜 단추(`<span onclick>` 등)가 없는지(감사 UX-01)
 - 타입 검사 `npm run types`(tests/frontend): 오타 난 함수·속성 이름, 잘못된 값 종류(예: 숫자에 글자 함수). 메신저 앱은 `tsconfig.json`,
   만두 클래스는 화면마다 따로 `tsconfig.class-teacher.json`·`tsconfig.class-student.json`(두 화면과 앱에 `auth`·`db`·`show` 같은 같은 이름이 있어 한 번에 보면 가짜 오류가 난다).
   밖에서 불러오는 라이브러리나 `index.html` 안의 함수를 새로 쓰면 `tests/frontend/types/globals.d.ts`(만두 클래스는 `types/class.d.ts`)에 한 줄 알려 준다.
 - 브라우저 검사 `tests/frontend/smoke.mjs`: 첫 화면(온보딩·로그인·손님 링크·영어)이 오류 없이 뜨는지, 일본어·태국어 휴대폰은 그 언어 파일 하나만 받아 처음부터 그 언어로 뜨는지, 화면 언어를 바꾸면 받아서 적용하는지.
+  앱이 못 뜰 때는 파일을 일부러 끊어서: 바깥 서비스가 답이 없어도 뜨는지, 한 번 끊긴 파일은 다시 받는지, 못 받으면 그 나라 말 안내와 [다시 시도하기]가 나오고 연결되면 열리는지, 새 버전이 나온 직후 오프라인용 저장본(`sw.js`)에 예전 파일이 섞이지 않는지(감사 ST-02).
+  메시지 보내기는 가짜 Firebase로 로그인해서: 저장이 거절되면 글이 남고(앱을 다시 켜도) [다시 보내기]로 한 번만 가는지, 보내는 동안 방을 옮겨도 다른 방에 섞이지 않는지(감사 ST-01).
+  메시지 하나에 방 문서를 한 번만 쓰는지·같은 방을 두 번 받지 않는지·친구를 볼 때만 받는지, 다 읽은 방에 안 읽음 숫자가 남지 않는지(감사 PF-01).
+  손님 링크는 가짜 Firebase로: 없는 가게·만료된 초대·인터넷 끊김을 다르게 안내하는지, 다시 연결되면 그 자리에서 대화방까지 들어가는지(감사 ST-03).
+  작은 휴대폰(360×640)에서 첫 화면들의 단추를 모두 손가락으로 누를 수 있는지(44px 이상)·키보드(Tab)로 갈 수 있는지(감사 UX-01).
   만두 클래스는 가짜 Firebase(`tests/frontend/fake-firebase.js`)로 교수님 로그인→지난 수업 목록→수업 만들기, 학생 코드 입력→언어 고르기→자막 화면→늦게 온 학생 [앞부분 번역하기], 다른 컴퓨터에서 [이어서 하기]→두 창 동시 송출 막기(가짜 마이크)가 오류 없이 되는지(인터넷 없이 돈다: `node smoke.mjs class`)
 
 PR을 올리기 전에 직접 돌려 본다: `cd tests/frontend && npm install && node check.mjs && npm run types && node smoke.mjs`

@@ -36,6 +36,11 @@ function toggleMoreLogins(open){
   if(box)box.style.display=open?'flex':'none';
   if(btn)btn.style.display=open?'none':'';
 }
+// '다른 방법으로 시작하기'를 누르면 펼치고, 새로 나온 칸이 화면 아래에 숨지 않게 그쪽으로 옮긴다
+function openMoreLogins(){
+  toggleMoreLogins(true);
+  try{document.getElementById('more-logins').scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}
+}
 function _loginErr(e){
   console.error('로그인 실패:',e);
   if(e&&(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'))return;
@@ -151,7 +156,9 @@ function showPhoneLogin(){
   document.getElementById('phone-code').placeholder=_L('인증번호 6자리','6-digit code');
   const send=document.getElementById('phone-send-btn');send.textContent=_L('인증번호 받기','Send code');send.onclick=sendPhoneCode;
   const ver=document.getElementById('phone-verify-btn');ver.textContent=_L('확인','Verify');ver.onclick=verifyPhoneCode;
+  document.getElementById('phone-num').onkeydown=function(e){if(e.key==='Enter'&&!send.disabled)sendPhoneCode();};
   document.getElementById('phone-code').onkeydown=function(e){if(e.key==='Enter')verifyPhoneCode();};
+  sh.onkeydown=function(e){if(e.key==='Escape')closePhoneLogin();};   // 키보드로도 닫을 수 있게(손가락은 바깥을 누르면 닫힌다)
   setTimeout(function(){document.getElementById('phone-num').focus();},50);
 }
 function _phoneMsg(t,err){const m=document.getElementById('phone-msg');if(m){m.textContent=t;m.className='msg'+(err?' err':'');}}
@@ -204,6 +211,7 @@ async function verifyPhoneCode(){
 }
 // 처음 로그인했는데 이름이 없으면 받는다 (취소 불가 — 메신저에서 이름이 필요)
 function askDisplayName(){
+  bootDone();   // 첫 화면보다 먼저 뜨는 창이라, 이름을 적는 동안 '연결 확인' 화면이 덮지 않게 시작 지킴이(index.html)를 멈춘다
   return new Promise(function(resolve){
     const bd=document.createElement('div');bd.className='mod-sheet-bd';bd.id='name-sheet-bd';
     const sh=document.createElement('div');sh.className='mod-sheet phone-sheet';sh.id='name-sheet';
@@ -215,7 +223,7 @@ function askDisplayName(){
     const done=function(){
       const v=input.value.trim();
       if(!v){const m=document.getElementById('name-ask-msg');m.textContent=_L('이름을 입력해주세요','Please enter a name');m.className='msg err';return;}
-      bd.remove();sh.remove();resolve(v.slice(0,30));
+      bd.remove();sh.remove();bootWait();resolve(v.slice(0,30));
     };
     btn.onclick=done;input.onkeydown=function(e){if(e.key==='Enter')done();};
     setTimeout(function(){input.focus();},50);

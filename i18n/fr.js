@@ -214,7 +214,11 @@ I18N_PACK("fr",{
 "app_btn":"Ouvrir dans l'appli MANDU",
 "connecting":"Connexion…",
 "retry":"Réessayer",
-"slow":"Cela prend du temps. Vérifiez votre connexion internet et appuyez à nouveau."
+"slow":"Cela prend du temps. Vérifiez votre connexion internet et appuyez à nouveau.",
+"none_t":"Boutique ou personne introuvable",
+"none_d":"Le lien ou le QR code a peut-être changé. Demandez-en un nouveau à la boutique ou à la personne qui vous l’a envoyé.",
+"fail_t":"Connexion impossible",
+"expired_d":"Demandez un nouveau lien à la personne qui vous a invité."
 },
 "L_T":{
 "테이블 QR 인쇄물":"QR à imprimer pour les tables",
@@ -327,7 +331,6 @@ I18N_PACK("fr",{
 "잠시 쉬었다가 다시 말을 걸어주세요 (사용 한도)":"Patientez un peu avant de continuer (limite atteinte)",
 "AI 테스터가 답하지 못했어요":"Le testeur IA n'a pas pu répondre",
 "스티커":"Sticker",
-"스티커를 보내지 못했어요. 다시 시도해요":"Impossible d'envoyer le sticker. Réessayez",
 "20MB 이하 파일만 가능해요":"Fichiers de 20 Mo maximum",
 "파일 업로드 중...":"Envoi du fichier...",
 "파일 전송 완료!":"Fichier envoyé !",
@@ -899,6 +902,12 @@ I18N_PACK("fr",{
 "원래 이름: {name}":"Nom d'origine : {name}",
 "원래 이름으로 되돌리기":"Rétablir le nom d'origine",
 "이름을 바꿨어요 (나만 보여요)":"Nom modifié (visible par vous seul)",
-"원래 이름으로 되돌렸어요":"Nom d'origine rétabli"
+"원래 이름으로 되돌렸어요":"Nom d'origine rétabli",
+"보내지 못했어요":"Non envoyé",
+"보내지 못한 메시지가 있어요":"Vous avez un message non envoyé",
+"아직 보내지 못했어요. 연결되면 자동으로 보내요":"Pas encore envoyé. Envoi automatique dès le retour de la connexion",
+"보내지 못한 이 메시지를 삭제할까요?":"Supprimer ce message non envoyé ?",
+"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"Non envoyé. Terminez cet écran pour le renvoyer depuis la discussion",
+"비밀번호 보기":"Afficher le mot de passe"
 }
 });

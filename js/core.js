@@ -29,7 +29,7 @@ try{if(firebase.messaging.isSupported())messaging=firebase.messaging();}catch(e)
 
 let currentUser=null,currentRoomId=null,currentRoomMembers=[];
 let unsubMsg=null,unsubRoom=null,lastMyMsgWrap=null;
-let heartbeatInterval=null,selectedUsers=[],allUsers=[],usersMap={},myContactUids=new Set();
+let heartbeatInterval=null,selectedUsers=[],usersMap={},myContactUids=new Set();
 // 친구 관리: friends/{내 uid} = {added:{uid:ms}, hidden:{uid:ms}, fav:{uid:ms}} — 본인만 읽고 쓴다
 let myFriendData={added:{},hidden:{},fav:{}},_roomContactUids=new Set(),_profileUnsubs={},_usersLoadedFor=null,_unsubFriends=null;
 let currentTab='chats',isGuest=false,guestMsgCount=0,hostUID=null;
@@ -135,6 +135,27 @@ function showToast(msg){
   el.classList.add('show');
   setTimeout(()=>el.classList.remove('show'),2200);
 }
+// ── 여러 화면이 같이 쓰는 도우미 ──
+// 서버에 보내기. needAuth: 로그인한 사람으로. 돌려주는 값 {ok, status, data}
+async function _serverPost(path,body,needAuth){
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      const headers={'Content-Type':'application/json'};
+      if(needAuth)headers.Authorization='Bearer '+await currentUser.getIdToken();
+      const res=await fetch(SERVER_URL+path,{method:'POST',headers:headers,body:JSON.stringify(body)});
+      if(res.ok)return {ok:true,data:await res.json()};
+      if(res.status<500){let d=null;try{d=await res.json();}catch(e){}return {ok:false,status:res.status,data:d};}
+    }catch(e){}
+    if(attempt<2)await new Promise(function(r){setTimeout(r,2500+attempt*2500);}); // 서버가 잠들어 있으면 깨어날 때까지
+  }
+  return {ok:false,status:0};
+}
+
+// 사람이 입력한 글을 HTML 문자열에 넣을 때 (CLAUDE.md)
+function _esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+// 외부에서 온 주소는 http(s)만 허용 — javascript: 같은 위험한 주소 차단 (XSS 방지)
+function _safeUrl(u){u=String(u==null?'':u).trim();return /^https?:\/\//i.test(u)?u:'';}
+function _avatarInto(el,url){el.textContent='';url=_safeUrl(url);if(url){const img=document.createElement('img');img.src=url;img.alt='';el.appendChild(img);}else el.innerHTML='<span class="ms">person</span>';}
 
 // ── 링크 생성 (핵심 변경) ─────────────────────────────────
 // QR은 두 종류: 개인(친구 추가처럼 1:1, &dm=1) · 매장(손님 상담방, &store=1 — 매장 설정의 테이블 QR)

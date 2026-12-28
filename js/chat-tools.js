@@ -90,28 +90,11 @@ function stickerUrl(id){
 }
 function _stickerLabel(){return _L('스티커','Sticker');}
 let _stickerSending=false;
-async function sendSticker(id){
+function sendSticker(id){
   if(!stickerUrl(id)||!currentUser||!currentRoomId||_stickerSending)return;
-  _stickerSending=true;
+  _stickerSending=true;setTimeout(function(){_stickerSending=false;},500);   // 두 번 눌려 두 개 가지 않게
   closeEmojiPicker(true);
-  try{
-    const msgRef=await db.collection('rooms').doc(currentRoomId).collection('messages').add({
-      text:'',sticker:id,uid:currentUser.uid,
-      displayName:currentUser.displayName||localStorage.getItem('mandu_guest_name')||'게스트',
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-    const label='['+_stickerLabel()+']';
-    const others=currentRoomMembers.filter(u=>u!==currentUser.uid);
-    const incUpdate={lastMessage:label,lastMessageTime:firebase.firestore.FieldValue.serverTimestamp(),lastMessageUid:currentUser.uid};
-    // 받는 사람들의 안 읽음 수는 서버(/api/notify)가 올린다 — 앱은 남의 숫자를 바꿀 수 없다(firestore.rules)
-    await db.collection('rooms').doc(currentRoomId).set(incUpdate,{merge:true});
-    markRead(currentRoomId);
-    sendPushNotification(others,label,msgRef.id);
-    if(isGuest)checkGuestUpgrade();
-    _autoAway();
-    requestTesterReply(currentRoomId);
-  }catch(e){showToast(_L('스티커를 보내지 못했어요. 다시 시도해요','Could not send the sticker. Please try again'));}
-  _stickerSending=false;
+  outboxSend(currentRoomId,{text:'',sticker:id});   // 못 보내면 말풍선에 [다시 보내기] (js/outbox.js)
 }
 
 // ── 첨부 메뉴(+ 버튼) — 사진/파일/이모티콘을 한데 모음 ──
@@ -177,9 +160,8 @@ function toggleVoiceInput(){
 
 // 보낸 사람·이름은 서버가 로그인 토큰과 방 정보로 확인한다 (사칭 알림 방지)
 // 알림 본문도 서버가 messageId 로 실제 메시지를 읽어 만든다 — body 는 예전 서버 호환용으로만 같이 보낸다
-async function sendPushNotification(toUids,body,messageId){
-  if(!toUids||toUids.length===0||!currentUser||!currentRoomId)return;
-  const roomId=currentRoomId;
+async function sendPushNotification(roomId,toUids,body,messageId){
+  if(!roomId||!toUids||toUids.length===0||!currentUser)return;
   // 이 요청으로 서버가 받는 사람들의 안 읽음 수도 올린다 → 서버가 잠들어 있다 깨는 중이라 실패하면 한 번 더
   for(let attempt=0;attempt<2;attempt++){
     try{
@@ -220,24 +202,14 @@ async function _cloudUpload(file,kind,roomId){
 }
 
 async function sendFile(input){
-  const file=input.files[0];if(!file||!currentUser||!currentRoomId)return;
+  const file=input.files[0],room=currentRoomId;if(!file||!currentUser||!room)return;   // 고른 방으로 보낸다 — 올리는 동안 다른 방으로 옮겨도
   if(file.size>20*1024*1024){showToast(_L('20MB 이하 파일만 가능해요','Files must be 20MB or smaller'));input.value='';return;}
   showToast(_L('파일 업로드 중...','Uploading file...'));
   try{
-    const data={secure_url:await _cloudUpload(file,'file',currentRoomId)};
+    const url=await _cloudUpload(file,'file',room);
+    input.value='';
     const fileSize=file.size<1024*1024?(Math.round(file.size/1024)+'KB'):(Math.round(file.size/1024/1024*10)/10+'MB');
-    const msgRef=await db.collection('rooms').doc(currentRoomId).collection('messages').add({
-      text:'',fileUrl:data.secure_url,fileName:file.name,fileSize:fileSize,
-      uid:currentUser.uid,displayName:currentUser.displayName||'게스트',
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-    const others=currentRoomMembers.filter(u=>u!==currentUser.uid);
-    const incUpdate={lastMessage:'[파일] '+file.name,lastMessageTime:firebase.firestore.FieldValue.serverTimestamp(),lastMessageUid:currentUser.uid};
-    // 받는 사람들의 안 읽음 수는 서버(/api/notify)가 올린다 — 앱은 남의 숫자를 바꿀 수 없다(firestore.rules)
-    await db.collection('rooms').doc(currentRoomId).set(incUpdate,{merge:true});
-    markRead(currentRoomId);showToast(_L('파일 전송 완료!','File sent!'));
-    sendPushNotification(others,'[파일] '+file.name,msgRef.id);
-    requestTesterReply(currentRoomId);
+    if(await outboxSend(room,{text:'',fileUrl:url,fileName:file.name,fileSize:fileSize}).done)showToast(_L('파일 전송 완료!','File sent!'));   // js/outbox.js
   }catch(e){showToast(_L('업로드 실패. 다시 시도해요','Upload failed. Please try again'));}
   input.value='';
 }
@@ -380,7 +352,9 @@ document.addEventListener('DOMContentLoaded',function(){
 function openSearch(){
   document.getElementById('search-backdrop').classList.add('open');
   document.getElementById('search-sheet').classList.add('open');
-  setTimeout(()=>document.getElementById('search-input').focus(),350);
+  const inp=/** @type {HTMLInputElement} */(document.getElementById('search-input'));
+  setTimeout(()=>inp.focus(),350);
+  needFriends().then(function(){if(inp.value.trim())runSearch(inp.value);});   // 친구 프로필을 받는 동안 이미 입력했으면 다시 찾는다 (js/friends.js)
 }
 function closeSearch(){
   document.getElementById('search-backdrop').classList.remove('open');

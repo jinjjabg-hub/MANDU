@@ -10,10 +10,11 @@ function _G(k){const T=GUEST_T[typeof _uiLang==='undefined'?'ko':_uiLang]||GUEST
 function renderGuestLabels(){
   const set=function(id,v){const el=document.getElementById(id);if(el)el.textContent=v;};
   if(!joinCode)set('guest-req-txt',_G('request'));
-  set('guest-name-label',_G('name_label'));set('guest-start-btn',_G('start'));
+  set('guest-name-label',_G('name_label'));
   set('guest-have-acc',_G('have_acc'));set('guest-login-lnk',_G('login'));
   const ni=document.getElementById('guest-name-input');if(ni)ni.placeholder=_G('name_ph');
   const rh=document.getElementById('guest-ref-hint');if(rh&&rh.dataset.id!==undefined)rh.innerHTML=_guestRefText(rh.dataset.id);
+  _paintGuest();   // 이름 자리·안내·단추 글자는 상태에 따라 (js/guest-link.js)
 }
 // (언어 파일을 아직 못 받았으면 한국어 대신 영어로 — i18n.js '언어별 파일로 나눠 받기')
 function t(key){const T=UI_T[_uiLang]||(_uiLang==='ko'?UI_T.ko:UI_T.en);return T[key]||UI_T.ko[key]||key;}

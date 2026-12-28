@@ -214,7 +214,11 @@ I18N_PACK("tr",{
 "app_btn":"MANDU uygulamasında aç",
 "connecting":"Bağlanıyor…",
 "retry":"Tekrar dene",
-"slow":"Bu biraz uzun sürüyor. İnternetinizi kontrol edip tekrar dokunun."
+"slow":"Bu biraz uzun sürüyor. İnternetinizi kontrol edip tekrar dokunun.",
+"none_t":"Bu mağaza veya kişi bulunamadı",
+"none_d":"Bağlantı veya QR kodu değişmiş olabilir. Mağazadan ya da gönderen kişiden yeni bir bağlantı isteyin.",
+"fail_t":"Bağlanılamadı",
+"expired_d":"Sizi davet eden kişiden yeni bir bağlantı isteyin."
 },
 "L_T":{
 "테이블 QR 인쇄물":"Masa QR baskısı",
@@ -327,7 +331,6 @@ I18N_PACK("tr",{
 "잠시 쉬었다가 다시 말을 걸어주세요 (사용 한도)":"Daha fazla göndermeden önce lütfen biraz bekleyin (limite ulaşıldı)",
 "AI 테스터가 답하지 못했어요":"Yapay zekâ test kullanıcısı yanıt veremedi",
 "스티커":"Çıkartma",
-"스티커를 보내지 못했어요. 다시 시도해요":"Çıkartma gönderilemedi. Lütfen tekrar deneyin",
 "20MB 이하 파일만 가능해요":"Dosyalar 20 MB veya daha küçük olmalı",
 "파일 업로드 중...":"Dosya yükleniyor...",
 "파일 전송 완료!":"Dosya gönderildi!",
@@ -899,6 +902,12 @@ I18N_PACK("tr",{
 "원래 이름: {name}":"Asıl adı: {name}",
 "원래 이름으로 되돌리기":"Asıl adı geri getir",
 "이름을 바꿨어요 (나만 보여요)":"Ad değiştirildi (yalnızca siz görürsünüz)",
-"원래 이름으로 되돌렸어요":"Asıl ad geri getirildi"
+"원래 이름으로 되돌렸어요":"Asıl ad geri getirildi",
+"보내지 못했어요":"Gönderilemedi",
+"보내지 못한 메시지가 있어요":"Gönderilmemiş bir mesajınız var",
+"아직 보내지 못했어요. 연결되면 자동으로 보내요":"Henüz gönderilmedi. Bağlantı gelince otomatik gönderilecek",
+"보내지 못한 이 메시지를 삭제할까요?":"Gönderilmemiş bu mesaj silinsin mi?",
+"보내지 못했어요. 이 화면을 끝내면 대화방에서 다시 보낼 수 있어요":"Gönderilemedi. Bu ekranı bitirince sohbetten yeniden gönderebilirsiniz",
+"비밀번호 보기":"Şifreyi göster"
 }
 });

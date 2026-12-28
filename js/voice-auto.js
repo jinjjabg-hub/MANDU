@@ -19,7 +19,7 @@ const _va={on:false,listening:false,rec:null,room:null,silent:0,idle:null,myTs:0
 
 function voiceAutoEnabled(){try{return localStorage.getItem('mandu_voice_auto')!=='0';}catch(e){return true;}}
 function _voiceAutoSetEnabled(on){try{localStorage.setItem('mandu_voice_auto',on?'1':'0');}catch(e){}}
-// 지금 켜져 있는지(내 차례든 상대 차례든) — js/chat.js 알림음이 이때는 목소리 대신 기본음을 쓴다(마이크에 잡히지 않게)
+// 지금 켜져 있는지(내 차례든 상대 차례든) — js/notif-sound.js 알림음이 이때는 목소리 대신 기본음을 쓴다(마이크에 잡히지 않게)
 function voiceAutoIsOn(){return !!_va.on;}
 
 // 안드로이드 크롬은 조각마다 '지금까지 말한 전체'를 다시 주기도 한다 → 앞 내용을 포함하면 바꿔 끼우고, 새 내용만 뒤에 붙인다
@@ -204,7 +204,8 @@ function _vaSend(text){
       const done=sendMessage();
       input.value=typed;autoResize(input);
       _vaCount('talk_chat_sent');_vaTouch();
-      return done;
+      // 저장을 기다리지 않는다 — 인터넷이 끊겨 있으면 다음 문장들이 여기서 멈춰 있다가 앱을 닫을 때 사라졌다. 순서는 Firestore 가 지킨다
+      Promise.resolve(done).then(function(ok){if(ok===false)_vaCount('talk_chat_err');});
     }).catch(function(e){console.warn('자동 보내기 실패:',e);_vaCount('talk_chat_err');});
   });
 }
