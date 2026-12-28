@@ -19,6 +19,8 @@ on:
       - 'class/**'
       - 'talk/**'         # 마주보기 통역 화면 (비밀 키 검사)
       - 'home/**'         # 소개 홈페이지 (비밀 키 검사)
+      - 'robots.txt'      # 검색 노출
+      - 'sitemap.xml'
       - 'learn/**'        # 만두 학습 시제품 (Firebase 버전 검사)
       - 'lib/**'          # 필수 라이브러리(Firebase·QR) — 받은 그대로인지
       - 'style.css'
@@ -34,6 +36,8 @@ on:
       - 'class/**'
       - 'talk/**'         # 마주보기 통역 화면 (비밀 키 검사)
       - 'home/**'         # 소개 홈페이지 (비밀 키 검사)
+      - 'robots.txt'      # 검색 노출
+      - 'sitemap.xml'
       - 'learn/**'        # 만두 학습 시제품 (Firebase 버전 검사)
       - 'lib/**'          # 필수 라이브러리(Firebase·QR) — 받은 그대로인지
       - 'style.css'

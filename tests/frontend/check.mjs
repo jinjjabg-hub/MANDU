@@ -548,6 +548,36 @@ for (const f of fs.readdirSync(path.join(ROOT, 'class')).filter(f => f.endsWith(
   }
 }
 
+// 15) 검색·AI 노출 (SEO·GEO) — 소개 홈페이지의 검색용 요약(JSON-LD)은 화면에 보이는 글과 같아야 한다(다르면 검색엔진이 믿지 않고, AI가 옛 요금을 답한다).
+{
+  const K = '검색 노출', SITE = 'https://mandu.bizmy.net/';
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const text = s => s.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const home = read('home/index.html');
+  let graph = [];
+  try { graph = JSON.parse(home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']; }
+  catch (e) { bad(K, `home/index.html 의 검색용 요약(JSON-LD)을 읽을 수 없어요: ${e.message}`); }
+  const shown = [...home.matchAll(/<details[^>]*>\s*<summary>([\s\S]*?)<\/summary>\s*<div class="ans">([\s\S]*?)<\/div>/g)].map(m => [text(m[1]), text(m[2])]);
+  const told = (graph.find(x => x['@type'] === 'FAQPage')?.mainEntity || []).map(x => [x.name, x.acceptedAnswer.text]);
+  if (!shown.length) bad(K, 'home/index.html 에서 자주 묻는 질문을 찾지 못했어요');
+  for (let i = 0; i < Math.max(shown.length, told.length); i++)
+    if (String(shown[i]) !== String(told[i])) bad(K, `home/index.html 자주 묻는 질문 ${i + 1}번("${(shown[i] || told[i])[0]}")이 위쪽 검색용 요약(JSON-LD FAQPage)과 달라요 — 똑같이 고치세요`);
+  const pricing = text(read('pricing.html')), price = shown.find(x => x[0].startsWith('요금은'))?.[1] || '';
+  for (const o of graph.find(x => x['@type'] === 'WebApplication')?.offers || []) {
+    const won = o.price === '0' ? '무료' : `${Number(o.price).toLocaleString('en-US')}원 / 월`, chars = (o.description.match(/[\d,]+자/) || [])[0];
+    if (!pricing.includes(`${o.name}${won}${chars}`)) bad(K, `home/index.html 검색용 요약의 ${o.name} 요금(${won}, ${chars})이 pricing.html 과 달라요`);
+    if (!price.includes(chars) || (o.price !== '0' && !price.includes(won.replace(' / 월', '')))) bad(K, `home/index.html '요금은 얼마인가요?' 답의 ${o.name} 요금이 검색용 요약과 달라요`);
+  }
+  if (!read('robots.txt').includes(`Sitemap: ${SITE}sitemap.xml`)) bad(K, 'robots.txt 에 사이트맵 주소가 없어요');
+  for (const m of read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)) {
+    const p = m[1].replace(SITE, ''), f = p === '' || p.endsWith('/') ? p + 'index.html' : p;
+    if (!fs.existsSync(path.join(ROOT, f))) { bad(K, `sitemap.xml 의 ${m[1]} 페이지가 없어요`); continue; }
+    const page = read(f);
+    if (/<meta name="robots" content="noindex/.test(page)) bad(K, `sitemap.xml 에 있는 ${f} 가 noindex(검색 제외)예요`);
+    if (!page.includes(`<link rel="canonical" href="${m[1]}"`)) bad(K, `${f} 의 대표 주소(canonical)가 sitemap.xml 의 ${m[1]} 과 달라요`);
+  }
+}
+
 finish();
 function finish() {
   const uniq = [...new Set(problems)];
