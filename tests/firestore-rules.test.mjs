@@ -263,6 +263,51 @@ await ok('학생이 다시 자막 읽기', getDocs(collection(anon('S1'), OLD + 
 await seed('classes/550001', { owner:'P', title:'옛 문서', status:'live' });
 await no('updatedAt 없는 수업 자막 읽기', getDocs(collection(anon('S1'), 'classes/550001/segments')));
 
+// 끝난 수업 다시 보기(감사 UX-01, B-17): 끝난 뒤 3일 동안은 학생이 자막(segments)만 다시 읽는다 — 교수님이 끄면(allowReview false) 막힘.
+// 끝난 시각(endedAt)은 [종료]할 때 서버 시각으로 한 번만 적는다(기간을 늘리거나 꾸미지 못하게). 말하는 중·접속 표시는 끝나면 계속 막힘
+const R = 'classes/482920';
+await seed(R, srvCls);
+await seed(R + '/segments/1', { ko:'오늘 배운 내용', tr:{ en:'What we learned today' }, t:1 });
+await no('끝나지 않은 수업에 끝난 시각만 넣기', updateDoc(doc(db('P'), R), { endedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+await no('종료하며 끝난 시각을 기기 시계로(서버 시각 아님)', updateDoc(doc(db('P'), R), { status:'ended', endedAt: new Date(), updatedAt: serverTimestamp() }));
+await no('종료하며 끝난 시각을 미래로', updateDoc(doc(db('P'), R), { status:'ended', endedAt: future, updatedAt: serverTimestamp() }));
+await no('학생이 끝난 시각 넣으며 종료', updateDoc(doc(anon('S1'), R), { status:'ended', endedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+await ok('교수님이 [종료]하며 끝난 시각(서버 시각) 적기', updateDoc(doc(db('P'), R), { status:'ended', endedAt: serverTimestamp(), updatedAt: serverTimestamp(), ownerName: deleteField() }));
+await ok('끝난 직후 학생이 자막 다시 읽기(말한 순서대로)', getDocs(query(collection(anon('S1'), R + '/segments'), orderBy('t'))));
+await ok('끝난 수업 자막 하나 읽기', getDoc(doc(anon('S1'), R + '/segments/1')));
+await no('로그인 없이 끝난 수업 다시 보기', getDocs(collection(env.unauthenticatedContext().firestore(), R + '/segments')));
+await no('끝난 수업 말하는 중 자막 읽기(다시 보기 중에도)', getDoc(doc(anon('S1'), R + '/live/now')));
+await no('끝난 수업에 접속 표시(다시 보기 중에도)', setDoc(doc(anon('S1'), R + '/languages/en'), { u:{ S1: serverTimestamp() } }, { merge:true }));
+await no('끝난 수업 접속 언어 읽기(다시 보기 중에도)', getDocs(collection(anon('S1'), R + '/languages')));
+await no('학생이 자막 쓰기(다시 보기 중에도)', setDoc(doc(anon('S1'), R + '/segments/2'), { ko:'가짜', t:2 }));
+await no('끝난 시각 다시 적기(다시 보기 늘리기)', updateDoc(doc(db('P'), R), { status:'ended', endedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+await no('끝난 시각을 미래로 바꾸기', updateDoc(doc(db('P'), R), { endedAt: future }));
+await no('끝난 시각 지우기', updateDoc(doc(db('P'), R), { endedAt: deleteField() }));
+await no('학생이 다시 보기 허용 바꾸기', updateDoc(doc(anon('S1'), R), { allowReview:true }));
+await no('다른 가입자가 다시 보기 허용 바꾸기', updateDoc(doc(db('A'), R), { allowReview:false }));
+await no('다시 보기 허용에 참/거짓이 아닌 값', updateDoc(doc(db('P'), R), { allowReview:'yes' }));
+await ok('교수님이 끝난 뒤 학생 다시 보기 끄기', updateDoc(doc(db('P'), R), { allowReview:false, ownerName: deleteField() }));
+await no('다시 보기를 끈 수업 자막 읽기', getDocs(collection(anon('S1'), R + '/segments')));
+await ok('교수님은 다시 보기를 꺼도 자기 수업 자막 읽기', getDocs(collection(db('P'), R + '/segments')));
+await ok('교수님이 다시 보기 다시 켜기', updateDoc(doc(db('P'), R), { allowReview:true, ownerName: deleteField() }));
+await ok('다시 켜면 학생이 자막 다시 읽기', getDocs(collection(anon('S1'), R + '/segments')));
+// 기간 — 끝난 시각부터 3일(감사 완료 확인: 1일 허용, 3일 + 1일 막힘). 시각은 서버가 지운 날짜 계산과 같이 updatedAt 도 함께
+const ago = (days) => new Date(Date.now() - days * 864e5);
+for (const [i, days, want, what] of [[1, 1, true, '끝난 지 1일'], [2, 2.9, true, '끝난 지 2.9일'], [3, 3.1, false, '끝난 지 3.1일'], [4, 4, false, '끝난 지 4일(3일 + 1일)']]) {
+  const code = 'classes/48293' + i;
+  await seed(code, { ...srvCls, status:'ended', endedAt: ago(days), updatedAt: ago(days) });
+  await seed(code + '/segments/1', { ko:'지난 내용', tr:{}, t:1 });
+  await (want ? ok : no)(`${what} 수업 자막 읽기`, getDocs(collection(anon('S1'), code + '/segments')));
+}
+await seed('classes/482935', { ...srvCls, status:'ended', allowReview:false, endedAt: ago(1), updatedAt: ago(1) });
+await no("'끝난 뒤 공개 안 함'으로 만든 수업(끝난 지 1일) 자막 읽기", getDocs(collection(anon('S1'), 'classes/482935/segments')));
+await seed('classes/482936', { ...srvCls, status:'ended', updatedAt: ago(1) });
+await no('끝난 시각이 없는 수업(예전 화면·1월 4일 전 종료) 자막 읽기', getDocs(collection(anon('S1'), 'classes/482936/segments')));
+await seed('classes/482937', { ...srvCls, status:'live', allowReview:false, updatedAt: new Date() });
+await ok('다시 보기를 꺼도 진행 중인 수업은 학생이 자막 읽기', getDocs(collection(anon('S1'), 'classes/482937/segments')));
+await ok('다시 보기를 꺼도 진행 중인 수업에 접속 표시', setDoc(doc(anon('S1'), 'classes/482937/languages/en'), { u:{ S1: serverTimestamp() } }, { merge:true }));
+await seed('classes/482938', { ...srvCls, status:'paused', endedAt: ago(1), updatedAt: new Date(Date.now() - 13 * 3600e3) });
+await no('끝나지 않은 수업은 끝난 시각이 있어도 다시 보기로 열리지 않음(12시간 넘게 멈춤)', getDocs(collection(anon('S1'), 'classes/482938/segments')));
 console.log('== 감사 지적 보완 (방·메시지·만두 ID)');
 await ok('사진 메시지(만두 업로드 주소)', addDoc(collection(db('A'), dm + '/messages'), { text:'', imageUrl:'https://res.cloudinary.com/dei44zkfy/image/upload/v1/x.jpg', uid:'A', displayName:'Alice', createdAt: serverTimestamp() }));
 await no('남의 서버 사진 주소(IP 수집)', addDoc(collection(db('A'), dm + '/messages'), { text:'', imageUrl:'https://evil.example/track.gif', uid:'A', displayName:'Alice', createdAt: serverTimestamp() }));

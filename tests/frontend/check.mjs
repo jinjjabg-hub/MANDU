@@ -12,7 +12,8 @@
 //  9) i18n/ 폴더(앱이 받는 언어 파일)가 원본 i18n.js 와 같은지 — 다르면 i18n-build.mjs 를 안 돌린 것
 // 11) 메시지 공감 이모지 목록이 앱(js/reactions.js)과 보안 규칙(firestore.rules)에서 같은지
 // 10) 번역 언어 목록이 곳마다 같은지 — 언어 선택 상자 5곳, 휴대폰 언어 감지(i18n.js), 한 화면으로 대화 단추 글자(js/one-screen.js), 링크 미리보기·소개 홈페이지의 "N개 언어"
-// 11) 만두 클래스 번역 언어 목록이 학생 화면·교수님 화면·보안 규칙에서 같은지, 학생 화면 문구(T)가 언어마다 다 있는지 (감사 CQ-01)
+// 11) 만두 클래스 번역 언어 목록이 학생 화면·교수님 화면·보안 규칙에서 같은지, 학생 화면 문구(T)가 언어마다 다 있는지 (감사 CQ-01),
+//     끝난 수업 다시 보기 기간이 화면(class/common.js REVIEW_DAYS)과 보안 규칙(classReplay)에서 같은지 (감사 UX-01, B-17)
 // 12) 만두 클래스 두 화면(class/teacher.html·student.html)이 불러오는 파일: 있는지·?v= 표시, 문법, 없는 함수·변수,
 //     같은 이름을 두 파일에서 만든 곳(화면 코드 전체가 멈춘다), 사람이 쓴 값(수업 이름·자막 등)을 innerHTML 로 넣는 곳 (감사 CQ-02·AR-01)
 import fs from 'fs';
@@ -435,6 +436,25 @@ for (const f of fs.readdirSync(path.join(ROOT, 'class')).filter(f => f.endsWith(
           if (a !== null && b !== null && a !== b) bad(K, `${NF} NOTR.${l} "${a}" 가 학생 화면 T.${l}.notr "${b}" 와 달라요 — 교수님이 내려받은 파일과 학생이 저장한 파일이 달라져요`);
         }
       }
+      // 끝난 수업 다시 보기 안내(T.<언어>.replay, 감사 B-17)에는 날짜 자리 {d} 가 있어야 한다 — 없으면 '언제까지'가 빠진다
+      for (const [l, node] of Object.entries(T)) {
+        const r = str(obj(node) && obj(node).replay);
+        if (r !== null && !r.includes('{d}')) bad(K, `${TF} 문구 표 T.${l}.replay 에 날짜 자리 {d} 가 없어요 — 학생이 언제까지 볼 수 있는지 안 보여요`);
+      }
+    }
+  }
+  // 끝난 수업 다시 보기 기간 (감사 UX-01, B-17): 화면(class/common.js REVIEW_DAYS)과 보안 규칙(classReplay 의 duration.value(N, 'd'))이 같아야 한다 —
+  // 다르면 학생 화면은 '○일까지 다시 볼 수 있어요'라는데 규칙이 막거나, 교수님 화면의 날짜가 틀린다. 자막은 7일 뒤 지워지므로 그보다 짧아야 한다
+  {
+    const K2 = '만두 클래스 다시 보기';
+    for (const page of [ST, TE]) {
+      const rd = exprAt(page, 'REVIEW_DAYS');
+      const days = rd && rd.type === 'Literal' && typeof rd.value === 'number' ? rd.value : null;
+      const rr = rules.match(/function classReplay\(code\)[\s\S]*?duration\.value\((\d+), 'd'\)/);
+      if (days === null) bad(K2, `${page} 가 불러오는 파일의 REVIEW_DAYS 를 숫자로 읽지 못했어요`);
+      else if (!rr) bad(K2, "firestore.rules 에서 끝난 수업 다시 보기(function classReplay … duration.value(N, 'd'))를 찾지 못했어요");
+      else if (Number(rr[1]) !== days) bad(K2, `다시 보기 기간이 화면(${rd.file} REVIEW_DAYS = ${days}일)과 보안 규칙(classReplay ${rr[1]}일)에서 달라요`);
+      else if (!(days > 0 && days < 7)) bad(K2, `다시 보기 기간(${days}일)은 자막 보관 7일보다 짧아야 해요`);
     }
   }
 }

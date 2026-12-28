@@ -87,8 +87,9 @@ h3{margin:0 0 10px;font-size:16px}
 .past .pt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
 .past .pt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .past .small-btn{flex:none;min-height:40px}
+@media (max-width:560px){.past{flex-wrap:wrap}.past .pt{flex-basis:100%}}
 #endNote{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-#endNote span{flex:1;min-width:220px}
+#endNote > span{flex:1;min-width:220px}
 #dlBox{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
 #dlBox .dlcard{background:#fff;border-radius:16px;padding:20px;max-width:440px;width:100%;max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
 #dlBox h3{margin:0}
@@ -165,7 +166,7 @@ h3{margin:0 0 10px;font-size:16px}
       <button class="btn" id="btnPause">⏸ 일시정지</button>
       <button class="btn" id="btnEnd">■ 종료</button>
     </div>
-    <div id="endNote" class="notice hidden" role="status"><span>수업이 끝났어요. 자막은 <b>7일 동안</b> 보관된 뒤 자동으로 지워져요. 필요하면 지금 내려받아 두세요.</span><button class="btn" id="btnDlEnd">⬇ 자막 내려받기</button></div>
+    <div id="endNote" class="notice hidden" role="status"><span>수업이 끝났어요. 자막은 <b>7일 동안</b> 보관된 뒤 자동으로 지워져요. 필요하면 지금 내려받아 두세요.<span id="reviewNote"></span></span><button class="btn" id="btnDlEnd">⬇ 자막 내려받기</button></div>
     <div class="grid">
       <div class="card codebox">
         <div class="muted" id="classTitle"></div>
@@ -179,6 +180,10 @@ h3{margin:0 0 10px;font-size:16px}
         <h3 style="margin-top:18px;text-align:left">학생 자막 저장</h3>
         <label class="opt"><input type="checkbox" id="allowSave" checked><span>학생이 받은 자막을 파일로 저장할 수 있게 허용</span></label>
         <div class="muted" style="font-size:12px;text-align:left">끄면 학생 화면의 [자막 저장] 버튼이 바로 사라져요. 다만 화면의 글자를 베껴 쓰는 것까지 막지는 못해요.</div>
+        <!-- 끝난 수업 다시 보기 (감사 UX-01, B-17) — 끝난 뒤 3일(common.js REVIEW_DAYS)·보안 규칙 classReplay -->
+        <h3 style="margin-top:18px;text-align:left">끝난 뒤 학생 다시 보기</h3>
+        <label class="opt"><input type="checkbox" id="allowReview" checked><span>수업이 끝난 뒤 <b>3일 동안</b> 학생이 자막을 다시 볼 수 있게 허용</span></label>
+        <div class="muted" style="font-size:12px;text-align:left">켜 두면 QR·코드를 받은 학생이 새로 고치거나 나중에 다시 열어도 끝난 뒤 3일 동안 자막을 볼 수 있어요. 끄면 끝난 뒤에는 교수님만 볼 수 있어요.<span id="reviewFrom"></span></div>
         <div class="stats" id="stats"></div>
       </div>
       <div class="card">
@@ -210,7 +215,7 @@ h3{margin:0 0 10px;font-size:16px}
   </div>
 </div>
 
-<script src="common.js?v=1"></script>
-<script src="teacher.js?v=4"></script>
+<script src="common.js?v=2"></script>
+<script src="teacher.js?v=5"></script>
 </body>
 </html>

@@ -118,6 +118,11 @@ function notTeacher() {
 let classCode = null, classRef = null, mode = 'ready', unsubs = [];
 const LAST_KEY = 'mandu_class_last';
 const SAVE_KEY = 'mandu_class_allow_save';   // 교수님이 마지막으로 고른 '학생 자막 저장 허용' — 다음 수업도 같은 값으로 만든다 (감사 B-7)
+const REVIEW_KEY = 'mandu_class_allow_review';   // 교수님이 마지막으로 고른 '끝난 뒤 학생 다시 보기' — 다음 수업도 같은 값으로 (감사 B-17)
+// 끝난 수업 다시 보기(B-17)는 2027년 1월 4일 0시(한국 시각)부터 [종료]하는 수업에 적용한다 — 개인정보처리방침에 '바뀌면 시행 7일 전부터
+// 알린다'고 약속했다(privacy.html 4-1). 그 전에 종료하면 끝난 시각(endedAt)을 적지 않아 보안 규칙(classReplay)이 다시 보기를 열지 않는다.
+// 이 날이 지나면 이 확인은 지워도 된다(머지가 늦어지면 날짜도 함께 미룬다).
+const REVIEW_FROM = Date.UTC(2027, 0, 3, 15);
 
 // [이어서 하기] — 내 계정의 끝나지 않은 수업을 모두 보여 준다 (감사 UX-05 ①, B-16).
 // 예전에는 이 브라우저에서 마지막으로 연 수업(localStorage)만 보여서, 강의실 PC에서 시작한 수업을 연구실 노트북에서 이어 갈 수 없었다.
@@ -178,13 +183,14 @@ $('btnCreate').onclick = async () => {
   msg.classList.remove('err'); msg.textContent = '수업을 만드는 중…';
   const slow = setTimeout(() => { msg.textContent = '서버를 기다리는 중이에요. 처음에는 1분쯤 걸릴 수 있어요…'; }, CREATE_SLOW);
   const title = $('title').value.trim();   // 자르기는 서버가 보안 규칙과 같은 기준으로 한다
-  let saveOff = false; try { saveOff = localStorage.getItem(SAVE_KEY) === '0'; } catch (e) {}
+  let saveOff = false, reviewOff = false;
+  try { saveOff = localStorage.getItem(SAVE_KEY) === '0'; reviewOff = localStorage.getItem(REVIEW_KEY) === '0'; } catch (e) {}
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), CREATE_TIMEOUT);
   let code = null, why = '';
   try {
     const res = await fetch(SERVER + '/api/class/create', {
       method: 'POST', headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await me.getIdToken()},
-      body: JSON.stringify({title, allowSave: !saveOff}), signal: ctl.signal});
+      body: JSON.stringify({title, allowSave: !saveOff, allowReview: !reviewOff}), signal: ctl.signal});
     const j = await res.json().catch(() => ({}));
     const reason = (j.detail || {}).code || '';
     if (res.ok && /^[0-9]{6}$/.test(j.code || '')) code = j.code;
@@ -202,7 +208,7 @@ $('btnCreate').onclick = async () => {
 };
 
 // 수업 문서 고치기 — 예전 수업에 저장돼 있던 교수님 이름(ownerName)도 함께 지운다 (감사 SC-03).
-// 시작·일시정지·종료·저장 허용을 바꿀 때 모두 이것을 쓴다(보안 규칙이 나중에 이름 칸을 막아도 예전 수업을 계속 쓸 수 있게).
+// 시작·일시정지·종료·저장 허용·다시 보기 허용을 바꿀 때 모두 이것을 쓴다(보안 규칙이 나중에 이름 칸을 막아도 예전 수업을 계속 쓸 수 있게).
 function classUpdate(fields) { return classRef.update({...fields, ownerName: FV.delete()}); }
 
 async function openClass(code) {
@@ -218,6 +224,8 @@ async function openClass(code) {
   if (d.status === 'live' && castMine(d.castTab)) classUpdate({status: 'paused', updatedAt: FV.serverTimestamp()}).catch(e => classReport('상태 변경', e));
   $('classTitle').textContent = d.title || '';
   $('allowSave').checked = d.allowSave !== false;   // 없으면 허용
+  $('allowReview').checked = d.allowReview !== false;   // 없으면 허용 (B-17)
+  endedMs = tsMs(d.endedAt);
   $('codeText').textContent = code;
   const url = location.origin + location.pathname.replace(/teacher\.html.*$/, '') + 'student.html?room=' + code;
   $('joinLink').textContent = url;
@@ -233,19 +241,27 @@ async function openClass(code) {
   watchClass();
 }
 $('btnQrFull').onclick = () => show('qrFull', true);
-// 학생 자막 저장 허용 (감사 UX-01, B-7): 수업 문서 allowSave 한 칸만 바꾼다 → 학생 화면의 [자막 저장] 버튼이 바로 보이거나 숨는다.
-// 교수님 뜻을 따르는 표시일 뿐 보안 장치는 아니다. 못 바꿨으면 스위치를 되돌리고 알린다.
-$('allowSave').onchange = async () => {
-  const on = $('allowSave').checked;
-  try {
-    await classUpdate({allowSave: on});
-    try { localStorage.setItem(SAVE_KEY, on ? '1' : '0'); } catch (e) {}
-  } catch (e) {
-    $('allowSave').checked = !on;
-    classReport('자막 저장 허용 바꾸기', e);
-    alert('바꾸지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
-  }
-};
+// 수업 문서의 허용 칸 하나만 바꾸는 스위치 — 고른 값은 이 브라우저에 기억해 다음 수업도 같은 값으로 만든다. 못 바꿨으면 되돌리고 알린다.
+//  · allowSave(학생 자막 저장 허용, 감사 UX-01·B-7): 학생 화면의 [자막 저장] 버튼이 바로 보이거나 숨는다. 교수님 뜻을 따르는 표시일 뿐
+//    보안 장치는 아니다(화면 글자는 베낄 수 있다).
+//  · allowReview(끝난 뒤 학생 다시 보기 허용, 감사 UX-01·B-17): 끄면 수업이 끝난 뒤 학생이 자막을 새로 불러오지 못한다 — 보안 규칙(classReplay)이 막는다.
+//    수업이 끝난 뒤에도 바꿀 수 있다(지난 수업 목록에서도).
+function classSwitch(field, key, what) {
+  $(field).onchange = async () => {
+    const on = $(field).checked;
+    try {
+      await classUpdate({[field]: on});
+      try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) {}
+    } catch (e) {
+      $(field).checked = !on;
+      classReport(what + ' 바꾸기', e);
+      alert('바꾸지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
+    }
+    renderReview();
+  };
+}
+classSwitch('allowSave', SAVE_KEY, '자막 저장 허용');
+classSwitch('allowReview', REVIEW_KEY, '다시 보기 허용');
 $('btnQrClose').onclick = () => show('qrFull', false);
 
 // ── 접속 학생(언어별) · 사용량 ────────────────────────────
@@ -308,19 +324,36 @@ function render() {
     $('btnEnd').textContent = '새 수업 만들기';
     $('btnEnd').disabled = false;
   } else $('btnEnd').textContent = '■ 종료';
+  renderReview();
+}
+// 끝난 뒤 학생 다시 보기(감사 UX-01, B-17) 안내 — 종료 안내에 '학생은 ○월 ○일 오후 ○:○○까지 다시 볼 수 있어요'(끝난 시각이 있고 켰을 때),
+// 스위치 설명에는 적용일 전이면 '1월 4일부터'. endedMs = 수업 문서의 끝난 시각(서버 시각, 이 창이나 다른 창이 [종료]한 때)
+let endedMs = 0;
+function renderReview() {
+  const until = endedMs ? endedMs + REVIEW_DAYS * 864e5 : 0;
+  $('reviewNote').textContent = mode !== 'ended' ? ''
+    : !$('allowReview').checked ? ' 끝난 뒤 학생 다시 보기는 꺼 두어서, 자막은 교수님만 볼 수 있어요.'
+    : until > Date.now() ? ' 학생은 ' + whenKo(until) + '까지 QR로 자막을 다시 볼 수 있어요.'
+    : '';
+  $('reviewFrom').textContent = Date.now() < REVIEW_FROM ? ' (2027년 1월 4일부터 끝나는 수업에 적용돼요)' : '';
 }
 function setMic(t) { if (mode === 'live') $('micText').textContent = t; }
 
 // cast: 이 창이 송출을 시작한다 — 수업 문서에 이 창 번호(castTab)를 함께 적는다(아래 '두 창 동시 송출 막기')
 async function setStatus(s, cast) {
   castBusy++;   // 고치는 동안 받은 수업 상태는 '다른 창'으로 보지 않는다(castCheck)
+  const base = {status: s, updatedAt: FV.serverTimestamp()}, more = {};
+  if (cast) more.castTab = TAB_ID;
+  // [종료]한 서버 시각 — 학생 '끝난 뒤 다시 보기'(REVIEW_DAYS, 감사 B-17)를 여기서 센다. 적용일(REVIEW_FROM) 전에는 적지 않는다
+  if (s === 'ended' && Date.now() >= REVIEW_FROM) more.endedAt = FV.serverTimestamp();
   let err = null;
-  try { await classUpdate(cast ? {status: s, castTab: TAB_ID, updatedAt: FV.serverTimestamp()} : {status: s, updatedAt: FV.serverTimestamp()}); }
+  try { await classUpdate({...base, ...more}); }
   catch (e) { err = e; }
-  // 보안 규칙이 아직 창 번호 칸을 모르면(새 화면과 규칙이 함께 나가는 몇 분) 번호 없이 다시 적는다 — 시작은 늘 되게(두 창 감지만 잠깐 안 됨)
-  if (err && cast && err.code === 'permission-denied') {
-    if (!castRuleWarned) { castRuleWarned = true; classReport('송출 창 표시', err); }
-    try { await classUpdate({status: s, updatedAt: FV.serverTimestamp()}); err = null; } catch (e) { err = e; }
+  // 보안 규칙이 아직 새 칸(창 번호·끝난 시각)을 모르면(새 화면과 규칙이 함께 나가는 몇 분) 그 칸 없이 다시 적는다 —
+  // 시작·종료는 늘 되게(두 창 감지·다시 보기만 잠깐 안 됨)
+  if (err && Object.keys(more).length && err.code === 'permission-denied') {
+    if (!castRuleWarned) { castRuleWarned = true; classReport(cast ? '송출 창 표시' : '끝난 시각 표시', err); }
+    try { await classUpdate(base); err = null; } catch (e) { err = e; }
   }
   castBusy--;
   if (err) { console.warn('status', err); classReport('상태 변경', err); }
@@ -396,6 +429,13 @@ function watchClass() {
   unsubs.push(ref.onSnapshot(s => {
     if (ref !== classRef) return;
     castDoc = s.data() || {};
+    const d = s.data({serverTimestamps: 'estimate'}) || {};
+    // 다른 창이나 다른 컴퓨터의 '지난 수업' 목록에서 저장 허용·다시 보기 허용을 바꾸면 이 창 스위치도 따라간다(B-17)
+    $('allowSave').checked = d.allowSave !== false;
+    if ($('allowReview').checked !== (d.allowReview !== false)) { $('allowReview').checked = d.allowReview !== false; renderReview(); }
+    // 끝난 시각(B-17) — 이 창이 [종료]한 직후엔 아직 서버 시각이 없어 어림값으로, 다른 창이 종료했으면 그 시각으로
+    const t = tsMs(d.endedAt);
+    if (t !== endedMs) { endedMs = t; renderReview(); }
     castCheck();
   }, e => classReport('수업 상태 받기', e)));
 }
@@ -690,11 +730,30 @@ async function loadPast() {
     pt.append(name, info, del);
     const btn = document.createElement('button'); btn.className = 'small-btn'; btn.textContent = '⬇ 내려받기';
     btn.onclick = () => openDownload(code);
-    row.append(pt, btn);
+    row.append(pt);
+    // 끝난 뒤 학생 다시 보기(감사 B-17): 기간 안이면 언제까지인지와 [끄기]/[켜기] — 수업 화면을 닫은 뒤에도 바꿀 수 있게
+    const until = d.status === 'ended' && tsMs(d.endedAt) ? tsMs(d.endedAt) + REVIEW_DAYS * 864e5 : 0;
+    if (until > Date.now()) {
+      const on = d.allowReview !== false;
+      const rv = document.createElement('span'); rv.className = 'muted';
+      rv.textContent = on ? '학생 다시 보기 ' + whenKo(until) + '까지' : '학생 다시 보기 꺼짐';
+      pt.append(rv);
+      const rb = document.createElement('button'); rb.className = 'small-btn'; rb.textContent = on ? '다시 보기 끄기' : '다시 보기 켜기';
+      rb.onclick = () => pastReview(code, !on, rb);
+      row.append(rb);
+    }
+    row.append(btn);
     box.appendChild(row);
   });
   show('pastBox', rows.length > 0);
   return rows;
+}
+// 지난 수업 목록에서 '끝난 뒤 학생 다시 보기' 끄기·켜기 (B-17) — 그 칸 하나만 바꾸고 목록을 다시 그린다
+async function pastReview(code, on, btn) {
+  btn.disabled = true;
+  try { await db.collection('classes').doc(code).update({allowReview: on, ownerName: FV.delete()}); }
+  catch (e) { classReport('다시 보기 허용 바꾸기', e); alert('바꾸지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); }
+  await loadPast();
 }
 
 // 자막 파일 글 — pick: 'all'(한국어 + 모든 번역) / 'ko'(한국어만) / 언어 코드(그 언어 + 한국어, 학생 [자막 저장]과 같은 모양)
