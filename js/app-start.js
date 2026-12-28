@@ -91,7 +91,7 @@ const LEGAL_AGE={"ko": {"login_age": "만 14세 이상이며 {terms} 및 {privac
 Object.keys(LEGAL_AGE).forEach(function(l){if(LEGAL_MSG[l])Object.assign(LEGAL_MSG[l],LEGAL_AGE[l]);});
 function legalMsg(k){const m=LEGAL_MSG[_uiLang]||(_uiLang==='ko'?LEGAL_MSG.ko:LEGAL_MSG.en);return m[k]||LEGAL_MSG.ko[k]||k;}
 function openLegal(page){window.open('/'+page+'.html','_blank','noopener');}
-function legalLink(page,label){return '<a href="/'+page+'.html" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:underline;">'+label+'</a>';}
+function legalLink(page,label){return '<a href="/'+page+'.html" target="_blank" rel="noopener" class="legal-link">'+label+'</a>';}
 function fmtBillingDate(ts){
   if(!ts)return '';
   const d=ts.toDate?ts.toDate():new Date(ts.seconds?ts.seconds*1000:ts);
@@ -103,7 +103,7 @@ function renderLegalLabels(){
   if(n)n.innerHTML=legalMsg(onetimeDef(_selectedPlanKey)?'pack_notice':'plan_notice').replace('{terms}',legalLink('terms',legalMsg('terms'))).replace('{refund}',legalLink('refund',legalMsg('refund')));
   const la=document.getElementById('login-legal-agree');
   if(la)la.innerHTML=legalMsg('login_age').replace('{terms}',legalLink('terms',legalMsg('terms')))
-    .replace('{privacy}','<span onclick="event.preventDefault();showPrivacyPolicy()" style="color:var(--primary);cursor:pointer;text-decoration:underline;">'+legalMsg('privacy')+'</span>');
+    .replace('{privacy}','<a href="/privacy.html" class="legal-link" onclick="event.preventDefault();showPrivacyPolicy()">'+legalMsg('privacy')+'</a>');   // 앱 안 창으로 보여 준다
   const ab=document.getElementById('login-age-ok');   // 이 기기에서 이미 확인했으면 체크된 채로
   if(ab)ab.checked=_ageOk();
 }

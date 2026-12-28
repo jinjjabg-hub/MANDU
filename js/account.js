@@ -214,9 +214,12 @@ async function testPushNotification(){
 function markRead(roomId){
   if(!currentUser||!roomId)return;
   _clearRoomNotifications(roomId);   // 읽었으면 그 방 알림도 알림창에서 지운다(아이콘 숫자도 같이 줄어듦)
-  const update={readBy:{[currentUser.uid]:firebase.firestore.FieldValue.serverTimestamp()}};
-  update.unreadCount={[currentUser.uid]:0}; // 중첩 객체로 (set(merge)에서 'unreadCount.uid' 키는 점 들어간 별도 칸이 됨)
-  db.collection('rooms').doc(roomId).set(update,{merge:true});
+  db.collection('rooms').doc(roomId).set(_readMark(),{merge:true});
+}
+// '여기까지 읽었다' — 방 문서에 적을 내용. 메시지를 보낼 때는 메시지와 함께 한 번에 적는다 (js/outbox.js _outWrite)
+function _readMark(){
+  const me=currentUser.uid;
+  return {readBy:{[me]:firebase.firestore.FieldValue.serverTimestamp()},unreadCount:{[me]:0}};   // 중첩 객체로 (set(merge)에서 'unreadCount.uid' 키는 점 들어간 별도 칸이 됨)
 }
 
 // 읽음 표시: 내 메시지마다 '아직 안 읽은 사람 수'를 숫자로 보여 준다(모두 읽으면 ✓✓).
@@ -226,6 +229,7 @@ let _roomReadBy={};
 function _tsMs(v){return v&&typeof v.toMillis==='function'?v.toMillis():0;}
 function _paintReceipt(w){
   const el=w&&w.querySelector('.read-receipt');if(!el||!currentUser)return;
+  if(outboxPaintPending(w,el))return;   // 아직 서버에 저장되지 않은 메시지 — 숫자 대신 시계 (js/outbox.js)
   const ts=Number(w.dataset.ts||0)||Date.now();
   const joined=(_currentRoomData&&_currentRoomData.joinedAt)||{};
   const others=currentRoomMembers.filter(function(u){return u!==currentUser.uid&&!(_tsMs(joined[u])>ts);});
@@ -283,8 +287,9 @@ document.getElementById('loginBtn').onclick=function(){if(!_ageGate())return;if(
 function togglePwVisible(){
   const input=document.getElementById('pw-input');
   const icon=document.getElementById('pw-eye-icon');
-  if(input.type==='password'){input.type='text';icon.textContent='visibility';}
-  else{input.type='password';icon.textContent='visibility_off';}
+  const on=input.type==='password';
+  input.type=on?'text':'password';icon.textContent=on?'visibility':'visibility_off';
+  document.getElementById('pw-eye').setAttribute('aria-pressed',String(on));   // 화면 읽어 주기: 켜짐·꺼짐
 }
 function setEmailMsg(id,msg,isError){
   const el=document.getElementById(id);if(!el)return;
@@ -413,6 +418,7 @@ async function confirmDeleteAccount(){
     // 정기결제 중지·카드 삭제 → 개인 데이터 → 대화방 정리 → 올린 사진 → 로그인 계정.
     // 앱이 하나씩 지우면 중간에 꺼졌을 때 일부만 남고, 방 멤버 목록·사진은 앱 권한으로 지울 수 없었다.
     await billingFetch('/delete',{},user,ACCOUNT_API);
+    localStorage.removeItem(_outKey(user.uid));   // 이 기기에 남아 있던 보내지 못한 글도 (js/outbox.js)
     await auth.signOut().catch(function(){});
     showToast(_L('탈퇴가 완료됐어요.','Your account has been deleted.'));
   }catch(e){
@@ -539,23 +545,10 @@ async function autoCreateManduid(user){
 // ── 인증 상태 변경 ────────────────────────────────────────
 whenAllLoaded(function(){   // 모든 js/ 파일을 불러온 뒤 등록 (CLAUDE.md "불러오는 순서")
 auth.onAuthStateChanged(async function(user){
-  // 로딩 화면 반드시 숨김 (에러 발생해도 무한 로딩 방지)
-  try{document.getElementById('loading').style.display='none';}catch(e){}
   try{
   if(user){
     currentUser=user;
-    if(isGuest&&user.isAnonymous&&joinCode){await joinByInvite();return;}
-    if(isGuest&&user.isAnonymous){
-      // ?u=만두ID 방식으로 들어온 경우 hostUID 변환
-      if(guestManduidParam&&!hostUID){
-        try{
-          const idDoc=await db.collection('manduid_index').doc(guestManduidParam).get();
-          if(idDoc.exists)hostUID=idDoc.data().uid;
-        }catch(e){}
-      }
-      await openGuestRoom();
-      return;
-    }
+    if(isGuest&&user.isAnonymous){await _enterGuestRoom();return;}   // 손님 링크: js/guest-link.js
     // 손님 링크 없이 열었는데 예전 손님(익명) 로그인이 남아 있는 경우 → 가입·로그인 화면으로.
     // 왜: 플레이스토어 앱은 크롬과 저장 공간을 같이 쓴다. 전에 크롬에서 가게 QR로 손님 대화를 한 사람이 앱을 받아 열면
     // 그 손님 계정으로 '회원' 처리가 진행돼 이름을 묻고(빈 회색 화면), 만두 ID도 못 만들어(손님은 ID 금지 규칙) 'ID 만들기' 화면에 멈췄다.
@@ -621,40 +614,24 @@ auth.onAuthStateChanged(async function(user){
     if(joinCode){showMain();await joinByInvite();return;}
 
     // ?u= 또는 ?host= 로 접근한 경우 DM 바로 열기
-    if(guestManduidParam&&!hostUID){
-      try{
-        const idDoc=await db.collection('manduid_index').doc(guestManduidParam).get();
-        if(idDoc.exists)hostUID=idDoc.data().uid;
-      }catch(e){}
-    }
-    if(hostUID&&hostUID!==user.uid){
-      const hd=await _getProfile(hostUID);
-      if(hd){
+    if(guestManduidParam||hostUID){
+      const f=await _findGuestHost(),hd=f.host;
+      if(hd&&hostUID!==user.uid){
         if(forceStore||(!forceDM&&_storeStaff(hd,hostUID).length)){await openStoreRoom(hd,hostUID);}else{await startDM(hd);}
         return;
       }
+      showMain();
+      if(!hd)showToast(f.why==='none'?_G('none_t'):_netFailText());   // 예전엔 아무 말 없이 목록만 떴다 (감사 ST-03)
+      return;
     }
     showMain();
   }else{
     if(heartbeatInterval){clearInterval(heartbeatInterval);heartbeatInterval=null;}
     currentUser=null;currentManduid=null;
     try{_hideAdminRows();}catch(e){}   // 로그아웃하면 관리자 메뉴를 바로 숨긴다(js/referral.js)
-    if(isGuest&&joinCode){
-      await loadInviteInfo();
-      show('guest-screen');
-      checkManduApp(); // 만두 앱이 깔려 있으면 앱(로그인된 계정)으로 넘긴다 — js/open-in-app.js
-    }else if(isGuest&&(hostUID||guestManduidParam)){
-      if(guestManduidParam&&!hostUID){
-        try{
-          const idDoc=await db.collection('manduid_index').doc(guestManduidParam).get();
-          if(idDoc.exists){
-            hostUID=idDoc.data().uid;
-            _setGuestHost(await _readPublicProfile(hostUID));
-          }
-        }catch(e){}
-      }else{await loadGuestHostInfo();}
-      show('guest-screen');
-      checkManduApp();
+    if(isGuest){
+      loadGuestLink();   // 가게·초대 찾기 → 첫 화면 (js/guest-link.js)
+      checkManduApp();   // 만두 앱이 깔려 있으면 앱(로그인된 계정)으로 넘긴다 — js/open-in-app.js
     }else{
       show('login-screen');
     }
@@ -677,45 +654,10 @@ auth.onAuthStateChanged(async function(user){
 // ── 공개 명함: public_profiles/{uid} = {displayName, photoURL, manduid} ──
 // 손님은 링크를 처음 열 때 아직 로그인 전이라 users 문서를 읽을 수 없다(규칙상 로그인 필요).
 // 그래서 이름·사진·만두ID만 담은 공개 문서를 따로 두고, 주인이 앱을 열 때마다 맞춰 둔다.
-function _setGuestHost(d){
-  const n=document.getElementById('guest-host-name'),ph=document.getElementById('guest-host-photo');
-  if(n)n.textContent=(d&&d.displayName)||'—';
-  if(ph)ph.src=(d&&d.photoURL)||DEFAULT_AVATAR;
-  _renderGuestWelcome(d&&d.store);
-  _renderGuestRefHint(d&&d.manduid);
-}
-// 손님 → 가입 유도: 가입 후 7일 안에 추천인을 넣으면 무료 5천 자 + 보너스 5천 자 (서버 REFERRAL_SIGNUP_BONUS·REFERRAL_CLAIM_DAYS·BONUS_DAYS)
-function _guestRefText(storeId){
-  const id=/^[a-z0-9_]{3,20}$/.test(String(storeId||''))?String(storeId):'';
-  return _G('ref1')+(id?'<br>'+_G('ref2').replace('{id}','<b>@'+id+'</b>'):'');
-}
-function _renderGuestRefHint(storeId){
-  const el=document.getElementById('guest-ref-hint');if(!el)return;
-  el.dataset.id=String(storeId||'');el.innerHTML=_guestRefText(storeId);el.style.display='block';
-}
-// 손님 첫 화면 안내 문구 — 사장님이 매장 설정에서 정한 글 + (선택) 링크 버튼. 이름을 적기 전에 보인다.
 function _safeHttpsUrl(u){
   u=String(u||'').trim();
   if(!/^https:\/\/[^\s"'<>]+$/i.test(u))return '';
   try{const x=new URL(u);return x.protocol==='https:'?x.href:'';}catch(e){return '';}
-}
-function _renderGuestWelcome(st){
-  const box=document.getElementById('guest-welcome');if(!box)return;
-  box.textContent='';
-  const text=String((st&&st.welcome)||'').trim();
-  const url=_safeHttpsUrl(st&&st.welcomeUrl);
-  if(!st||!st.welcomeOn||(!text&&!url)){box.style.display='none';return;}
-  if(text)box.appendChild(document.createTextNode(text));
-  if(url){
-    const a=document.createElement('a');a.className='guest-welcome-btn';a.href=url;a.target='_blank';a.rel='noopener noreferrer';
-    const ic=document.createElement('span');ic.className='ms';ic.textContent='open_in_new';
-    a.appendChild(document.createTextNode(String(st.welcomeBtn||'').trim()||_G('link')));a.appendChild(ic);
-    box.appendChild(a);
-  }
-  box.style.display='block';
-}
-async function _readPublicProfile(uid){
-  try{const d=await db.collection('public_profiles').doc(uid).get();return d.exists?d.data():null;}catch(e){return null;}
 }
 // 다른 사람이 보는 내 정보는 public_profiles에만 둔다 (users 문서는 본인만 읽을 수 있음 — 이메일·알림 토큰 보호)
 function _publicStore(st){
@@ -756,49 +698,6 @@ async function _getProfile(uid){
   if(!uid)return null;
   try{const d=await _profileRef(uid).get();if(!d.exists)return null;const u=d.data();u.uid=uid;return u;}catch(e){return null;}
 }
-async function loadGuestHostInfo(){
-  _setGuestHost(await _readPublicProfile(hostUID));
-}
-
-// 손님 "바로 대화 시작하기" 버튼 — 누른 뒤 대화방이 열릴 때까지 "연결 중…"을 보여 준다.
-// 왜: 인터넷이 느리면 아무 표시 없이 기다리게 돼 멈춘 것처럼 보였다. 실패하거나 20초가 넘으면 "다시 시도하기"로 바꾼다.
-let _guestStartTimer=null;
-function _guestStartBusy(on,retry){
-  const b=document.getElementById('guest-start-btn');if(!b)return;
-  if(_guestStartTimer){clearTimeout(_guestStartTimer);_guestStartTimer=null;}
-  b.disabled=!!on;b.style.opacity=on?'0.6':'';
-  b.textContent=_G(on?'connecting':(retry?'retry':'start'));
-  if(on)_guestStartTimer=setTimeout(function(){
-    _guestStartTimer=null;
-    const gs=document.getElementById('guest-screen');
-    if(gs&&gs.style.display!=='none'){_guestStartBusy(false,true);showToast(_G('slow'));}
-  },20000);
-}
-function _guestStartFail(where,e){
-  console.warn('손님 입장 실패:',where,e);
-  _guestStartBusy(false,true);
-  showToast(_G('error')+((e&&e.code)?' ('+e.code+')':''));
-  try{_reportError('js','[손님 입장] '+where+' '+String((e&&(e.code||e.message))||e||''),'');}catch(x){}
-}
-async function startGuestChat(){
-  const name=document.getElementById('guest-name-input').value.trim();
-  if(!name){showToast(_G('name_req'));return;}
-  const b=document.getElementById('guest-start-btn');if(b&&b.disabled)return;
-  _guestStartBusy(true);
-  try{
-    // 로그인 직후 바로 대화방이 만들어지므로, 이름을 먼저 저장해 둬야 방에 손님 이름이 들어간다
-    localStorage.setItem('mandu_guest_name',name);
-    // "다시 시도"일 때: 이미 손님 계정이 있으면 로그인 상태 처리가 다시 돌지 않으므로 대화방을 직접 연다
-    if(auth.currentUser&&auth.currentUser.isAnonymous){currentUser=auth.currentUser;await openGuestRoom();return;}
-    await auth.signInAnonymously();
-    await db.collection('users').doc(auth.currentUser.uid).set({
-      uid:auth.currentUser.uid,displayName:name,photoURL:'',email:'',
-      isGuest:true,lastSeen:firebase.firestore.FieldValue.serverTimestamp()
-    },{merge:true});
-    localStorage.setItem('mandu_guest_name',name);
-  }catch(e){_guestStartFail('signin',e);}
-}
-
 // 브라우저 언어 자동 감지 detectBrowserLang() 은 i18n.js(→ i18n/core.js)로 옮겼다 — 첫 화면에 받을 언어 파일을 고를 때도 쓴다.
 // 게스트 언어: 이 기기에서 게스트가 대화방에서 직접 고른 언어가 있으면 그것, 없으면 휴대폰 언어
 function _guestLang(){
@@ -832,19 +731,6 @@ function _funnelGuestLang(){
     localStorage.setItem('mandu_glang_sent','1');
     _funnel(detectBrowserLang(null,[first])?'glang_ok':'glang_'+code);
   }catch(e){}
-}
-
-async function openGuestRoom(){
-  if(!currentUser)return;
-  if(!hostUID){_guestStartFail('nohost',null);return;}
-  try{
-    const host=await _getProfile(hostUID);
-    if(!host){_guestStartFail('noprofile',null);return;}
-    // 휴대폰 언어 → 화면 언어 + 번역 언어 초기 설정 (게스트가 이미 바꾼 언어는 그대로)
-    _initGuestLang(currentUser.uid);
-    await openStoreRoom(host,hostUID);
-    _guestStartBusy(false);
-  }catch(e){_guestStartFail('room',e);}
 }
 
 // 손님 화면 위쪽 '가입하기' — 예전엔 Google만 됐다. 이제 Google(지금 대화 그대로)·카카오·이메일 중에서 고른다.
@@ -892,7 +778,7 @@ function _linkGuestGoogle(){
 function showLoginFromGuest(){
   show('login-screen');
   const b=document.getElementById('login-back-guest');
-  if(b){b.style.display='block';b.textContent='← '+_G('back_guest');}
+  if(b){b.style.display='';b.textContent='← '+_G('back_guest');}
 }
 function backToGuest(){
   const b=document.getElementById('login-back-guest');if(b)b.style.display='none';

@@ -44,9 +44,8 @@ function _gxBtn(cls,icon,label,sub,fn){
 // 손님이 대화방에서 뒤로가기를 누르면 (js/chat.js handleBack) · 가게 기기에서 한 화면으로 대화를 끝내면 (js/one-screen.js)
 function showGuestExit(){
   const card=_guestExitShell();
-  const hn=document.getElementById('guest-host-name');
-  const rd=_currentRoomData||{},inRoom=(rd.memberNames||{})[rd.storeUid];   // 다시 들어온 손님은 첫 화면을 거치지 않아 이름 칸이 비어 있다 → 방에 적힌 가게 이름
-  const host=(hn&&hn.textContent&&hn.textContent!=='—')?hn.textContent:(inRoom?_senderName(rd.storeUid):'');
+  const rd=_currentRoomData||{},inRoom=(rd.memberNames||{})[rd.storeUid];   // 다시 들어온 손님은 첫 화면을 거치지 않아 가게 이름(_guestName, js/guest-link.js)이 비어 있다 → 방에 적힌 이름
+  const host=_guestName||(inRoom?_senderName(rd.storeUid):'');
   card.appendChild(_gxEl('div','guest-exit-title',host?_L('{name}님과의 대화','Your chat with {name}',{name:host}):_L('대화를 마칠까요?','Leaving the chat?')));
   const warn=_gxEl('div','guest-exit-warn');
   [['schedule',_L('가입하지 않으면 이 대화는 시간이 지나면 사라져요','Without an account, this chat will disappear after a while')],

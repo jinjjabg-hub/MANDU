@@ -293,7 +293,7 @@ function renderMsg(d,skipTranslate){
   w.className='msg-wrap '+(mine?'mine':'theirs');
   if(d._id)w.dataset.mid=d._id;
   w.dataset.ec=String(Number(d.editCount)||0);   // 몇 번 고쳤는지 — 바뀌면 다시 그린다(js/chat.js → _repaintEdited)
-  if(!mine){const s=document.createElement('div');s.className='msg-sender';s.dataset.uid=_speakerUid(d)||'';s.dataset.name=d.displayName||'';s.textContent=_senderName(_speakerUid(d),d.displayName);w.appendChild(s);}   // 보낸 사람 이름: 메시지에 적힌 이름이 아니라 방의 멤버 이름(이름 흉내 막기, chat.js _memberLabel)
+  if(!mine){const s=document.createElement('div');s.className='msg-sender';s.dataset.uid=_speakerUid(d)||'';s.dataset.name=d.displayName||'';s.textContent=_senderName(_speakerUid(d),d.displayName);w.appendChild(s);}   // 보낸 사람 이름: 메시지에 적힌 이름이 아니라 방의 멤버 이름(이름 흉내 막기, js/room-names.js _memberLabel)
   const row=document.createElement('div');row.className='msg-row';
   const b=document.createElement('div');b.className='msg-bubble';
   const stickerSrc=stickerUrl(d.sticker);
@@ -455,70 +455,47 @@ function attachLinkPreview(wrap,text){
       const el=document.createElement('div');el.className=x[0];el.textContent=x[1];body.appendChild(el);
     });
     a.appendChild(body);
-    const receipt=wrap.querySelector('.read-receipt');
+    const receipt=wrap.querySelector('.read-receipt,.msg-out-fail');
     wrap.insertBefore(a,receipt||null);
     if(nearBottom)container.scrollTop=container.scrollHeight;
   });
 }
 
 async function sendImage(input){
-  const original=input.files[0];if(!original||!currentUser||!currentRoomId)return;
+  const original=input.files[0],room=currentRoomId;if(!original||!currentUser||!room)return;   // 고른 방으로 보낸다 — 올리는 동안 다른 방으로 옮겨도
   if(original.size>20*1024*1024){showToast(_L('20MB 이하 이미지만 가능해요','Images must be 20MB or smaller'));input.value='';return;}
   showToast(_L('이미지 업로드 중...','Uploading image...'));
   try{
     const file=await compressImage(original,1600,0.8);
     if(file.size>5*1024*1024){showToast(_L('5MB 이하 이미지만 가능해요','Images must be 5MB or smaller'));input.value='';return;}
-    const data={secure_url:await _cloudUpload(file,'image',currentRoomId)};
-    const msgRef=await db.collection('rooms').doc(currentRoomId).collection('messages').add({
-      text:'',imageUrl:data.secure_url,uid:currentUser.uid,
-      displayName:currentUser.displayName||localStorage.getItem('mandu_guest_name')||'게스트',
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-    // 상대방 안 읽은 수 + 푸시 알림 (sendFile과 동일하게)
-    const others=currentRoomMembers.filter(u=>u!==currentUser.uid);
-    const incUpdate={lastMessage:'[사진]',lastMessageTime:firebase.firestore.FieldValue.serverTimestamp(),lastMessageUid:currentUser.uid};
-    // 받는 사람들의 안 읽음 수는 서버(/api/notify)가 올린다 — 앱은 남의 숫자를 바꿀 수 없다(firestore.rules)
-    await db.collection('rooms').doc(currentRoomId).set(incUpdate,{merge:true});
-    markRead(currentRoomId);showToast(_L('이미지 전송 완료!','Image sent!'));
-    sendPushNotification(others,'[사진]',msgRef.id);
-    requestTesterReply(currentRoomId);
+    const url=await _cloudUpload(file,'image',room);
+    input.value='';
+    if(await outboxSend(room,{text:'',imageUrl:url}).done)showToast(_L('이미지 전송 완료!','Image sent!'));   // js/outbox.js
   }catch(e){showToast(_L('업로드 실패. 다시 시도해요','Upload failed. Please try again'));}
   input.value='';
 }
 
-async function sendMessage(){
+// 돌려주는 값: 저장되면 true, 못 보냈으면 false (기다리지 않아도 된다 — js/outbox.js 가 끝까지 챙긴다)
+function sendMessage(){
   if(_msgEditing){saveMsgEdit();return;}   // 메시지 수정 중이면 보내기 = 고친 글 저장 (js/msg-edit.js)
-  const input=document.getElementById('msg-input');
+  const input=document.getElementById('msg-input'),room=currentRoomId;
   const text=input.value.trim();
-  if(!text||!currentUser||!currentRoomId)return;
+  if(!text||!currentUser||!room)return;
 
   // 500자 제한
   if(text.length>MAX_CHARS_PER_MSG){
     showToast(_L('메시지는 500자 이하로 입력해주세요','Messages must be 500 characters or fewer'));
     return;
   }
-  input.value='';input.style.height='auto';
   // 보낼 때 번역: 서버가 방 멤버 언어마다 1번 번역해 메시지에 붙인다 (js/send-translate.js). AI 테스터 방은 예전 방식.
-  const sendTr=usesSendTranslate(currentRoomId);
-  const roomIdNow=currentRoomId;
-  if(sendTr&&_currentRoomData)await syncMyRoomLang(roomIdNow,_currentRoomData,true); // 보낼 때는 이 기기 언어로
-  const msgData={
-    text:text,uid:currentUser.uid,
-    displayName:currentUser.displayName||localStorage.getItem('mandu_guest_name')||'게스트',
-    createdAt:firebase.firestore.FieldValue.serverTimestamp()
-  };
-  if(sendTr)msgData.trMode='send';
-  const msgRef=await db.collection('rooms').doc(roomIdNow).collection('messages').add(msgData);
-  if(sendTr&&!isSkippable(text))requestSendTranslate(roomIdNow,msgRef.id,text);
-  const others=currentRoomMembers.filter(u=>u!==currentUser.uid);
-  const incUpdate={lastMessage:text,lastMessageTime:firebase.firestore.FieldValue.serverTimestamp(),lastMessageUid:currentUser.uid};
-  // 받는 사람들의 안 읽음 수는 서버(/api/notify)가 올린다 — 앱은 남의 숫자를 바꿀 수 없다(firestore.rules)
-  await db.collection('rooms').doc(currentRoomId).set(incUpdate,{merge:true});
-  markRead(currentRoomId);
-  sendPushNotification(others,text,msgRef.id);
-  if(isGuest)checkGuestUpgrade();
-  _autoAway();
-  requestTesterReply(currentRoomId);
+  const msg={text:text};
+  if(usesSendTranslate(room)){
+    msg.trMode='send';
+    if(_currentRoomData)syncMyRoomLang(room,_currentRoomData,true); // 보낼 때는 이 기기 언어로. 적은 순서대로 저장되므로 기다리지 않아도 메시지보다 먼저 들어간다
+  }
+  const sent=outboxSend(room,msg).done;   // 기기에 적어 둔 뒤에 입력창을 비운다 — 저장에 실패해도, 앱을 닫아도 글이 남는다 (js/outbox.js)
+  input.value='';input.style.height='auto';updateCharCounter(input);
+  return sent;
 }
 
 

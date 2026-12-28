@@ -395,7 +395,11 @@ const GUEST_T={
 "app_btn":"만두 앱으로 열기",
 "connecting":"연결 중…",
 "retry":"다시 시도하기",
-"slow":"연결이 오래 걸려요. 인터넷을 확인하고 다시 눌러 주세요"
+"slow":"연결이 오래 걸려요. 인터넷을 확인하고 다시 눌러 주세요",
+"none_t":"대화 상대를 찾을 수 없어요",
+"none_d":"링크나 QR이 바뀌었을 수 있어요. 가게나 보내 준 분께 새 링크를 받아 주세요",
+"fail_t":"연결하지 못했어요",
+"expired_d":"초대한 분께 새 링크를 받아 주세요"
 },
 "en":{
 "request":"Chat request via MANDU",
@@ -433,11 +437,15 @@ const GUEST_T={
 "app_btn":"Open in MANDU app",
 "connecting":"Connecting…",
 "retry":"Try again",
-"slow":"This is taking a while. Check your internet and tap again."
+"slow":"This is taking a while. Check your internet and tap again.",
+"none_t":"We couldn't find this store or person",
+"none_d":"The link or QR code may have changed. Please ask the store or whoever sent it for a new one.",
+"fail_t":"Couldn't connect",
+"expired_d":"Please ask the person who invited you for a new link."
 }
 };
 const L_T={};
-const I18N_PACKS={"ja":"8e5f5886b7","zh":"5ff04d06e1","es":"a5d1f71901","fr":"355590bd70","de":"9dbb06f2a7","vi":"00cea1b846","th":"8cf7a2b642","mn":"59a1176117","hi":"288ed7abcb","pt":"027dbd7a29","ar":"4d9a4eeb2a","id":"c61382db34","it":"d9434a0186","da":"ad2e774ce8","ru":"03ef03ecbf","zh-TW":"57eaa8e813","tr":"595d6e391e"};
+const I18N_PACKS={"ja":"f19412d305","zh":"6551ac8b21","es":"6a0c746ecd","fr":"160082c0d5","de":"4f9f73ead8","vi":"43cd751327","th":"3c8479f946","mn":"da529fa19f","hi":"96093d65ed","pt":"ba97d6b2bf","ar":"e17bb3d21a","id":"1c70574198","it":"aae1f2abcf","da":"a12750c0d7","ru":"7727bf2b8e","zh-TW":"52ffb87fa2","tr":"b0446938ec"};
 
 // 화면 문구: _L(한국어, 영어) — 한국어·영어 말고 다른 화면 언어는 위의 L_T[언어]['한국어 문구']에서 찾고, 없으면 영어.
 // 숫자 같은 바뀌는 값은 {n}처럼 적고 세 번째 값으로 넘긴다: _L('{n}명','{n} people',{n:3})

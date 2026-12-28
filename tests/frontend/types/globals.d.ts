@@ -10,3 +10,5 @@ declare var Kakao: any;
 declare var PortOne: any;
 // index.html 안에 직접 적힌 함수
 declare function openInBrowser(): void;
+declare function bootDone(): void;   // 시작 지킴이 (감사 ST-02)
+declare function bootWait(): void;

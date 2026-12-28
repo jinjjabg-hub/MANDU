@@ -196,6 +196,7 @@ let _exitPressTime=0;
 let _historyInited=false;
 
 function show(id){
+  bootDone();   // 첫 화면이 떴다 → 시작 지킴이(index.html, 감사 ST-02) 끝
   if(id!=='chat-screen'&&typeof voiceStopAll==='function')voiceStopAll();   // 대화방을 나가면 음성 듣기 멈춤(js/voice-auto.js)
   if(id!=='chat-screen'&&typeof cancelMsgEdit==='function')cancelMsgEdit();   // 고치던 메시지도 그만둔다(js/msg-edit.js)
   if(id!=='chat-screen'&&typeof closeOneScreen==='function')closeOneScreen();   // 한 화면으로 대화도 닫는다(js/one-screen.js)
@@ -263,6 +264,7 @@ function switchTab(tab){
       history.replaceState({manduScreen:'main',tab:tab},'');
     }
   }
+  if(tab==='friends')needFriends();   // 친구 프로필은 친구 탭을 처음 열 때 받는다 (js/friends.js)
   if(tab==='settings')renderUsageUI();
   if(tab==='discover')loadDiscover();
 }
