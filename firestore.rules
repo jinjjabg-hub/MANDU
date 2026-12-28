@@ -467,9 +467,13 @@ service cloud.firestore {
       // endedAt: [종료]한 서버 시각 — 학생 '끝난 뒤 다시 보기' 3일을 여기서 센다(B-17). 끝나지 않은 수업을 종료할 때만 '지금 시각'으로
       // 넣을 수 있고 다른 때는 바꾸거나 지우지 못한다(다시 보기 기간을 늘리거나 꾸미지 못하게). 넣지 않고 종료해도 된다(예전 화면).
       // allowReview: 끝난 뒤 학생 다시 보기 허용(없으면 허용) — 교수님만, 참/거짓만. 끝난 뒤에도 끄고 켤 수 있다.
+      // course·round: 학기 과목의 몇 번째 회차인지(감사 UX-05 ③, B-20) — 서버가 회차를 만들 때만 넣고, 교수님도 바꾸거나 지우지 못한다
+      // (회차 번호를 꾸며 과목의 다른 회차처럼 보이게 하지 못하게). 아래 courses 와 서버 tests/test_class.py 17번 참고.
       allow update: if request.auth != null && resource.data.owner == request.auth.uid
         && request.resource.data.owner == resource.data.owner
-        && request.resource.data.keys().hasOnly(['owner', 'ownerName', 'title', 'status', 'createdAt', 'updatedAt', 'expireAt', 'allowSave', 'castTab', 'endedAt', 'allowReview'])
+        && request.resource.data.keys().hasOnly(['owner', 'ownerName', 'title', 'status', 'createdAt', 'updatedAt', 'expireAt', 'allowSave', 'castTab', 'endedAt', 'allowReview', 'course', 'round'])
+        && request.resource.data.get('course', null) == resource.data.get('course', null)
+        && request.resource.data.get('round', null) == resource.data.get('round', null)
         && (!('castTab' in request.resource.data)
             || (request.resource.data.castTab is string && request.resource.data.castTab.matches('^[0-9a-f]{16}$')))
         && (!('ownerName' in request.resource.data) || request.resource.data.ownerName == resource.data.get('ownerName', null))
@@ -486,10 +490,12 @@ service cloud.firestore {
         && request.resource.data.get('title', '') is string && request.resource.data.get('title', '').size() <= 60;
       allow delete: if false;
 
-      // 교수님이 지금 말하는 중인 한국어 (1초마다 갱신)
+      // 교수님이 지금 말하는 중인 한국어 (1초마다 갱신) — 쓰기도 진행 중인 수업에만(감사 B-20 완료 확인: 끝난 회차·12시간 넘게
+      // 멈춘 수업에는 '말하는 중'을 쓰지 못한다 — 같은 과목의 지난 회차를 연 창이 학생에게 보이지 않는 곳에 계속 쓰는 일 방지).
+      // 교수님 화면은 [일시정지]·[종료] 직전에 지우므로(그때는 아직 진행 중) 그대로 된다.
       match /live/{docId} {
         allow read: if classOpen(code) || classOwner(code);
-        allow write: if docId == 'now' && classOwner(code)
+        allow write: if docId == 'now' && classOwner(code) && classOpen(code)
           && request.resource.data.keys().hasOnly(['text', 't'])
           && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
       }
@@ -532,6 +538,21 @@ service cloud.firestore {
         allow read: if classOwner(code);
         allow write: if false;
       }
+    }
+
+    // ── 만두 클래스 학기 과목 — 매주 같은 QR (감사 UX-05 ③, B-20) ──
+    // 과목 코드(8자리) = 문서 id. 매주 새 수업 코드를 나눠 주지 않고 학기 내내 같은 QR(class/student.html?course=8자리)로 들어오게 한다.
+    // 과목 문서는 서버만 만들고 고친다(mandu-server /api/class/course/create — 교수 명단 확인, /api/class/create 에 course 를 넣어
+    // 이번 회차를 만들 때 current(지금 회차의 6자리 수업 코드)·round(회차 수)·recent(최근 회차 10개)를 적는다).
+    // 학생(익명 포함)은 코드로 한 문서만 읽는다(get) — current 를 따라 그 회차로 들어가고, recent 로 지난 회차 목록을 만든다.
+    // 회차 자막을 읽는 권한은 회차(classes/{6자리}) 규칙 그대로(classOpen·classReplay) → 과목 코드를 알아도 끝난 지 3일 넘은 회차·
+    // 다시 보기를 끈 회차는 못 본다. 목록은 교수님 자기 과목만. 지우기는 교수님만(그 뒤로 이 과목 QR로는 들어올 수 없다.
+    // 회차 자막은 회차마다 7일 뒤 서버가 지운다). 과목 문서는 마지막 회차를 만든 뒤 180일 지나면 서버(server/retention.py)가 지운다.
+    match /courses/{code} {
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && resource.data.owner == request.auth.uid;
+      allow create, update: if false;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
     }
 
     match /{document=**} {

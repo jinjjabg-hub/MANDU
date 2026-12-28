@@ -20,27 +20,29 @@ const findLang = c => c === KO[0] ? KO : LANGS.find(l => l[0] === c);
 // six·net·cap·fail·conn: 안 되는 이유를 학생의 언어로 알린다(감사 UX-03) — 6자리 안내·인터넷 연결·오늘 번역 한도·번역 실패·연결 끊김 띠
 // cu·cuing·cufail: 늦게 온 학생 보충 번역(감사 UX-02, B-15) — [앞부분 번역하기] 버튼·번역하는 중·실패 안내 (한도는 위 cap 을 같이 쓴다)
 // replay: 끝난 수업 다시 보기(감사 UX-01, B-17) — '{d}까지 다시 볼 수 있어요'. {d} 자리에 그 언어 날짜·시각이 들어간다
+// nolive·auto·past·round: 학기 과목 QR(감사 UX-05 ③, B-20) — 진행 중인 회차가 없을 때 안내·저절로 바뀐다는 안내·지난 회차 목록·'{n}회차'
+//   (six 는 6자리 수업 코드와 8자리 과목 코드를 함께 안내한다)
 // ko: 한국어(자막만)을 고른 학생과 한국어 휴대폰
 const T = {
-  ko:{wait:'수업 시작을 기다리고 있어요',pause:'일시정지',end:'수업이 끝났어요',latest:'최신 자막',nf:'수업을 찾을 수 없어요. 코드를 확인해 주세요.',notr:'(번역 안 됨)',pp:'익명 접속 번호, 고른 언어, 마지막 접속 시각만 기록해요. 이름이나 이메일은 받지 않아요.',ppl:'개인정보처리방침',six:'6자리 숫자를 넣어 주세요.',net:'인터넷에 연결되어 있지 않아요. 연결을 확인한 뒤 Join을 다시 눌러 주세요.',cap:'오늘 번역 한도에 도달해 한국어만 나와요.',fail:'이 문장은 번역에 실패했어요.',conn:'연결이 끊겼어요 — 다시 연결 중…',save:'자막 저장',copied:'자막을 복사했어요. 메모 앱에 붙여 넣어 보관하세요.',cu:'앞부분 번역하기',cuing:'번역하는 중…',cufail:'번역하지 못했어요. 잠시 뒤 다시 눌러 주세요.',replay:'{d}까지 다시 볼 수 있어요.'},
-  en:{wait:'Waiting for the class to start',pause:'Paused',end:'The class has ended',latest:'Latest',nf:'Class not found. Check the code.',notr:'(not translated)',pp:'We record only your language, an anonymous ID and when you were last active — no name or email.',ppl:'Privacy policy',six:'Please enter the 6-digit code.',net:'No internet connection. Check your connection, then tap Join again.',cap:'Today’s translation limit has been reached, so only Korean is shown.',fail:'This sentence couldn’t be translated.',conn:'Connection lost — reconnecting…',save:'Save captions',copied:'Captions copied. Paste them into a notes app to keep them.',cu:'Translate earlier lines',cuing:'Translating…',cufail:'Couldn’t translate. Please try again in a moment.',replay:'You can view the captions again until {d}.'},
-  ja:{wait:'授業の開始を待っています',pause:'一時停止中',end:'授業が終了しました',latest:'最新へ',nf:'授業が見つかりません。コードを確認してください。',notr:'(未翻訳)',pp:'記録するのは、選んだ言語・匿名ID・最終接続時刻だけです（名前やメールアドレスは不要）。',ppl:'プライバシーポリシー',six:'6桁の数字を入力してください。',net:'インターネットに接続されていません。接続を確認してから、もう一度「Join」を押してください。',cap:'今日の翻訳の上限に達したため、韓国語のみ表示されます。',fail:'この文は翻訳できませんでした。',conn:'接続が切れました — 再接続しています…',save:'字幕を保存',copied:'字幕をコピーしました。メモアプリに貼り付けて保存してください。',cu:'前の部分を翻訳',cuing:'翻訳しています…',cufail:'翻訳できませんでした。少し待ってからもう一度押してください。',replay:'{d}まで字幕をもう一度見られます。'},
-  zh:{wait:'等待上课开始',pause:'已暂停',end:'课程已结束',latest:'最新',nf:'找不到课程，请检查代码。',notr:'(未翻译)',pp:'我们只记录你选择的语言、匿名ID和最近在线时间，不收集姓名或邮箱。',ppl:'隐私政策',six:'请输入6位数字。',net:'没有网络连接。请检查网络后，再点一次 Join。',cap:'今天的翻译额度已用完，只显示韩语。',fail:'这句话没能翻译。',conn:'连接已断开 — 正在重新连接…',save:'保存字幕',copied:'字幕已复制。请粘贴到备忘录应用中保存。',cu:'翻译前面的内容',cuing:'正在翻译…',cufail:'翻译失败，请稍后再试。',replay:'{d}之前可以再次查看字幕。'},
-  vi:{wait:'Đang chờ lớp học bắt đầu',pause:'Tạm dừng',end:'Lớp học đã kết thúc',latest:'Mới nhất',nf:'Không tìm thấy lớp học. Hãy kiểm tra mã.',notr:'(chưa dịch)',pp:'Chúng tôi chỉ ghi lại ngôn ngữ bạn chọn, một mã ẩn danh và thời gian truy cập gần nhất — không cần tên hay email.',ppl:'Chính sách quyền riêng tư',six:'Vui lòng nhập mã gồm 6 chữ số.',net:'Không có kết nối Internet. Hãy kiểm tra kết nối rồi nhấn Join lại.',cap:'Đã hết hạn mức dịch của hôm nay nên chỉ hiển thị tiếng Hàn.',fail:'Không dịch được câu này.',conn:'Mất kết nối — đang kết nối lại…',save:'Lưu phụ đề',copied:'Đã sao chép phụ đề. Hãy dán vào ứng dụng ghi chú để lưu lại.',cu:'Dịch phần trước',cuing:'Đang dịch…',cufail:'Không dịch được. Vui lòng thử lại sau giây lát.',replay:'Bạn có thể xem lại phụ đề đến {d}.'},
-  es:{wait:'Esperando a que empiece la clase',pause:'En pausa',end:'La clase ha terminado',latest:'Lo último',nf:'No se encontró la clase. Revisa el código.',notr:'(sin traducir)',pp:'Solo registramos tu idioma, un ID anónimo y tu última conexión; no pedimos nombre ni correo.',ppl:'Política de privacidad',six:'Introduce el código de 6 dígitos.',net:'No hay conexión a internet. Revisa la conexión y vuelve a pulsar Join.',cap:'Se alcanzó el límite de traducción de hoy; solo se muestra el coreano.',fail:'No se pudo traducir esta frase.',conn:'Conexión perdida — reconectando…',save:'Guardar subtítulos',copied:'Subtítulos copiados. Pégalos en una app de notas para guardarlos.',cu:'Traducir lo anterior',cuing:'Traduciendo…',cufail:'No se pudo traducir. Inténtalo de nuevo en un momento.',replay:'Puedes volver a ver los subtítulos hasta el {d}.'},
-  fr:{wait:'En attente du début du cours',pause:'En pause',end:'Le cours est terminé',latest:'Plus récent',nf:'Cours introuvable. Vérifiez le code.',notr:'(non traduit)',pp:'Nous enregistrons uniquement votre langue, un identifiant anonyme et votre dernière connexion — ni nom ni e-mail.',ppl:'Politique de confidentialité',six:'Saisissez le code à 6 chiffres.',net:'Pas de connexion internet. Vérifiez la connexion, puis appuyez de nouveau sur Join.',cap:'La limite de traduction du jour est atteinte : seul le coréen est affiché.',fail:'Cette phrase n’a pas pu être traduite.',conn:'Connexion perdue — reconnexion…',save:'Enregistrer les sous-titres',copied:'Sous-titres copiés. Collez-les dans une app de notes pour les garder.',cu:'Traduire les phrases précédentes',cuing:'Traduction en cours…',cufail:'Échec de la traduction. Réessayez dans un instant.',replay:'Vous pouvez revoir les sous-titres jusqu’au {d}.'},
-  de:{wait:'Warten auf den Beginn der Vorlesung',pause:'Pausiert',end:'Die Vorlesung ist beendet',latest:'Neueste',nf:'Vorlesung nicht gefunden. Bitte Code prüfen.',notr:'(nicht übersetzt)',pp:'Gespeichert werden nur Ihre Sprache, eine anonyme ID und der Zeitpunkt Ihrer letzten Aktivität – kein Name, keine E-Mail.',ppl:'Datenschutzerklärung',six:'Bitte den 6-stelligen Code eingeben.',net:'Keine Internetverbindung. Bitte Verbindung prüfen und dann erneut auf Join tippen.',cap:'Das heutige Übersetzungslimit ist erreicht – es wird nur Koreanisch angezeigt.',fail:'Dieser Satz konnte nicht übersetzt werden.',conn:'Verbindung unterbrochen – wird wiederhergestellt…',save:'Untertitel speichern',copied:'Untertitel kopiert. Zum Aufbewahren in eine Notiz-App einfügen.',cu:'Frühere Sätze übersetzen',cuing:'Wird übersetzt…',cufail:'Übersetzung fehlgeschlagen. Bitte gleich noch einmal versuchen.',replay:'Sie können die Untertitel bis zum {d} erneut ansehen.'},
-  th:{wait:'กำลังรอให้ชั้นเรียนเริ่ม',pause:'หยุดชั่วคราว',end:'ชั้นเรียนจบแล้ว',latest:'ล่าสุด',nf:'ไม่พบชั้นเรียน กรุณาตรวจสอบรหัส',notr:'(ยังไม่แปล)',pp:'เราบันทึกเฉพาะภาษาที่คุณเลือก รหัสนิรนาม และเวลาที่ใช้งานล่าสุด ไม่เก็บชื่อหรืออีเมล',ppl:'นโยบายความเป็นส่วนตัว',six:'กรุณาใส่รหัสตัวเลข 6 หลัก',net:'ไม่มีการเชื่อมต่ออินเทอร์เน็ต กรุณาตรวจสอบการเชื่อมต่อ แล้วกด Join อีกครั้ง',cap:'ถึงขีดจำกัดการแปลของวันนี้แล้ว จึงแสดงเฉพาะภาษาเกาหลี',fail:'แปลประโยคนี้ไม่สำเร็จ',conn:'การเชื่อมต่อขาดหาย — กำลังเชื่อมต่อใหม่…',save:'บันทึกคำบรรยาย',copied:'คัดลอกคำบรรยายแล้ว วางลงในแอปโน้ตเพื่อเก็บไว้',cu:'แปลส่วนก่อนหน้า',cuing:'กำลังแปล…',cufail:'แปลไม่สำเร็จ โปรดลองอีกครั้งในอีกสักครู่',replay:'ดูคำบรรยายย้อนหลังได้ถึง {d}'},
-  mn:{wait:'Хичээл эхлэхийг хүлээж байна',pause:'Түр зогссон',end:'Хичээл дууслаа',latest:'Хамгийн сүүлийн',nf:'Хичээл олдсонгүй. Кодоо шалгана уу.',notr:'(орчуулаагүй)',pp:'Бид зөвхөн таны сонгосон хэл, нэргүй ID болон хамгийн сүүлд идэвхтэй байсан цагийг бүртгэнэ — нэр, имэйл авахгүй.',ppl:'Нууцлалын бодлого',six:'6 оронтой кодоо оруулна уу.',net:'Интернэт холболт алга. Холболтоо шалгаад Join товчийг дахин дарна уу.',cap:'Өнөөдрийн орчуулгын хязгаарт хүрсэн тул зөвхөн солонгос хэлээр харагдана.',fail:'Энэ өгүүлбэрийг орчуулж чадсангүй.',conn:'Холболт тасарлаа — дахин холбогдож байна…',save:'Хадмалыг хадгалах',copied:'Хадмалыг хууллаа. Хадгалахын тулд тэмдэглэлийн апп-д буулгана уу.',cu:'Өмнөх хэсгийг орчуулах',cuing:'Орчуулж байна…',cufail:'Орчуулж чадсангүй. Түр хүлээгээд дахин оролдоно уу.',replay:'{d} хүртэл хадмалыг дахин үзэх боломжтой.'},
-  hi:{wait:'कक्षा शुरू होने की प्रतीक्षा है',pause:'रुका हुआ',end:'कक्षा समाप्त हो गई है',latest:'नवीनतम',nf:'कक्षा नहीं मिली। कोड जाँचें।',notr:'(अनुवाद नहीं)',pp:'हम केवल आपकी भाषा, एक गुमनाम ID और आपके अंतिम सक्रिय समय को दर्ज करते हैं — नाम या ईमेल नहीं।',ppl:'गोपनीयता नीति',six:'कृपया 6 अंकों का कोड डालें।',net:'इंटरनेट कनेक्शन नहीं है। कनेक्शन जाँचें, फिर Join दोबारा दबाएँ।',cap:'आज की अनुवाद सीमा पूरी हो गई है, इसलिए केवल कोरियाई दिखाई दे रही है।',fail:'इस वाक्य का अनुवाद नहीं हो सका।',conn:'कनेक्शन टूट गया — फिर से जोड़ा जा रहा है…',save:'कैप्शन सहेजें',copied:'कैप्शन कॉपी हो गए। सहेजने के लिए इन्हें किसी नोट्स ऐप में पेस्ट करें।',cu:'पिछले हिस्से का अनुवाद करें',cuing:'अनुवाद हो रहा है…',cufail:'अनुवाद नहीं हो सका। कृपया थोड़ी देर बाद फिर से कोशिश करें।',replay:'आप {d} तक कैप्शन फिर से देख सकते हैं।'},
-  pt:{wait:'Aguardando o início da aula',pause:'Em pausa',end:'A aula terminou',latest:'Mais recente',nf:'Aula não encontrada. Verifique o código.',notr:'(sem tradução)',pp:'Registramos apenas seu idioma, um ID anônimo e seu último acesso — sem nome nem e-mail.',ppl:'Política de privacidade',six:'Digite o código de 6 dígitos.',net:'Sem conexão com a internet. Verifique a conexão e toque em Join novamente.',cap:'O limite de tradução de hoje foi atingido; só o coreano está sendo exibido.',fail:'Não foi possível traduzir esta frase.',conn:'Conexão perdida — reconectando…',save:'Salvar legendas',copied:'Legendas copiadas. Cole-as em um app de notas para guardá-las.',cu:'Traduzir a parte anterior',cuing:'Traduzindo…',cufail:'Não foi possível traduzir. Tente novamente em instantes.',replay:'Você pode rever as legendas até {d}.'},
-  ar:{wait:'في انتظار بدء المحاضرة',pause:'متوقف مؤقتًا',end:'انتهت المحاضرة',latest:'الأحدث',nf:'لم يتم العثور على المحاضرة. تحقق من الرمز.',notr:'(غير مترجم)',pp:'نسجّل فقط لغتك ومعرّفًا مجهول الهوية ووقت آخر نشاط لك — دون اسم أو بريد إلكتروني.',ppl:'سياسة الخصوصية',six:'أدخل الرمز المكوّن من 6 أرقام.',net:'لا يوجد اتصال بالإنترنت. تحقّق من الاتصال ثم اضغط Join مرة أخرى.',cap:'تم الوصول إلى حد الترجمة لهذا اليوم، لذا يظهر النص الكوري فقط.',fail:'تعذّرت ترجمة هذه الجملة.',conn:'انقطع الاتصال — جارٍ إعادة الاتصال…',save:'حفظ الترجمة النصية',copied:'تم نسخ الترجمة النصية. الصقها في تطبيق الملاحظات للاحتفاظ بها.',cu:'ترجمة الجزء السابق',cuing:'جارٍ الترجمة…',cufail:'تعذّرت الترجمة. حاول مرة أخرى بعد قليل.',replay:'يمكنك مشاهدة الترجمة النصية مرة أخرى حتى {d}.'},
-  id:{wait:'Menunggu kelas dimulai',pause:'Dijeda',end:'Kelas telah selesai',latest:'Terbaru',nf:'Kelas tidak ditemukan. Periksa kodenya.',notr:'(belum diterjemahkan)',pp:'Kami hanya mencatat bahasa Anda, ID anonim, dan waktu terakhir Anda aktif — tanpa nama atau email.',ppl:'Kebijakan privasi',six:'Masukkan kode 6 digit.',net:'Tidak ada koneksi internet. Periksa koneksi, lalu ketuk Join lagi.',cap:'Batas terjemahan hari ini sudah tercapai, jadi hanya bahasa Korea yang ditampilkan.',fail:'Kalimat ini tidak dapat diterjemahkan.',conn:'Koneksi terputus — menyambungkan ulang…',save:'Simpan subtitel',copied:'Subtitel disalin. Tempelkan ke aplikasi catatan untuk menyimpannya.',cu:'Terjemahkan bagian sebelumnya',cuing:'Sedang menerjemahkan…',cufail:'Gagal menerjemahkan. Coba lagi sebentar lagi.',replay:'Anda bisa melihat subtitel lagi sampai {d}.'},
-  it:{wait:'In attesa che inizi la lezione',pause:'In pausa',end:'La lezione è terminata',latest:'Più recenti',nf:'Lezione non trovata. Controlla il codice.',notr:'(non tradotto)',pp:'Registriamo solo la tua lingua, un ID anonimo e l’ora dell’ultima attività, senza nome né e-mail.',ppl:'Informativa sulla privacy',six:'Inserisci il codice di 6 cifre.',net:'Nessuna connessione a internet. Controlla la connessione, poi tocca di nuovo Join.',cap:'Il limite di traduzione di oggi è stato raggiunto: viene mostrato solo il coreano.',fail:'Non è stato possibile tradurre questa frase.',conn:'Connessione persa — riconnessione in corso…',save:'Salva sottotitoli',copied:'Sottotitoli copiati. Incollali in un’app di note per conservarli.',cu:'Traduci la parte precedente',cuing:'Traduzione in corso…',cufail:'Traduzione non riuscita. Riprova tra poco.',replay:'Puoi rivedere i sottotitoli fino al {d}.'},
-  da:{wait:'Venter på at undervisningen starter',pause:'På pause',end:'Undervisningen er slut',latest:'Nyeste',nf:'Undervisningen blev ikke fundet. Tjek koden.',notr:'(ikke oversat)',pp:'Vi gemmer kun dit sprog, et anonymt ID og hvornår du sidst var aktiv – intet navn eller e-mail.',ppl:'Privatlivspolitik',six:'Indtast den 6-cifrede kode.',net:'Ingen internetforbindelse. Tjek forbindelsen, og tryk så på Join igen.',cap:'Dagens oversættelsesgrænse er nået, så kun koreansk vises.',fail:'Denne sætning kunne ikke oversættes.',conn:'Forbindelsen blev afbrudt – genopretter…',save:'Gem undertekster',copied:'Underteksterne er kopieret. Indsæt dem i en note-app for at gemme dem.',cu:'Oversæt tidligere sætninger',cuing:'Oversætter…',cufail:'Kunne ikke oversætte. Prøv igen om lidt.',replay:'Du kan se underteksterne igen indtil {d}.'},
-  ru:{wait:'Ожидание начала занятия',pause:'Пауза',end:'Занятие окончено',latest:'К последнему',nf:'Занятие не найдено. Проверьте код.',notr:'(не переведено)',pp:'Мы сохраняем только ваш язык, анонимный ID и время последней активности — без имени и e-mail.',ppl:'Политика конфиденциальности',six:'Введите 6-значный код.',net:'Нет подключения к интернету. Проверьте соединение и снова нажмите Join.',cap:'Дневной лимит перевода исчерпан, поэтому показывается только корейский текст.',fail:'Это предложение не удалось перевести.',conn:'Соединение потеряно — переподключение…',save:'Сохранить субтитры',copied:'Субтитры скопированы. Вставьте их в приложение для заметок, чтобы сохранить.',cu:'Перевести предыдущее',cuing:'Переводим…',cufail:'Не удалось перевести. Попробуйте ещё раз чуть позже.',replay:'Субтитры можно снова посмотреть до {d}.'},
-  ne:{wait:'कक्षा सुरु हुने प्रतीक्षामा',pause:'रोकिएको',end:'कक्षा सकियो',latest:'पछिल्लो',nf:'कक्षा भेटिएन। कोड जाँच गर्नुहोस्।',notr:'(अनुवाद छैन)',pp:'हामी तपाईंको भाषा, बेनामी ID र तपाईं अन्तिम पटक सक्रिय भएको समय मात्र राख्छौं — नाम वा इमेल लिँदैनौं।',ppl:'गोपनीयता नीति',six:'कृपया 6 अङ्कको कोड राख्नुहोस्।',net:'इन्टरनेट जडान छैन। जडान जाँच गरेर फेरि Join थिच्नुहोस्।',cap:'आजको अनुवाद सीमा पुगेकाले कोरियाली भाषा मात्र देखाइएको छ।',fail:'यो वाक्य अनुवाद गर्न सकिएन।',conn:'जडान टुट्यो — फेरि जोडिँदै…',save:'क्याप्सन सेभ गर्नुहोस्',copied:'क्याप्सन कपी भयो। राख्न नोट्स एपमा टाँस्नुहोस्।',cu:'अघिल्लो भाग अनुवाद गर्नुहोस्',cuing:'अनुवाद हुँदैछ…',cufail:'अनुवाद गर्न सकिएन। केही बेरपछि फेरि प्रयास गर्नुहोस्।',replay:'तपाईं {d} सम्म क्याप्सन फेरि हेर्न सक्नुहुन्छ।'},
-  uz:{wait:'Dars boshlanishi kutilmoqda',pause:'Pauza',end:'Dars tugadi',latest:'Eng soʻnggi',nf:'Dars topilmadi. Kodni tekshiring.',notr:'(tarjima qilinmagan)',pp:'Faqat tilingiz, anonim ID va oxirgi faol boʻlgan vaqtingiz saqlanadi — ism yoki e-mail olinmaydi.',ppl:'Maxfiylik siyosati',six:'6 xonali kodni kiriting.',net:'Internet aloqasi yoʻq. Aloqani tekshirib, Join tugmasini qayta bosing.',cap:'Bugungi tarjima limiti tugadi, shuning uchun faqat koreyscha matn koʻrsatilmoqda.',fail:'Bu gapni tarjima qilib boʻlmadi.',conn:'Aloqa uzildi — qayta ulanmoqda…',save:'Subtitrlarni saqlash',copied:'Subtitrlar nusxalandi. Saqlab qoʻyish uchun ularni eslatmalar ilovasiga joylashtiring.',cu:'Oldingi qismni tarjima qilish',cuing:'Tarjima qilinmoqda…',cufail:'Tarjima qilib boʻlmadi. Birozdan soʻng qayta urinib koʻring.',replay:'Subtitrlarni {d} gacha qayta koʻrishingiz mumkin.'}
+  ko:{wait:'수업 시작을 기다리고 있어요',pause:'일시정지',end:'수업이 끝났어요',latest:'최신 자막',nf:'수업을 찾을 수 없어요. 코드를 확인해 주세요.',notr:'(번역 안 됨)',pp:'익명 접속 번호, 고른 언어, 마지막 접속 시각만 기록해요. 이름이나 이메일은 받지 않아요.',ppl:'개인정보처리방침',six:'6자리 또는 8자리 숫자를 넣어 주세요.',net:'인터넷에 연결되어 있지 않아요. 연결을 확인한 뒤 Join을 다시 눌러 주세요.',cap:'오늘 번역 한도에 도달해 한국어만 나와요.',fail:'이 문장은 번역에 실패했어요.',conn:'연결이 끊겼어요 — 다시 연결 중…',save:'자막 저장',copied:'자막을 복사했어요. 메모 앱에 붙여 넣어 보관하세요.',cu:'앞부분 번역하기',cuing:'번역하는 중…',cufail:'번역하지 못했어요. 잠시 뒤 다시 눌러 주세요.',replay:'{d}까지 다시 볼 수 있어요.',nolive:'지금 진행 중인 수업이 없어요',auto:'교수님이 수업을 시작하면 이 화면이 저절로 바뀌어요.',past:'지난 수업 다시 보기',round:'{n}회차'},
+  en:{wait:'Waiting for the class to start',pause:'Paused',end:'The class has ended',latest:'Latest',nf:'Class not found. Check the code.',notr:'(not translated)',pp:'We record only your language, an anonymous ID and when you were last active — no name or email.',ppl:'Privacy policy',six:'Please enter the 6- or 8-digit code.',net:'No internet connection. Check your connection, then tap Join again.',cap:'Today’s translation limit has been reached, so only Korean is shown.',fail:'This sentence couldn’t be translated.',conn:'Connection lost — reconnecting…',save:'Save captions',copied:'Captions copied. Paste them into a notes app to keep them.',cu:'Translate earlier lines',cuing:'Translating…',cufail:'Couldn’t translate. Please try again in a moment.',replay:'You can view the captions again until {d}.',nolive:'No class is in session right now',auto:'When the professor starts the class, this screen will switch to it automatically.',past:'Review past classes',round:'Session {n}'},
+  ja:{wait:'授業の開始を待っています',pause:'一時停止中',end:'授業が終了しました',latest:'最新へ',nf:'授業が見つかりません。コードを確認してください。',notr:'(未翻訳)',pp:'記録するのは、選んだ言語・匿名ID・最終接続時刻だけです（名前やメールアドレスは不要）。',ppl:'プライバシーポリシー',six:'6桁または8桁の数字を入力してください。',net:'インターネットに接続されていません。接続を確認してから、もう一度「Join」を押してください。',cap:'今日の翻訳の上限に達したため、韓国語のみ表示されます。',fail:'この文は翻訳できませんでした。',conn:'接続が切れました — 再接続しています…',save:'字幕を保存',copied:'字幕をコピーしました。メモアプリに貼り付けて保存してください。',cu:'前の部分を翻訳',cuing:'翻訳しています…',cufail:'翻訳できませんでした。少し待ってからもう一度押してください。',replay:'{d}まで字幕をもう一度見られます。',nolive:'現在進行中の授業はありません',auto:'先生が授業を始めると、この画面は自動的に切り替わります。',past:'過去の授業をもう一度見る',round:'第{n}回'},
+  zh:{wait:'等待上课开始',pause:'已暂停',end:'课程已结束',latest:'最新',nf:'找不到课程，请检查代码。',notr:'(未翻译)',pp:'我们只记录你选择的语言、匿名ID和最近在线时间，不收集姓名或邮箱。',ppl:'隐私政策',six:'请输入6位或8位数字。',net:'没有网络连接。请检查网络后，再点一次 Join。',cap:'今天的翻译额度已用完，只显示韩语。',fail:'这句话没能翻译。',conn:'连接已断开 — 正在重新连接…',save:'保存字幕',copied:'字幕已复制。请粘贴到备忘录应用中保存。',cu:'翻译前面的内容',cuing:'正在翻译…',cufail:'翻译失败，请稍后再试。',replay:'{d}之前可以再次查看字幕。',nolive:'现在没有正在进行的课程',auto:'老师开始上课后，此页面会自动切换。',past:'回看以往课程',round:'第{n}次课'},
+  vi:{wait:'Đang chờ lớp học bắt đầu',pause:'Tạm dừng',end:'Lớp học đã kết thúc',latest:'Mới nhất',nf:'Không tìm thấy lớp học. Hãy kiểm tra mã.',notr:'(chưa dịch)',pp:'Chúng tôi chỉ ghi lại ngôn ngữ bạn chọn, một mã ẩn danh và thời gian truy cập gần nhất — không cần tên hay email.',ppl:'Chính sách quyền riêng tư',six:'Vui lòng nhập mã gồm 6 hoặc 8 chữ số.',net:'Không có kết nối Internet. Hãy kiểm tra kết nối rồi nhấn Join lại.',cap:'Đã hết hạn mức dịch của hôm nay nên chỉ hiển thị tiếng Hàn.',fail:'Không dịch được câu này.',conn:'Mất kết nối — đang kết nối lại…',save:'Lưu phụ đề',copied:'Đã sao chép phụ đề. Hãy dán vào ứng dụng ghi chú để lưu lại.',cu:'Dịch phần trước',cuing:'Đang dịch…',cufail:'Không dịch được. Vui lòng thử lại sau giây lát.',replay:'Bạn có thể xem lại phụ đề đến {d}.',nolive:'Hiện không có lớp học nào đang diễn ra',auto:'Khi giảng viên bắt đầu buổi học, màn hình này sẽ tự động chuyển sang.',past:'Xem lại các buổi học trước',round:'Buổi {n}'},
+  es:{wait:'Esperando a que empiece la clase',pause:'En pausa',end:'La clase ha terminado',latest:'Lo último',nf:'No se encontró la clase. Revisa el código.',notr:'(sin traducir)',pp:'Solo registramos tu idioma, un ID anónimo y tu última conexión; no pedimos nombre ni correo.',ppl:'Política de privacidad',six:'Introduce el código de 6 u 8 dígitos.',net:'No hay conexión a internet. Revisa la conexión y vuelve a pulsar Join.',cap:'Se alcanzó el límite de traducción de hoy; solo se muestra el coreano.',fail:'No se pudo traducir esta frase.',conn:'Conexión perdida — reconectando…',save:'Guardar subtítulos',copied:'Subtítulos copiados. Pégalos en una app de notas para guardarlos.',cu:'Traducir lo anterior',cuing:'Traduciendo…',cufail:'No se pudo traducir. Inténtalo de nuevo en un momento.',replay:'Puedes volver a ver los subtítulos hasta el {d}.',nolive:'Ahora mismo no hay ninguna clase en curso',auto:'Cuando el profesor empiece la clase, esta pantalla cambiará automáticamente.',past:'Ver clases anteriores',round:'Sesión {n}'},
+  fr:{wait:'En attente du début du cours',pause:'En pause',end:'Le cours est terminé',latest:'Plus récent',nf:'Cours introuvable. Vérifiez le code.',notr:'(non traduit)',pp:'Nous enregistrons uniquement votre langue, un identifiant anonyme et votre dernière connexion — ni nom ni e-mail.',ppl:'Politique de confidentialité',six:'Saisissez le code à 6 ou 8 chiffres.',net:'Pas de connexion internet. Vérifiez la connexion, puis appuyez de nouveau sur Join.',cap:'La limite de traduction du jour est atteinte : seul le coréen est affiché.',fail:'Cette phrase n’a pas pu être traduite.',conn:'Connexion perdue — reconnexion…',save:'Enregistrer les sous-titres',copied:'Sous-titres copiés. Collez-les dans une app de notes pour les garder.',cu:'Traduire les phrases précédentes',cuing:'Traduction en cours…',cufail:'Échec de la traduction. Réessayez dans un instant.',replay:'Vous pouvez revoir les sous-titres jusqu’au {d}.',nolive:'Aucun cours n’a lieu en ce moment',auto:'Quand le professeur commencera le cours, cet écran basculera automatiquement.',past:'Revoir les cours précédents',round:'Séance {n}'},
+  de:{wait:'Warten auf den Beginn der Vorlesung',pause:'Pausiert',end:'Die Vorlesung ist beendet',latest:'Neueste',nf:'Vorlesung nicht gefunden. Bitte Code prüfen.',notr:'(nicht übersetzt)',pp:'Gespeichert werden nur Ihre Sprache, eine anonyme ID und der Zeitpunkt Ihrer letzten Aktivität – kein Name, keine E-Mail.',ppl:'Datenschutzerklärung',six:'Bitte den 6- oder 8-stelligen Code eingeben.',net:'Keine Internetverbindung. Bitte Verbindung prüfen und dann erneut auf Join tippen.',cap:'Das heutige Übersetzungslimit ist erreicht – es wird nur Koreanisch angezeigt.',fail:'Dieser Satz konnte nicht übersetzt werden.',conn:'Verbindung unterbrochen – wird wiederhergestellt…',save:'Untertitel speichern',copied:'Untertitel kopiert. Zum Aufbewahren in eine Notiz-App einfügen.',cu:'Frühere Sätze übersetzen',cuing:'Wird übersetzt…',cufail:'Übersetzung fehlgeschlagen. Bitte gleich noch einmal versuchen.',replay:'Sie können die Untertitel bis zum {d} erneut ansehen.',nolive:'Gerade läuft keine Vorlesung',auto:'Sobald die Lehrkraft die Vorlesung startet, wechselt dieser Bildschirm automatisch.',past:'Frühere Vorlesungen ansehen',round:'Sitzung {n}'},
+  th:{wait:'กำลังรอให้ชั้นเรียนเริ่ม',pause:'หยุดชั่วคราว',end:'ชั้นเรียนจบแล้ว',latest:'ล่าสุด',nf:'ไม่พบชั้นเรียน กรุณาตรวจสอบรหัส',notr:'(ยังไม่แปล)',pp:'เราบันทึกเฉพาะภาษาที่คุณเลือก รหัสนิรนาม และเวลาที่ใช้งานล่าสุด ไม่เก็บชื่อหรืออีเมล',ppl:'นโยบายความเป็นส่วนตัว',six:'กรุณาใส่รหัสตัวเลข 6 หรือ 8 หลัก',net:'ไม่มีการเชื่อมต่ออินเทอร์เน็ต กรุณาตรวจสอบการเชื่อมต่อ แล้วกด Join อีกครั้ง',cap:'ถึงขีดจำกัดการแปลของวันนี้แล้ว จึงแสดงเฉพาะภาษาเกาหลี',fail:'แปลประโยคนี้ไม่สำเร็จ',conn:'การเชื่อมต่อขาดหาย — กำลังเชื่อมต่อใหม่…',save:'บันทึกคำบรรยาย',copied:'คัดลอกคำบรรยายแล้ว วางลงในแอปโน้ตเพื่อเก็บไว้',cu:'แปลส่วนก่อนหน้า',cuing:'กำลังแปล…',cufail:'แปลไม่สำเร็จ โปรดลองอีกครั้งในอีกสักครู่',replay:'ดูคำบรรยายย้อนหลังได้ถึง {d}',nolive:'ขณะนี้ไม่มีชั้นเรียนที่กำลังดำเนินอยู่',auto:'เมื่ออาจารย์เริ่มชั้นเรียน หน้าจอนี้จะเปลี่ยนให้อัตโนมัติ',past:'ดูชั้นเรียนก่อนหน้าย้อนหลัง',round:'ครั้งที่ {n}'},
+  mn:{wait:'Хичээл эхлэхийг хүлээж байна',pause:'Түр зогссон',end:'Хичээл дууслаа',latest:'Хамгийн сүүлийн',nf:'Хичээл олдсонгүй. Кодоо шалгана уу.',notr:'(орчуулаагүй)',pp:'Бид зөвхөн таны сонгосон хэл, нэргүй ID болон хамгийн сүүлд идэвхтэй байсан цагийг бүртгэнэ — нэр, имэйл авахгүй.',ppl:'Нууцлалын бодлого',six:'6 эсвэл 8 оронтой кодоо оруулна уу.',net:'Интернэт холболт алга. Холболтоо шалгаад Join товчийг дахин дарна уу.',cap:'Өнөөдрийн орчуулгын хязгаарт хүрсэн тул зөвхөн солонгос хэлээр харагдана.',fail:'Энэ өгүүлбэрийг орчуулж чадсангүй.',conn:'Холболт тасарлаа — дахин холбогдож байна…',save:'Хадмалыг хадгалах',copied:'Хадмалыг хууллаа. Хадгалахын тулд тэмдэглэлийн апп-д буулгана уу.',cu:'Өмнөх хэсгийг орчуулах',cuing:'Орчуулж байна…',cufail:'Орчуулж чадсангүй. Түр хүлээгээд дахин оролдоно уу.',replay:'{d} хүртэл хадмалыг дахин үзэх боломжтой.',nolive:'Одоогоор явагдаж буй хичээл алга',auto:'Багш хичээлээ эхлүүлэхэд энэ дэлгэц автоматаар солигдоно.',past:'Өмнөх хичээлүүдийг дахин үзэх',round:'{n}-р хичээл'},
+  hi:{wait:'कक्षा शुरू होने की प्रतीक्षा है',pause:'रुका हुआ',end:'कक्षा समाप्त हो गई है',latest:'नवीनतम',nf:'कक्षा नहीं मिली। कोड जाँचें।',notr:'(अनुवाद नहीं)',pp:'हम केवल आपकी भाषा, एक गुमनाम ID और आपके अंतिम सक्रिय समय को दर्ज करते हैं — नाम या ईमेल नहीं।',ppl:'गोपनीयता नीति',six:'कृपया 6 या 8 अंकों का कोड डालें।',net:'इंटरनेट कनेक्शन नहीं है। कनेक्शन जाँचें, फिर Join दोबारा दबाएँ।',cap:'आज की अनुवाद सीमा पूरी हो गई है, इसलिए केवल कोरियाई दिखाई दे रही है।',fail:'इस वाक्य का अनुवाद नहीं हो सका।',conn:'कनेक्शन टूट गया — फिर से जोड़ा जा रहा है…',save:'कैप्शन सहेजें',copied:'कैप्शन कॉपी हो गए। सहेजने के लिए इन्हें किसी नोट्स ऐप में पेस्ट करें।',cu:'पिछले हिस्से का अनुवाद करें',cuing:'अनुवाद हो रहा है…',cufail:'अनुवाद नहीं हो सका। कृपया थोड़ी देर बाद फिर से कोशिश करें।',replay:'आप {d} तक कैप्शन फिर से देख सकते हैं।',nolive:'अभी कोई कक्षा नहीं चल रही है',auto:'जब प्रोफ़ेसर कक्षा शुरू करेंगे, यह स्क्रीन अपने-आप बदल जाएगी।',past:'पिछली कक्षाएँ फिर से देखें',round:'सत्र {n}'},
+  pt:{wait:'Aguardando o início da aula',pause:'Em pausa',end:'A aula terminou',latest:'Mais recente',nf:'Aula não encontrada. Verifique o código.',notr:'(sem tradução)',pp:'Registramos apenas seu idioma, um ID anônimo e seu último acesso — sem nome nem e-mail.',ppl:'Política de privacidade',six:'Digite o código de 6 ou 8 dígitos.',net:'Sem conexão com a internet. Verifique a conexão e toque em Join novamente.',cap:'O limite de tradução de hoje foi atingido; só o coreano está sendo exibido.',fail:'Não foi possível traduzir esta frase.',conn:'Conexão perdida — reconectando…',save:'Salvar legendas',copied:'Legendas copiadas. Cole-as em um app de notas para guardá-las.',cu:'Traduzir a parte anterior',cuing:'Traduzindo…',cufail:'Não foi possível traduzir. Tente novamente em instantes.',replay:'Você pode rever as legendas até {d}.',nolive:'Nenhuma aula em andamento agora',auto:'Quando o professor iniciar a aula, esta tela mudará automaticamente.',past:'Rever aulas anteriores',round:'Aula {n}'},
+  ar:{wait:'في انتظار بدء المحاضرة',pause:'متوقف مؤقتًا',end:'انتهت المحاضرة',latest:'الأحدث',nf:'لم يتم العثور على المحاضرة. تحقق من الرمز.',notr:'(غير مترجم)',pp:'نسجّل فقط لغتك ومعرّفًا مجهول الهوية ووقت آخر نشاط لك — دون اسم أو بريد إلكتروني.',ppl:'سياسة الخصوصية',six:'أدخل الرمز المكوّن من 6 أو 8 أرقام.',net:'لا يوجد اتصال بالإنترنت. تحقّق من الاتصال ثم اضغط Join مرة أخرى.',cap:'تم الوصول إلى حد الترجمة لهذا اليوم، لذا يظهر النص الكوري فقط.',fail:'تعذّرت ترجمة هذه الجملة.',conn:'انقطع الاتصال — جارٍ إعادة الاتصال…',save:'حفظ الترجمة النصية',copied:'تم نسخ الترجمة النصية. الصقها في تطبيق الملاحظات للاحتفاظ بها.',cu:'ترجمة الجزء السابق',cuing:'جارٍ الترجمة…',cufail:'تعذّرت الترجمة. حاول مرة أخرى بعد قليل.',replay:'يمكنك مشاهدة الترجمة النصية مرة أخرى حتى {d}.',nolive:'لا توجد محاضرة جارية الآن',auto:'عندما يبدأ الأستاذ المحاضرة، ستنتقل هذه الشاشة إليها تلقائيًا.',past:'مراجعة المحاضرات السابقة',round:'الجلسة {n}'},
+  id:{wait:'Menunggu kelas dimulai',pause:'Dijeda',end:'Kelas telah selesai',latest:'Terbaru',nf:'Kelas tidak ditemukan. Periksa kodenya.',notr:'(belum diterjemahkan)',pp:'Kami hanya mencatat bahasa Anda, ID anonim, dan waktu terakhir Anda aktif — tanpa nama atau email.',ppl:'Kebijakan privasi',six:'Masukkan kode 6 atau 8 digit.',net:'Tidak ada koneksi internet. Periksa koneksi, lalu ketuk Join lagi.',cap:'Batas terjemahan hari ini sudah tercapai, jadi hanya bahasa Korea yang ditampilkan.',fail:'Kalimat ini tidak dapat diterjemahkan.',conn:'Koneksi terputus — menyambungkan ulang…',save:'Simpan subtitel',copied:'Subtitel disalin. Tempelkan ke aplikasi catatan untuk menyimpannya.',cu:'Terjemahkan bagian sebelumnya',cuing:'Sedang menerjemahkan…',cufail:'Gagal menerjemahkan. Coba lagi sebentar lagi.',replay:'Anda bisa melihat subtitel lagi sampai {d}.',nolive:'Saat ini tidak ada kelas yang berlangsung',auto:'Saat dosen memulai kelas, layar ini akan berpindah secara otomatis.',past:'Lihat lagi kelas sebelumnya',round:'Pertemuan {n}'},
+  it:{wait:'In attesa che inizi la lezione',pause:'In pausa',end:'La lezione è terminata',latest:'Più recenti',nf:'Lezione non trovata. Controlla il codice.',notr:'(non tradotto)',pp:'Registriamo solo la tua lingua, un ID anonimo e l’ora dell’ultima attività, senza nome né e-mail.',ppl:'Informativa sulla privacy',six:'Inserisci il codice di 6 o 8 cifre.',net:'Nessuna connessione a internet. Controlla la connessione, poi tocca di nuovo Join.',cap:'Il limite di traduzione di oggi è stato raggiunto: viene mostrato solo il coreano.',fail:'Non è stato possibile tradurre questa frase.',conn:'Connessione persa — riconnessione in corso…',save:'Salva sottotitoli',copied:'Sottotitoli copiati. Incollali in un’app di note per conservarli.',cu:'Traduci la parte precedente',cuing:'Traduzione in corso…',cufail:'Traduzione non riuscita. Riprova tra poco.',replay:'Puoi rivedere i sottotitoli fino al {d}.',nolive:'Al momento non c’è nessuna lezione in corso',auto:'Quando il docente inizierà la lezione, questa schermata cambierà automaticamente.',past:'Rivedi le lezioni precedenti',round:'Lezione {n}'},
+  da:{wait:'Venter på at undervisningen starter',pause:'På pause',end:'Undervisningen er slut',latest:'Nyeste',nf:'Undervisningen blev ikke fundet. Tjek koden.',notr:'(ikke oversat)',pp:'Vi gemmer kun dit sprog, et anonymt ID og hvornår du sidst var aktiv – intet navn eller e-mail.',ppl:'Privatlivspolitik',six:'Indtast den 6- eller 8-cifrede kode.',net:'Ingen internetforbindelse. Tjek forbindelsen, og tryk så på Join igen.',cap:'Dagens oversættelsesgrænse er nået, så kun koreansk vises.',fail:'Denne sætning kunne ikke oversættes.',conn:'Forbindelsen blev afbrudt – genopretter…',save:'Gem undertekster',copied:'Underteksterne er kopieret. Indsæt dem i en note-app for at gemme dem.',cu:'Oversæt tidligere sætninger',cuing:'Oversætter…',cufail:'Kunne ikke oversætte. Prøv igen om lidt.',replay:'Du kan se underteksterne igen indtil {d}.',nolive:'Der er ingen undervisning i gang lige nu',auto:'Når underviseren starter undervisningen, skifter denne skærm automatisk.',past:'Se tidligere undervisning igen',round:'Gang {n}'},
+  ru:{wait:'Ожидание начала занятия',pause:'Пауза',end:'Занятие окончено',latest:'К последнему',nf:'Занятие не найдено. Проверьте код.',notr:'(не переведено)',pp:'Мы сохраняем только ваш язык, анонимный ID и время последней активности — без имени и e-mail.',ppl:'Политика конфиденциальности',six:'Введите 6- или 8-значный код.',net:'Нет подключения к интернету. Проверьте соединение и снова нажмите Join.',cap:'Дневной лимит перевода исчерпан, поэтому показывается только корейский текст.',fail:'Это предложение не удалось перевести.',conn:'Соединение потеряно — переподключение…',save:'Сохранить субтитры',copied:'Субтитры скопированы. Вставьте их в приложение для заметок, чтобы сохранить.',cu:'Перевести предыдущее',cuing:'Переводим…',cufail:'Не удалось перевести. Попробуйте ещё раз чуть позже.',replay:'Субтитры можно снова посмотреть до {d}.',nolive:'Сейчас занятие не идёт',auto:'Когда преподаватель начнёт занятие, этот экран переключится автоматически.',past:'Прошедшие занятия',round:'Занятие {n}'},
+  ne:{wait:'कक्षा सुरु हुने प्रतीक्षामा',pause:'रोकिएको',end:'कक्षा सकियो',latest:'पछिल्लो',nf:'कक्षा भेटिएन। कोड जाँच गर्नुहोस्।',notr:'(अनुवाद छैन)',pp:'हामी तपाईंको भाषा, बेनामी ID र तपाईं अन्तिम पटक सक्रिय भएको समय मात्र राख्छौं — नाम वा इमेल लिँदैनौं।',ppl:'गोपनीयता नीति',six:'कृपया 6 वा 8 अङ्कको कोड राख्नुहोस्।',net:'इन्टरनेट जडान छैन। जडान जाँच गरेर फेरि Join थिच्नुहोस्।',cap:'आजको अनुवाद सीमा पुगेकाले कोरियाली भाषा मात्र देखाइएको छ।',fail:'यो वाक्य अनुवाद गर्न सकिएन।',conn:'जडान टुट्यो — फेरि जोडिँदै…',save:'क्याप्सन सेभ गर्नुहोस्',copied:'क्याप्सन कपी भयो। राख्न नोट्स एपमा टाँस्नुहोस्।',cu:'अघिल्लो भाग अनुवाद गर्नुहोस्',cuing:'अनुवाद हुँदैछ…',cufail:'अनुवाद गर्न सकिएन। केही बेरपछि फेरि प्रयास गर्नुहोस्।',replay:'तपाईं {d} सम्म क्याप्सन फेरि हेर्न सक्नुहुन्छ।',nolive:'अहिले कुनै कक्षा चलिरहेको छैन',auto:'प्राध्यापकले कक्षा सुरु गरेपछि यो स्क्रिन आफैँ बदलिन्छ।',past:'अघिल्ला कक्षाहरू फेरि हेर्नुहोस्',round:'सत्र {n}'},
+  uz:{wait:'Dars boshlanishi kutilmoqda',pause:'Pauza',end:'Dars tugadi',latest:'Eng soʻnggi',nf:'Dars topilmadi. Kodni tekshiring.',notr:'(tarjima qilinmagan)',pp:'Faqat tilingiz, anonim ID va oxirgi faol boʻlgan vaqtingiz saqlanadi — ism yoki e-mail olinmaydi.',ppl:'Maxfiylik siyosati',six:'6 yoki 8 xonali kodni kiriting.',net:'Internet aloqasi yoʻq. Aloqani tekshirib, Join tugmasini qayta bosing.',cap:'Bugungi tarjima limiti tugadi, shuning uchun faqat koreyscha matn koʻrsatilmoqda.',fail:'Bu gapni tarjima qilib boʻlmadi.',conn:'Aloqa uzildi — qayta ulanmoqda…',save:'Subtitrlarni saqlash',copied:'Subtitrlar nusxalandi. Saqlab qoʻyish uchun ularni eslatmalar ilovasiga joylashtiring.',cu:'Oldingi qismni tarjima qilish',cuing:'Tarjima qilinmoqda…',cufail:'Tarjima qilib boʻlmadi. Birozdan soʻng qayta urinib koʻring.',replay:'Subtitrlarni {d} gacha qayta koʻrishingiz mumkin.',nolive:'Hozir davom etayotgan dars yoʻq',auto:'Oʻqituvchi darsni boshlaganda bu ekran avtomatik ravishda almashadi.',past:'Oʻtgan darslarni qayta koʻrish',round:'{n}-dars'}
 };
 const PHONE = (navigator.language || '').slice(0, 2).toLowerCase();
 const tt = k => (T[lang || PHONE] || T.en)[k] || T.en[k];
@@ -55,20 +57,25 @@ const store = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
 };
-function view(v) { ['vCode','vLang','vSubs'].forEach(x => show(x, x === v)); }
+function view(v) { ['vCode','vLang','vSubs','vWait'].forEach(x => show(x, x === v)); }
 
-let code = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '');
+const QS = new URLSearchParams(location.search);
+let code = (QS.get('room') || '').replace(/\D/g, '');
+// 학기 과목 코드(8자리, 감사 B-20) — 과목 QR(?course=)로 들어오면 그 과목의 이번 회차(= 6자리 수업)로 저절로 옮겨 간다. 아래 '학기 과목'
+let course = (QS.get('course') || '').replace(/\D/g, '');
+if (!/^\d{8}$/.test(course)) course = '';
 let lang = store.get('mandu_class_lang');
 if (!findLang(lang)) lang = null;
 // @ts-expect-error 타입 검사만의 오해 — 브라우저의 옛 이름 window.status 와 겹친다고 보지만, 일반 <script> 의 let 은 그 이름을 가려서 문제없다
 let uid = null, classRef = null, status = '', started = false;
 let classTitle = '', allowSave = true;   // 수업 이름(저장 파일 이름에 씀) · 교수님의 '학생 자막 저장 허용' (감사 B-7, 없으면 허용)
 let allowReview = true, endedAtMs = 0;  // 교수님의 '끝난 뒤 학생 다시 보기' 허용(없으면 허용) · [종료]한 서버 시각 (감사 B-17)
+let classRound = 0;   // 보고 있는 수업이 학기 과목의 몇 번째 회차인지(아니면 0, 감사 B-20)
 
 // ── 시작 ────────────────────────────────────────────
 // 안 되는 이유를 나눠 알린다(감사 UX-03): 예전에는 인터넷이 끊겨도 '수업을 찾을 수 없음'이라 학생이 코드를 의심했다
 const isNet = e => !navigator.onLine || ['unavailable', 'deadline-exceeded', 'auth/network-request-failed'].includes((e || {}).code);
-function codeErr(text) { view('vCode'); $('codeIn').value = code; $('codeErr').textContent = text; }
+function codeErr(text) { view('vCode'); $('codeIn').value = course || code; $('codeErr').textContent = text; }
 let signingIn = false;   // 로그인 중에 [Join]을 또 눌러도 익명 계정을 2개 만들지 않게
 function signIn() {
   if (signingIn) return;
@@ -83,16 +90,18 @@ auth.onAuthStateChanged(u => {
   uid = u.uid;
   if (started) return;
   started = true;
-  if (/^\d{6}$/.test(code)) enter(); else view('vCode');
+  if (course) enterCourse(); else if (/^\d{6}$/.test(code)) enter(); else view('vCode');
 });
+// 6자리 = 수업 코드, 8자리 = 학기 과목 코드(감사 B-20 — 매주 같은 QR의 숫자)
 $('btnJoin').onclick = () => {
   const c = $('codeIn').value.replace(/\D/g, '');
-  if (!/^\d{6}$/.test(c)) { $('codeErr').textContent = tt('six'); $('codeIn').focus(); return; }
-  code = c;
-  history.replaceState(null, '', '?room=' + c);
+  if (!/^\d{6}$|^\d{8}$/.test(c)) { $('codeErr').textContent = tt('six'); $('codeIn').focus(); return; }
+  stopCourse(); closeRound();   // 앞에서 열던 과목·수업은 끊는다(없는 코드였다가 다시 넣는 경우)
+  if (c.length === 8) { course = c; code = ''; } else { course = ''; code = c; }
+  history.replaceState(null, '', course ? '?course=' + c : '?room=' + c);
   $('codeErr').textContent = '';
   if (!uid) { signIn(); return; }   // 처음에 인터넷이 끊겨 로그인을 못 했으면 로그인부터 — 되면 바로 입장한다
-  enter();
+  if (course) enterCourse(); else enter();
 };
 $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); });
 
@@ -125,7 +134,7 @@ function pickLang() {
       const old = lang;
       lang = c; store.set('mandu_class_lang', c);
       if (old && old !== c) leave(old);
-      openSubs();
+      if (classRef) openSubs(); else if (course) followCourse();   // 학기 과목: 이번 회차로 가거나 '진행 중인 수업이 없어요'(B-20)
     };
     box.appendChild(b);
   });
@@ -177,7 +186,9 @@ function openSubs() {
   renderStatus();
   if (subsOn) { listenLive(); return; }   // 언어를 바꿨으면 '말하는 중'을 받을지 다시 정한다(한국어(자막만)은 늘 받는다)
   subsOn = true;
-  classRef.onSnapshot({includeMetadataChanges: true}, s => {
+  const ref = classRef;
+  unsubClass = ref.onSnapshot({includeMetadataChanges: true}, s => {
+    if (ref !== classRef) return;   // 학기 과목에서 다른 회차로 옮겨 갔다(B-20)
     netCache = !!(s.metadata && s.metadata.fromCache); netCheck();
     const prev = status, prevReplay = replayOpen();
     readClass(s.data());   // 교수님이 '자막 저장 허용'을 끄면 여기서 바로 버튼이 숨는다(renderStatus → renderSave)
@@ -199,7 +210,7 @@ function netCheck() {
 }
 window.addEventListener('offline', netCheck);
 window.addEventListener('online', netCheck);
-let subsFailed = false, unsubLive = null, unsubSegs = null;
+let subsFailed = false, unsubLive = null, unsubSegs = null, unsubClass = null;
 // '말하는 중'(live/now)은 교수님이 지금 하는 한국어 말이라, 한국어 원문을 끈 학생은 받지 않는다 (감사 PF-02).
 // 수업 중에는 1초마다 바뀌어 학생 한 명마다 1초에 한 번씩 읽기(Firestore 비용)가 생긴다. 원문을 다시 켜면 다시 받는다.
 // again: 연결이 거절됐다가 다시 받을 때처럼 새로 연결한다
@@ -208,13 +219,16 @@ function listenLive(again) {
   if (unsubLive && (!want || again)) { unsubLive(); unsubLive = null; }
   if (!want) { liveText = ''; lastLiveShown = ''; setLiveHidden(); return; }
   if (unsubLive) return;
-  unsubLive = classRef.collection('live').doc('now').onSnapshot(s => { setLive((s.data() || {}).text || ''); },
-    e => { subsFailed = true; if (status === 'live') classReport('자막 받기', e); });
+  const ref = classRef;
+  unsubLive = ref.collection('live').doc('now').onSnapshot(s => { if (ref === classRef) setLive((s.data() || {}).text || ''); },
+    e => { if (ref !== classRef) return; subsFailed = true; if (status === 'live') classReport('자막 받기', e); });
 }
 function listenSubs() {
   if (unsubSegs) unsubSegs();
   listenLive(true);
-  unsubSegs = classRef.collection('segments').orderBy('t').onSnapshot(snap => {
+  const ref = classRef;
+  unsubSegs = ref.collection('segments').orderBy('t').onSnapshot(snap => {
+    if (ref !== classRef) return;
     const stick = atBottom();
     snap.docChanges().forEach(ch => {
       const id = ch.doc.id;
@@ -228,7 +242,7 @@ function listenSubs() {
     renderSave();
     renderCatchup();   // 번역 안 된 문장 수가 바뀌었을 수 있다 (보충 번역 결과도 여기로 온다)
     afterContent(stick);
-  }, e => { subsFailed = true; console.warn(e); if (status === 'live') classReport('자막 받기', e); });
+  }, e => { if (ref !== classRef) return; subsFailed = true; console.warn(e); if (status === 'live') classReport('자막 받기', e); });
 }
 
 function paintSeg(id, d, idx) {
@@ -282,6 +296,7 @@ function readClass(d) {
   allowSave = d.allowSave !== false;
   allowReview = d.allowReview !== false;
   endedAtMs = d.endedAt && typeof d.endedAt.toMillis === 'function' ? d.endedAt.toMillis() : 0;
+  classRound = /^\d{8}$/.test(d.course || '') && Number(d.round) > 0 ? Number(d.round) : 0;
 }
 // 끝난 수업 다시 보기 (감사 UX-01, B-17): 끝난 뒤 REVIEW_DAYS(3일, common.js) 동안은 새로 열거나 새로 고쳐도 자막을 다시 불러온다
 // (보안 규칙 classReplay 와 같은 조건). 교수님이 '끝난 뒤 학생 다시 보기'를 껐거나 끝난 시각이 없는 수업(예전 수업)은 안 된다.
@@ -299,7 +314,17 @@ function whenText(ms) {
 function renderStatus() {
   const st = $('status');
   st.className = 'st' + (status === 'live' ? ' live' : '');
-  st.textContent = status === 'live' ? '🔴 LIVE' : status === 'paused' ? '⏸ ' + tt('pause') : status === 'ended' ? '■ ' + tt('end') : '… ' + tt('wait');
+  const main = document.createElement('span');
+  main.textContent = status === 'live' ? '🔴 LIVE' : status === 'paused' ? '⏸ ' + tt('pause') : status === 'ended' ? '■ ' + tt('end') : '… ' + tt('wait');
+  st.textContent = '';
+  st.appendChild(main);
+  // 학기 과목: 몇 회차인지(B-20) — 둘째 줄에 따로(좁은 휴대폰에서 'LIVE · Ses…'처럼 잘리지 않게). ' · '는 화면에선 숨기고 글자로는 남긴다
+  if (course && classRound) {
+    const rd = document.createElement('span'); rd.className = 'rd';
+    const sep = document.createElement('span'); sep.className = 'sep'; sep.textContent = ' · ';
+    rd.append(sep, tt('round').replace('{n}', String(classRound)));
+    st.appendChild(rd);
+  }
   // 자막이 아직 없을 때의 안내 (감사 UX-06): 일시정지 중에 '수업 시작을 기다리고 있어요'가 보이지 않게.
   // 끝난 수업은 아래 '수업이 끝났어요' 띠가 알려 준다
   $('empty').textContent = status === 'paused' ? '⏸ ' + tt('pause') : status === 'ended' ? '' : tt('wait');
@@ -308,6 +333,8 @@ function renderStatus() {
   const rv = replayOpen() ? tt('replay').replace('{d}', whenText(replayUntil())) : '';
   $('replayText').textContent = rv;
   show('replayText', !!rv);
+  $('btnRounds').textContent = '📚 ' + tt('past');
+  show('btnRounds', !!course && status === 'ended');   // 학기 과목: 끝난 회차에서 회차 목록으로(B-20)
   if (status !== 'live') setLiveHidden();
   if (status === 'ended') leave(lang);
   renderSave();
@@ -468,3 +495,119 @@ async function catchup() {
   renderCatchup();
 }
 $('btnCu').onclick = catchup;
+
+// ── 학기 과목 — 매주 같은 QR (감사 UX-05 ③, B-20) ─────────────────────
+// 왜: 수업 코드는 수업마다 새로 생겨서 교수님이 QR을 강의계획서·LMS·단톡방에 미리 올려 둘 수 없었고, 강의실에서 새 코드를 다시
+//     나눠 주는 동안 먼저 들어온 학생은 빈 수업에 남았다. 과목 QR(?course=8자리)은 학기 내내 같다 — 이 화면은 과목 문서
+//     (courses/{8자리}, 서버만 만들고 고친다)를 지켜보다가 교수님이 이번 회차를 시작하면(current = 그 회차의 6자리 수업 코드)
+//     그 회차로 저절로 옮겨 간다. 회차는 지금의 수업과 똑같은 수업 문서라 자막·접속 표시·보충 번역·저장·다시 보기가 모두 그대로다.
+//  - 진행 중인 회차가 없으면(#vWait) '지금 진행 중인 수업이 없어요' + 끝난 뒤 3일(B-17) 안이고 다시 보기를 켜 둔 지난 회차 목록
+//    (누르면 그 회차 자막을 다시 본다 — 읽기 권한은 회차 규칙 classReplay 그대로).
+//  - 진행 중 = common.js classOpenNow(보안 규칙 classOpen 과 같은 12시간 기준). 과목 문서에는 학생 기록을 남기지 않는다.
+let courseRef = null, courseData = null, unsubCourse = null, unsubCur = null, curCode = '', curKnown = false, pastSeq = 0;
+const msOf = v => v && typeof v.toMillis === 'function' ? v.toMillis() : 0;
+async function enterCourse() {
+  courseRef = db.collection('courses').doc(course);
+  let snap;
+  try { snap = await courseRef.get(); }
+  catch (e) {
+    if (!isNet(e)) classReport('과목 불러오기', e);
+    codeErr(isNet(e) ? tt('net') : tt('nf'));
+    return;
+  }
+  // 서버에 묻지 못하고 휴대폰에 남은 기록만 봤다면 '없는 과목'이라고 단정하지 않는다
+  if (!snap.exists) { codeErr(snap.metadata && snap.metadata.fromCache ? tt('net') : tt('nf')); return; }
+  courseData = snap.data() || {};
+  if (lang) followCourse(); else pickLang();
+}
+function followCourse() {
+  watchCur(courseData.current || '');
+  if (!classRef) showWait();
+  if (unsubCourse) return;
+  const ref = courseRef;
+  unsubCourse = ref.onSnapshot(s => {
+    if (ref !== courseRef) return;
+    if (!s.exists) {   // 교수님이 과목을 지웠다 — 보던 회차는 그대로 두고, 기다리는 중이면 '찾을 수 없어요'
+      if (!(s.metadata && s.metadata.fromCache) && !classRef) codeErr(tt('nf'));
+      return;
+    }
+    courseData = s.data() || {};
+    watchCur(courseData.current || '');
+    if (!classRef) showWait();
+  }, e => { if (!isNet(e)) classReport('과목 받기', e); });
+}
+// 이번 회차(current)의 수업 문서를 지켜본다 — 진행 중이면 그 회차로 옮겨 간다(보던 지난 회차가 있어도)
+function watchCur(cur) {
+  if (!/^\d{6}$/.test(cur)) { curKnown = true; return; }   // 아직 회차가 없는 과목
+  if (cur === curCode) return;
+  curCode = cur; curKnown = false;
+  if (unsubCur) unsubCur();
+  unsubCur = db.collection('classes').doc(cur).onSnapshot(s => {
+    if (cur !== curCode) return;
+    const d = s.data(), first = !curKnown;
+    curKnown = true;
+    if (classOpenNow(d)) { if (!classRef || code !== cur) switchTo(cur, d); }
+    else if (first && !classRef) showWait();   // 찾는 중(…) → '지금 진행 중인 수업이 없어요'
+  }, e => { if (!isNet(e)) classReport('이번 회차 받기', e); });
+}
+function stopCourse() {
+  if (unsubCourse) unsubCourse();
+  if (unsubCur) unsubCur();
+  unsubCourse = unsubCur = null;
+  courseRef = courseData = null; curCode = ''; curKnown = false;
+}
+// 보던 회차를 닫고(접속 표시 빼기·받기 끊기·화면 비우기) 다른 회차를 연다
+function closeRound() {
+  if (!classRef) return;
+  leave(lang);
+  [unsubClass, unsubSegs, unsubLive].forEach(u => { if (u) u(); });
+  unsubClass = unsubSegs = unsubLive = null;
+  classRef = null; subsOn = false; subsFailed = false;
+  segs.clear(); $('list').innerHTML = '';
+  liveText = ''; lastLiveShown = ''; setLiveHidden();
+  cuNote = ''; cuCapped = false;
+  readClass(null); classTitle = '';
+  show('toLatest', false);
+}
+function switchTo(c, d) {
+  closeRound();
+  code = c;
+  classRef = db.collection('classes').doc(c);
+  readClass(d);
+  openSubs();
+}
+// 진행 중인 회차가 없을 때 — 과목 이름, 안내, 다시 볼 수 있는 지난 회차
+function showWait() {
+  view('vWait');
+  document.documentElement.lang = lang || PHONE || 'en';
+  const L = findLang(lang);
+  $('btnLangW').textContent = L ? L[1] + ' ' + L[0].toUpperCase() : '🌐';
+  $('wTitle').textContent = (courseData || {}).title || '';   // 교수님이 쓴 글 → textContent
+  $('wNo').textContent = curKnown ? '⏳ ' + tt('nolive') : '…';
+  $('wAuto').textContent = curKnown ? tt('auto') : '';
+  $('wPastH').textContent = tt('past');
+  renderPast();
+}
+$('btnLangW').onclick = pickLang;
+$('btnRounds').onclick = () => { closeRound(); if (courseData) showWait(); else enterCourse(); };
+// 지난 회차 목록 — 최근 회차(과목 문서 recent, 10개까지) 가운데 지금 다시 볼 수 있는 것만(끝남·다시 보기 허용·끝난 뒤 3일 안).
+// 회차를 만든 지 (3 + 2)일이 넘은 것은 읽어 보지 않는다(끝난 뒤 3일이 이미 지났다)
+async function renderPast() {
+  const my = ++pastSeq, from = Date.now() - (REVIEW_DAYS + 2) * 864e5;
+  const recent = ((courseData || {}).recent || []).filter(x => x && /^\d{6}$/.test(x.code || '') && msOf(x.at) > from).reverse();
+  const got = await Promise.all(recent.map(x => db.collection('classes').doc(x.code).get().then(s => s.data(), () => null)));
+  if (my !== pastSeq) return;
+  const box = $('wPast');
+  box.innerHTML = '';
+  let n = 0;
+  recent.forEach((x, i) => {
+    const d = got[i], end = d ? msOf(d.endedAt) : 0;
+    if (!d || d.status !== 'ended' || d.allowReview === false || !end || end + REVIEW_DAYS * 864e5 <= Date.now()) return;
+    const b = document.createElement('button');
+    b.textContent = tt('round').replace('{n}', String(Number(x.round) || '')) + ' · ' + whenText(msOf(x.at));
+    b.onclick = () => switchTo(x.code, d);
+    box.appendChild(b);
+    n++;
+  });
+  show('wPastBox', n > 0);
+}

@@ -278,14 +278,40 @@ const CLASS_DOCS = {
   'classes/444444': { owner: 'someone-else', title: '어제 수업', status: 'ended', createdAt: { __ts: T0 - 864e5 - 3600e3 }, updatedAt: { __ts: T0 - 864e5 }, endedAt: { __ts: T0 - 864e5 } },
   'classes/444444/segments/r1': { t: T0 - 864e5 - 120e3, ko: '오늘 배운 내용을 정리합니다.', tr: { en: 'Let us review what we learned today.' } },
   'classes/444444/segments/r2': { t: T0 - 864e5 - 60e3, ko: '시험은 다음 주입니다.', tr: { en: 'The exam is next week.' } },
+  // 학기 과목 — 매주 같은 QR (감사 UX-05 ③, B-20). 과목 문서는 서버만 만들고 고친다(current = 이번 회차의 수업 코드, recent = 최근 회차)
+  // ① 2회차가 진행 중인 과목 — 과목 QR로 들어온 학생은 2회차 자막으로 저절로 들어간다
+  'courses/24681357': { owner: 'someone-else', title: '미시경제', round: 2, current: '571102', createdAt: { __ts: T0 - 8 * 864e5 }, updatedAt: { __ts: T0 - 3600e3 },
+    recent: [{ code: '571101', round: 1, at: { __ts: T0 - 7 * 864e5 } }, { code: '571102', round: 2, at: { __ts: T0 - 3600e3 } }] },
+  'classes/571101': { owner: 'someone-else', title: '미시경제', course: '24681357', round: 1, status: 'ended', createdAt: { __ts: T0 - 7 * 864e5 }, updatedAt: { __ts: T0 - 7 * 864e5 }, endedAt: { __ts: T0 - 7 * 864e5 } },
+  'classes/571101/segments/a1': { t: T0 - 7 * 864e5, ko: '지난주 내용입니다.', tr: { en: 'This is last week.' } },
+  'classes/571102': { owner: 'someone-else', title: '미시경제', course: '24681357', round: 2, status: 'live', createdAt: { __ts: T0 - 3600e3 }, updatedAt: { __ts: T0 - 60e3 } },
+  'classes/571102/segments/b1': { t: T0 - 120e3, ko: '오늘은 2주차입니다.', tr: { en: 'Today is week two.' } },
+  'classes/571102/segments/b2': { t: T0 - 60e3, ko: '한계 비용을 배웁니다.', tr: { en: 'We will learn marginal cost.' } },
+  // ② 진행 중인 회차가 없는 과목 — 다시 볼 수 있는 것은 3회차(이틀 전에 끝남)뿐: 4회차(지금 회차)는 한 시간 전에 끝났고 다시 보기를 껐고,
+  //    2회차는 끝난 지 4일(3일 넘음), 1회차는 9일 전(읽어 보지도 않는다)
+  'courses/13572468': { owner: 'someone-else', title: '통계학', round: 4, current: '581104', createdAt: { __ts: T0 - 10 * 864e5 }, updatedAt: { __ts: T0 - 3 * 3600e3 },
+    recent: [{ code: '581101', round: 1, at: { __ts: T0 - 9 * 864e5 } }, { code: '581102', round: 2, at: { __ts: T0 - 4 * 864e5 - 3600e3 } },
+      { code: '581103', round: 3, at: { __ts: T0 - 2 * 864e5 - 3600e3 } }, { code: '581104', round: 4, at: { __ts: T0 - 3 * 3600e3 } }] },
+  'classes/581101': { owner: 'someone-else', title: '통계학', course: '13572468', round: 1, status: 'ended', createdAt: { __ts: T0 - 9 * 864e5 }, updatedAt: { __ts: T0 - 9 * 864e5 }, endedAt: { __ts: T0 - 9 * 864e5 } },
+  'classes/581102': { owner: 'someone-else', title: '통계학', course: '13572468', round: 2, status: 'ended', createdAt: { __ts: T0 - 4 * 864e5 - 3600e3 }, updatedAt: { __ts: T0 - 4 * 864e5 }, endedAt: { __ts: T0 - 4 * 864e5 } },
+  'classes/581103': { owner: 'someone-else', title: '통계학', course: '13572468', round: 3, status: 'ended', createdAt: { __ts: T0 - 2 * 864e5 - 3600e3 }, updatedAt: { __ts: T0 - 2 * 864e5 }, endedAt: { __ts: T0 - 2 * 864e5 } },
+  'classes/581103/segments/p1': { t: T0 - 2 * 864e5 - 60e3, ko: '표본은 모집단의 일부입니다.', tr: { en: 'A sample is part of the population.' } },
+  'classes/581104': { owner: 'someone-else', title: '통계학', course: '13572468', round: 4, status: 'ended', allowReview: false, createdAt: { __ts: T0 - 3 * 3600e3 }, updatedAt: { __ts: T0 - 3600e3 }, endedAt: { __ts: T0 - 3600e3 } },
+  // ③ 교수님이 [종료]를 안 누르고 13시간 둔 회차만 있는 과목 — '진행 중'이 아니다(보안 규칙 classOpen 12시간과 같은 기준)
+  'courses/97531246': { owner: 'someone-else', title: '선형대수', round: 1, current: '591101', createdAt: { __ts: T0 - 2 * 864e5 }, updatedAt: { __ts: T0 - 14 * 3600e3 },
+    recent: [{ code: '591101', round: 1, at: { __ts: T0 - 14 * 3600e3 } }] },
+  'classes/591101': { owner: 'someone-else', title: '선형대수', course: '97531246', round: 1, status: 'live', createdAt: { __ts: T0 - 14 * 3600e3 }, updatedAt: { __ts: T0 - 13 * 3600e3 } },
 };
+// 학기 과목(감사 B-20)은 2027-01-06 0시(한국 시각)부터 만든다(class/teacher.js COURSE_FROM · 서버 CLASS_COURSE_FROM) — 앞뒤로 시계를 맞춘다
+const COURSE_FROM = Date.UTC(2027, 0, 5, 15);
+const NEW_COURSE = '87654321';   // 가짜 서버가 [과목 만들기]에 답하는 과목 코드
 // 끝난 수업 다시 보기 적용일(class/teacher.js REVIEW_FROM, 2027-01-04 0시 한국 시각) 앞뒤로 시계를 맞춘다 — 실제 날짜와 상관없이 늘 같은 결과
 const REVIEW_FROM = Date.UTC(2027, 0, 3, 15);
 const BEFORE_REVIEW = REVIEW_FROM - 864e5, AFTER_REVIEW = REVIEW_FROM + 864e5 + 3600e3;   // 1월 3일 0시 · 1월 5일 1시(한국 시각)
 const NEW_CODE = '345678';   // 가짜 서버가 [수업 만들기]에 답하는 코드 (수업은 서버가 만든다, 감사 SC-02)
 const LANG_COUNT = 23;   // 학생 언어 버튼: 한국어(자막만) + 번역 언어 22개 (class/student.js LANGS)
 // 보여야 할 화면(#id)이 뜰 때까지 기다린다 — 안 뜨면 그때 보이는 화면을 알려 준다
-const VIEWS = ['vLogin', 'vHome', 'vRoom', 'teachWarn', 'vCode', 'vLang', 'vSubs'];
+const VIEWS = ['vLogin', 'vHome', 'vRoom', 'teachWarn', 'vCode', 'vLang', 'vSubs', 'vWait', 'qrFull'];
 async function waitView(page, id) {
   try { await page.waitForSelector(`#${id}:not(.hidden)`, { timeout: 8000 }); }
   catch (e) {
@@ -710,8 +736,242 @@ const CLASS_CASES = [
       await page.waitForFunction(() => /Couldn’t translate/.test(document.getElementById('cuMsg').textContent), null, { timeout: 8000 })
         .catch(async () => { throw new Error(`실패 안내 "${await page.textContent('#cuMsg')}" (기대: Couldn’t translate…)`); });
       expect(await beats() === before + 1, `접속 표시를 다시 보내지 않음 (보내기 ${before} → ${await beats()}번)`);
+    } },  // ── 학기 과목 — 매주 같은 QR (감사 UX-05 ③, B-20) ──
+  { name: '만두 클래스 교수님: 학기 과목은 1월 6일부터 — 그 전에는 [과목 만들기]가 막히고 날짜 안내', path: '/class/teacher.html',
+    clock: true, clockAt: COURSE_FROM - 864e5,
+    async run(page, srv) {
+      const t = await page.evaluate(() => Date.now());
+      await page.evaluate(t => window.__FAKE_FB_SERVER_WRITE('courses/12121212', { owner: 'teacher-prof', title: '읽으면 안 되는 과목', round: 0, createdAt: { __ts: t }, updatedAt: { __ts: t } }), t);
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      await waitView(page, 'vHome');
+      await page.waitForFunction(() => /2027년 1월 6일부터/.test(document.getElementById('courseFrom').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`적용일 전인데 날짜 안내 "${await page.textContent('#courseFrom')}"`); });
+      expect(await page.isDisabled('#btnCourse'), '적용일 전인데 [과목 만들기]를 누를 수 있음');
+      await page.waitForTimeout(500);
+      expect(await page.isHidden('#courseList'), '적용일 전인데 과목 목록을 읽어 보여 줌(그 전에는 과목이 있을 수 없어 읽지 않아야 함)');
+      expect(srv.courses.length === 0, '적용일 전인데 서버에 과목 만들기를 보냄');
+    } },
+  { name: '만두 클래스 교수님: [과목 만들기] → 내 과목 목록 → [QR·링크]에 과목 QR(8자리·?course=) → 다른 과목 [지우기] → [▶ 1회차 시작] → 수업 화면에 과목 QR·\'1회차\'', path: '/class/teacher.html',
+    clock: true, clockAt: COURSE_FROM + 864e5,
+    async run(page, srv) {
+      page.on('dialog', d => d.accept());   // '과목을 지울까요?'
+      const now = await page.evaluate(() => Date.now());
+      await page.evaluate(t => {
+        window.__FAKE_FB_SERVER_WRITE('courses/11112222', { owner: 'teacher-prof', title: '지울 과목', round: 0, createdAt: { __ts: t - 864e5 }, updatedAt: { __ts: t - 864e5 } });
+        window.__FAKE_FB_SERVER_WRITE('courses/33334444', { owner: 'someone-else', title: '남의 과목', round: 0, createdAt: { __ts: t - 864e5 }, updatedAt: { __ts: t - 864e5 } });
+      }, now);
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      await waitView(page, 'courseList');
+      const rows = await page.locator('#courseList .past').allTextContents();
+      expect(rows.length === 1 && /지울 과목/.test(rows[0]), `과목 목록 ${JSON.stringify(rows)} (기대: 내 과목 1줄 — 남의 과목은 안 보여야 함)`);
+      expect(!(await page.isDisabled('#btnCourse')) && await page.textContent('#courseFrom') === '', '적용일 뒤인데 [과목 만들기]가 막혀 있음');
+      await page.fill('#courseTitle', '운영체제'); await page.click('#btnCourse');
+      await page.waitForFunction(k => [...document.querySelectorAll('#courseList .past')].some(e => e.textContent.includes(k)), NEW_COURSE, { timeout: 8000 })
+        .catch(() => { throw new Error('[과목 만들기] 뒤 과목 목록에 새 과목이 안 보임'); });
+      const row = page.locator('#courseList .past', { hasText: NEW_COURSE });
+      const rowText = (await row.textContent()) || '';
+      expect(/운영체제/.test(rowText) && /과목 코드 87654321 · 아직 수업 없음/.test(rowText) && /1회차 시작/.test(rowText), `새 과목 줄 "${rowText}"`);
+      expect(srv.courses.length === 1 && srv.courses[0].body.title === '운영체제' && /^Bearer \S/.test(srv.courses[0].auth), `보낸 요청 ${JSON.stringify(srv.courses)}`);
+      expect(!(await wrote(page, 'set', /^courses\//)), '화면이 과목 문서를 직접 만들었음(서버가 만들어야 함)');
+      expect(/QR·링크/.test(await page.textContent('#courseMsg')) && await page.inputValue('#courseTitle') === '', `만든 뒤 안내 "${await page.textContent('#courseMsg')}"·입력칸 "${await page.inputValue('#courseTitle')}"`);
+      // [QR·링크] — 학기 내내 같은 QR: 과목 코드 8자리·?course= 주소·링크 복사
+      await row.locator('button', { hasText: 'QR·링크' }).click();
+      await waitView(page, 'qrFull');
+      const link = await page.textContent('#qrFullLink');
+      expect(await page.textContent('#qrFullCode') === NEW_COURSE && /\/class\/student\.html\?course=87654321$/.test(link), `과목 QR 코드 "${await page.textContent('#qrFullCode')}"·주소 "${link}"`);
+      expect(/운영체제/.test(await page.textContent('#qrFullName')) && await page.locator('#qrFullBox canvas').count() === 1, '과목 QR 화면에 과목 이름이나 QR 이 없음');
+      await page.click('#btnQrClose');
+      // 다른 과목 [지우기] — 묻고 지운다(과목 문서는 교수님이 지울 수 있다)
+      await page.locator('#courseList .past', { hasText: '11112222' }).locator('button', { hasText: '지우기' }).click();
+      await page.waitForFunction(() => ![...document.querySelectorAll('#courseList .past')].some(e => e.textContent.includes('11112222')), null, { timeout: 8000 })
+        .catch(() => { throw new Error('[지우기] 뒤에도 과목이 목록에 남음'); });
+      expect(await wrote(page, 'delete', /^courses\/11112222$/), '과목 문서를 지우지 않음');
+      // [▶ 1회차 시작] → 서버가 회차(6자리 수업)를 만들고 → 수업 화면: 코드·QR 은 과목 것, 이름은 '운영체제 · 1회차'
+      await row.locator('button', { hasText: '1회차 시작' }).click();
+      await waitView(page, 'vRoom');
+      expect(srv.creates.length === 1 && srv.creates[0].body.course === NEW_COURSE && srv.creates[0].body.allowSave === true, `회차 만들기 요청 ${JSON.stringify(srv.creates.map(x => x.body))}`);
+      expect(await page.textContent('#codeText') === NEW_COURSE && (await page.getAttribute('#codeText', 'class')).includes('long'), `수업 화면 코드 "${await page.textContent('#codeText')}" (기대: 과목 코드 ${NEW_COURSE})`);
+      expect(await page.textContent('#classTitle') === '운영체제 · 1회차', `수업 이름 "${await page.textContent('#classTitle')}" (기대: 운영체제 · 1회차)`);
+      expect(/\/class\/student\.html\?course=87654321$/.test(await page.textContent('#joinLink')) && await page.isVisible('#courseNote'), '수업 화면에 과목 QR 주소·안내가 없음');
+      expect(await page.evaluate(() => localStorage.getItem('mandu_class_last')) === '561201', '[이어서 하기]용 마지막 수업이 이번 회차가 아님');
+      await page.click('#btnQrFull');
+      expect(await page.textContent('#qrFullCode') === NEW_COURSE && /\?course=87654321$/.test(await page.textContent('#qrFullLink')), '수업 화면의 [QR 크게 보기]가 과목 QR 이 아님');
+    } },
+  { name: '만두 클래스 교수님: 로그인 직후 과목 목록을 읽는 동안 [과목 만들기] → 같은 목록 읽기의 옛 답을 받아도 다시 읽어 새 과목이 보임', path: '/class/teacher.html',
+    clock: true, clockAt: COURSE_FROM + 864e5,
+    init: () => { window.__FAKE_FB_SLOW = { re: '^courses$', ms: 1500, n: 1 }; },   // 첫 목록 읽기만 1.5초 늦게(그때의 답 = 과목 없음 — 그 사이 같은 읽기도 이 답)
+    async run(page, srv) {
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      await waitView(page, 'vHome');
+      await page.fill('#courseTitle', '자료구조'); await page.click('#btnCourse');
+      await page.waitForFunction(k => [...document.querySelectorAll('#courseList .past')].some(e => e.textContent.includes(k)), NEW_COURSE, { timeout: 8000 })
+        .catch(() => { throw new Error('[과목 만들기] 뒤 목록에 새 과목이 안 보임'); });
+      await page.waitForTimeout(2000);   // 늦은 첫 목록이 도착한 뒤
+      expect(await page.isVisible('#courseList') && await page.locator('#courseList .past', { hasText: NEW_COURSE }).count() === 1, '늦게 온 첫 목록(과목 없음)이 새 과목을 덮어 목록이 사라짐');
+      expect(srv.courses.length === 1, `과목 만들기 요청 ${srv.courses.length}번`);
+    } },
+  { name: '만두 클래스 교수님: 로그인 직후 과목 목록을 읽는 동안 [과목 만들기] → 먼저 읽기 시작한 목록이 늦게 끝나도(옛 답) 새 목록을 덮지 않음', path: '/class/teacher.html',
+    clock: true, clockAt: COURSE_FROM + 864e5,
+    init: () => { window.__FAKE_FB_SLOW = { re: '^courses$', ms: 1500, n: 1, alone: true }; },   // 첫 목록 읽기만 1.5초 늦게 따로(뒤에 읽은 것이 먼저 끝난다)
+    async run(page, srv) {
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      await waitView(page, 'vHome');
+      await page.fill('#courseTitle', '자료구조'); await page.click('#btnCourse');
+      await page.waitForFunction(k => [...document.querySelectorAll('#courseList .past')].some(e => e.textContent.includes(k)), NEW_COURSE, { timeout: 8000 })
+        .catch(() => { throw new Error('[과목 만들기] 뒤 목록에 새 과목이 안 보임'); });
+      await page.waitForTimeout(2000);   // 늦은 첫 목록이 도착한 뒤
+      expect(await page.isVisible('#courseList') && await page.locator('#courseList .past', { hasText: NEW_COURSE }).count() === 1, '늦게 온 첫 목록(과목 없음)이 새 과목을 덮어 목록이 사라짐');
+      expect(srv.courses.length === 1, `과목 만들기 요청 ${srv.courses.length}번`);
+    } },
+  { name: '만두 클래스 교수님: 1회차가 아직 끝나지 않았는데 [▶ 2회차 시작] → 끝낼지 묻기(취소하면 그대로) → 1회차 종료(끝난 시각) → 2회차 수업 화면', path: '/class/teacher.html',
+    clock: true, clockAt: COURSE_FROM + 7 * 864e5,
+    async run(page, srv) {
+      const asked = []; let yes = false;
+      page.on('dialog', d => { asked.push(d.message()); return yes ? d.accept() : d.dismiss(); });
+      const now = await page.evaluate(() => Date.now());
+      await page.evaluate(t => {
+        window.__FAKE_FB_SERVER_WRITE('courses/24242424', { owner: 'teacher-prof', title: '자료구조', round: 1, current: '561101', createdAt: { __ts: t - 8 * 864e5 }, updatedAt: { __ts: t - 3600e3 },
+          recent: [{ code: '561101', round: 1, at: { __ts: t - 3600e3 } }] });
+        window.__FAKE_FB_SERVER_WRITE('classes/561101', { owner: 'teacher-prof', title: '자료구조', course: '24242424', round: 1, status: 'paused', createdAt: { __ts: t - 3600e3 }, updatedAt: { __ts: t - 1800e3 } });
+      }, now);
+      const cls = c => page.evaluate(async x => { const d = (await db.collection('classes').doc(x).get()).data(); return d && { status: d.status, ended: !!d.endedAt }; }, c);
+      const waitAsked = async n => { for (let i = 0; i < 80 && asked.length < n; i++) await page.waitForTimeout(100); };
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      // 끝나지 않은 회차는 [이어서 하기]에 '과목 이름 · 1회차'로
+      await waitView(page, 'resumeBox');
+      expect(/^이어서 하기 · 561101 · 자료구조 · 1회차/.test(await page.textContent('#btnResume')), `[이어서 하기] "${await page.textContent('#btnResume')}"`);
+      await waitView(page, 'courseList');
+      const go = page.locator('#courseList .past', { hasText: '24242424' }).locator('button', { hasText: '2회차 시작' });
+      await go.click();
+      await waitAsked(1);
+      expect(asked.length === 1 && /1회차가 아직 끝나지 않았어요/.test(asked[0]) && /2회차를 시작할까요/.test(asked[0]), `물어본 말 ${JSON.stringify(asked)}`);
+      await page.waitForTimeout(300);
+      expect(srv.creates.length === 0 && (await cls('561101')).status === 'paused' && await page.isVisible('#vHome') && !(await go.isDisabled()), '취소했는데 1회차를 끝냈거나 2회차를 만들었거나 버튼이 막힘');
+      yes = true;
+      await go.click();
+      await waitView(page, 'vRoom');
+      expect(asked.length === 2, `두 번째에 물어본 횟수 ${asked.length}`);
+      const c1 = await cls('561101');
+      expect(c1.status === 'ended' && c1.ended, `1회차 ${JSON.stringify(c1)} (기대: 끝남 · 끝난 시각 있음 — 학생은 3일 동안 다시 본다)`);
+      expect(srv.creates.length === 1 && srv.creates[0].body.course === '24242424', `회차 만들기 요청 ${JSON.stringify(srv.creates.map(x => x.body))}`);
+      expect(await page.textContent('#classTitle') === '자료구조 · 2회차' && await page.textContent('#codeText') === '24242424', `수업 화면 "${await page.textContent('#classTitle')}" · "${await page.textContent('#codeText')}"`);
+    } },
+  { name: '만두 클래스 교수님: 지난 회차가 이미 끝났으면(두 시간 전) 묻지 않고 [▶ 2회차 시작] → 지난 회차는 그대로(끝난 시각을 다시 적지 않음)', path: '/class/teacher.html',
+    clock: true, clockAt: COURSE_FROM + 7 * 864e5,
+    async run(page, srv) {
+      const asked = [];
+      page.on('dialog', d => { asked.push(d.message()); return d.dismiss(); });
+      const now = await page.evaluate(() => Date.now());
+      await page.evaluate(t => {
+        window.__FAKE_FB_SERVER_WRITE('courses/25252525', { owner: 'teacher-prof', title: '알고리즘', round: 1, current: '561102', createdAt: { __ts: t - 8 * 864e5 }, updatedAt: { __ts: t - 4 * 3600e3 },
+          recent: [{ code: '561102', round: 1, at: { __ts: t - 4 * 3600e3 } }] });
+        window.__FAKE_FB_SERVER_WRITE('classes/561102', { owner: 'teacher-prof', title: '알고리즘', course: '25252525', round: 1, status: 'ended', createdAt: { __ts: t - 4 * 3600e3 }, updatedAt: { __ts: t - 2 * 3600e3 }, endedAt: { __ts: t - 2 * 3600e3 } });
+      }, now);
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      await waitView(page, 'courseList');
+      const row = page.locator('#courseList .past', { hasText: '25252525' });
+      expect(/1회차까지 · 마지막 수업 /.test(await row.textContent()), `과목 줄 "${await row.textContent()}"`);
+      await row.locator('button', { hasText: '2회차 시작' }).click();
+      await waitView(page, 'vRoom');
+      expect(asked.length === 0, `이미 끝난 회차인데 물어봄 ${JSON.stringify(asked)}`);
+      expect(!(await wrote(page, 'update', /^classes\/561102$/)), '이미 끝난 지난 회차를 다시 고침(끝난 시각이 바뀌면 다시 보기 기간이 늘어난다)');
+      expect(srv.creates.length === 1 && await page.textContent('#classTitle') === '알고리즘 · 2회차', `수업 화면 "${await page.textContent('#classTitle')}"`);
+    } },
+  { name: '만두 클래스 학생: 과목 QR(?course=) → 영어 → 진행 중인 2회차 자막만(상태 줄 \'Session 2\') → 교수님이 3회차를 시작하면 저절로 3회차로(2회차 받기를 끊고 접속 표시도 옮김)', path: '/class/student.html?course=24681357', locale: 'en-US',
+    async run(page) {
+      await waitView(page, 'vLang');
+      await page.locator('#langs button', { hasText: 'English' }).click();
+      await waitView(page, 'vSubs');
+      await page.waitForFunction(() => document.querySelectorAll('#list .seg').length === 2, null, { timeout: 8000 })
+        .catch(() => { throw new Error('진행 중인 2회차 자막 2문장이 안 그려짐'); });
+      expect(await page.textContent('#list .seg .tr') === 'Today is week two.', '2회차 첫 문장이 아님(1회차 자막이 섞였거나 안 보임)');
+      expect(/LIVE · Session 2$/.test(await page.textContent('#status')), `상태 줄 "${await page.textContent('#status')}" (기대: …LIVE · Session 2)`);
+      expect(await wrote(page, 'set', /^classes\/571102\/languages\/en$/), '2회차에 접속 표시를 보내지 않음');
+      expect(!(await wrote(page, 'set', /^courses\//)) && !(await wrote(page, 'update', /^courses\//)), '학생이 과목 문서에 썼음');
+      expect(new URL(page.url()).search === '?course=24681357', `주소 "${page.url()}" (새로 고쳐도 과목으로 들어오게 ?course= 그대로)`);
+      // 교수님이 [▶ 3회차 시작] — 2회차를 끝내고 서버가 3회차를 만들어 과목의 current 를 바꾼다
+      const t = await page.evaluate(() => Date.now());
+      await page.evaluate(t => {
+        window.__FAKE_FB_SERVER_WRITE('classes/571102', { owner: 'someone-else', title: '미시경제', course: '24681357', round: 2, status: 'ended', createdAt: { __ts: t - 3600e3 }, updatedAt: { __ts: t }, endedAt: { __ts: t } });
+        window.__FAKE_FB_SERVER_WRITE('classes/571103', { owner: 'someone-else', title: '미시경제', course: '24681357', round: 3, status: 'ready', createdAt: { __ts: t }, updatedAt: { __ts: t } });
+        window.__FAKE_FB_SERVER_WRITE('courses/24681357', { owner: 'someone-else', title: '미시경제', round: 3, current: '571103', createdAt: { __ts: t - 8 * 864e5 }, updatedAt: { __ts: t },
+          recent: [{ code: '571101', round: 1, at: { __ts: t - 7 * 864e5 } }, { code: '571102', round: 2, at: { __ts: t - 3600e3 } }, { code: '571103', round: 3, at: { __ts: t } }] });
+      }, t);
+      await page.waitForFunction(() => /Session 3$/.test(document.getElementById('status').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`교수님이 3회차를 시작했는데 학생 화면이 그대로 "${await page.textContent('#status')}"`); });
+      expect(await page.locator('#list .seg').count() === 0 && await page.textContent('#empty') === 'Waiting for the class to start', '3회차로 옮겼는데 2회차 자막이 남았거나 기다리는 안내가 없음');
+      expect(await page.isHidden('#endBanner'), '3회차인데 "수업이 끝났어요" 띠가 보임');
+      expect(await page.evaluate(() => ['classes/571102/segments', 'classes/571102/live/now', 'classes/571102'].reduce((n, p) => n + window.__FAKE_FB_LISTENING(p), 0)) === 0, '3회차로 옮겼는데 2회차를 계속 받음');
+      expect(await wrote(page, 'set', /^classes\/571103\/languages\/en$/), '3회차에 접속 표시를 보내지 않음');
+      await page.evaluate(t => window.__FAKE_FB_SERVER_WRITE('classes/571103/segments/c1', { t, ko: '3주차를 시작합니다.', tr: { en: 'Let us start week three.' } }), t + 1000);
+      await page.waitForFunction(() => { const e = document.querySelector('#list .seg .tr'); return e && e.textContent === 'Let us start week three.'; }, null, { timeout: 8000 })
+        .catch(() => { throw new Error('3회차 자막이 안 그려짐'); });
+    } },
+  { name: '만두 클래스 학생: 과목 QR → 진행 중인 회차 없음 → \'No class is in session\'·지난 회차(다시 볼 수 있는 것만) → 누르면 그 회차 자막 → [지난 수업] → 교수님이 5회차를 시작하면 저절로', path: '/class/student.html?course=13572468', locale: 'en-US',
+    init: () => localStorage.setItem('mandu_class_lang', 'en'),
+    async run(page) {
+      await waitView(page, 'vWait');
+      await page.waitForFunction(() => /No class is in session right now/.test(document.getElementById('wNo').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`진행 중인 회차가 없는데 안내 "${await page.textContent('#wNo')}"`); });
+      expect(await page.textContent('#wTitle') === '통계학' && /automatically/.test(await page.textContent('#wAuto')), '과목 이름이나 저절로 바뀐다는 안내가 없음');
+      await page.waitForSelector('#wPastBox:not(.hidden)', { timeout: 8000 }).catch(() => { throw new Error('다시 볼 수 있는 지난 회차가 있는데 목록이 안 보임'); });
+      const btns = await page.locator('#wPast button').allTextContents();
+      expect(btns.length === 1 && /^Session 3 · /.test(btns[0]), `지난 회차 목록 ${JSON.stringify(btns)} (기대: 3회차 하나 — 4회차는 한 시간 전에 끝났지만 다시 보기 꺼짐, 2회차는 끝난 지 4일, 1회차는 9일 전)`);
+      expect(await page.textContent('#wPastH') === 'Review past classes', `목록 제목 "${await page.textContent('#wPastH')}"`);
+      expect(!(await wrote(page, 'set', /languages\//)), '진행 중인 회차가 없는데 접속 표시를 보냄');
+      await page.locator('#wPast button').first().click();
+      await waitView(page, 'vSubs');
+      await page.waitForFunction(() => document.querySelectorAll('#list .seg').length === 1, null, { timeout: 8000 }).catch(() => { throw new Error('고른 3회차 자막이 안 그려짐'); });
+      expect(await page.textContent('#list .seg .tr') === 'A sample is part of the population.', '고른 3회차 자막이 아님');
+      expect(/Session 3$/.test(await page.textContent('#status')) && await page.isVisible('#endBanner') && await page.isVisible('#replayText'), '다시 보는 회차의 상태 줄·끝난 띠·다시 보기 안내가 없음');
+      expect(await page.textContent('#btnRounds') === '📚 Review past classes', `[지난 수업] 버튼 "${await page.textContent('#btnRounds')}"`);
+      await page.click('#btnRounds');
+      await waitView(page, 'vWait');
+      expect(await page.evaluate(() => window.__FAKE_FB_LISTENING('classes/581103/segments')) === 0, '목록으로 돌아왔는데 3회차 자막을 계속 받음');
+      expect(!(await wrote(page, 'set', /languages\//)), '끝난 회차를 다시 보는데 접속 표시를 보냄');
+      // 교수님이 5회차를 시작 → 기다리던 화면이 저절로 5회차 자막 화면으로
+      const t = await page.evaluate(() => Date.now());
+      await page.evaluate(t => {
+        window.__FAKE_FB_SERVER_WRITE('classes/581105', { owner: 'someone-else', title: '통계학', course: '13572468', round: 5, status: 'live', createdAt: { __ts: t }, updatedAt: { __ts: t } });
+        window.__FAKE_FB_SERVER_WRITE('courses/13572468', { owner: 'someone-else', title: '통계학', round: 5, current: '581105', createdAt: { __ts: t - 10 * 864e5 }, updatedAt: { __ts: t },
+          recent: [{ code: '581103', round: 3, at: { __ts: t - 2 * 864e5 - 3600e3 } }, { code: '581104', round: 4, at: { __ts: t - 3 * 3600e3 } }, { code: '581105', round: 5, at: { __ts: t } }] });
+      }, t);
+      await waitView(page, 'vSubs');
+      await page.waitForFunction(() => /LIVE · Session 5$/.test(document.getElementById('status').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`5회차가 시작됐는데 상태 줄 "${await page.textContent('#status')}"`); });
+      expect(await wrote(page, 'set', /^classes\/581105\/languages\/en$/), '5회차에 접속 표시를 보내지 않음');
+    } },
+  { name: '만두 클래스 학생: 코드 입력 — 7자리는 \'6 or 8\' 안내 · 없는 8자리는 \'찾을 수 없어요\' · 과목 코드 8자리 → 언어 → 13시간 그대로 둔 회차는 \'진행 중 아님\'(회차 문서가 늦게 와도) → 과목이 지워지면 \'찾을 수 없어요\'', path: '/class/student.html', locale: 'en-US',
+    init: () => { window.__FAKE_FB_SLOW = { re: '^classes/591101$', ms: 700 }; },   // 진짜처럼 처음 보는 회차 문서는 과목 문서보다 늦게
+    async run(page) {
+      await waitView(page, 'vCode');
+      await page.fill('#codeIn', '1234567'); await page.click('#btnJoin');
+      expect(await page.textContent('#codeErr') === 'Please enter the 6- or 8-digit code.', `7자리 안내 "${await page.textContent('#codeErr')}"`);
+      await page.fill('#codeIn', '99999999'); await page.click('#btnJoin');
+      await page.waitForFunction(() => /Class not found/.test(document.getElementById('codeErr').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`없는 과목 코드인데 안내 "${await page.textContent('#codeErr')}"`); });
+      await page.fill('#codeIn', '97531246'); await page.click('#btnJoin');
+      await waitView(page, 'vLang');
+      expect(new URL(page.url()).search === '?course=97531246', `주소 "${page.url()}" (기대: ?course=97531246)`);
+      await page.locator('#langs button', { hasText: 'English' }).click();
+      await waitView(page, 'vWait');
+      await page.waitForFunction(() => /No class is in session right now/.test(document.getElementById('wNo').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`13시간 그대로 둔 회차인데 안내 "${await page.textContent('#wNo')}"`); });
+      await page.waitForTimeout(300);
+      expect(await page.isVisible('#vWait') && await page.isHidden('#wPastBox') && !(await wrote(page, 'set', /languages\//)), '13시간 그대로 둔 회차를 진행 중으로 보고 들어갔거나 지난 회차 목록이 보임');
+      // 기다리는 동안 교수님이 과목을 지우면 → '찾을 수 없어요'(코드 입력 화면)
+      await page.evaluate(() => db.collection('courses').doc('97531246').delete());
+      await waitView(page, 'vCode');
+      expect(/Class not found/.test(await page.textContent('#codeErr')) && await page.inputValue('#codeIn') === '97531246', `과목이 지워졌는데 안내 "${await page.textContent('#codeErr')}"`);
     } },
 ];
+
 
 // ── 메신저 앱: 메시지 보내기 (감사 ST-01) ────────────────────────────
 // 저장이 안 되면 쓴 글이 남고 다시 보낼 수 있는지, 보내는 동안 방을 옮겨도 다른 방에 섞이지 않는지 (js/outbox.js)
@@ -992,7 +1252,7 @@ for (const c of [...(ONLY === 'class' ? [] : [...MSG_CASES, ...GUEST_CASES, ...N
   const errs = [], missing = [], strange = [], reports = [];
   // 가짜 서버가 받은 수업 만들기 요청 · 늦게 답하기(gate: 검사가 release() 할 때까지 답을 미룬다)
   // nap: 잠든 서버(NAP_CASES) — 자는 동안 온 요청은 calls 가 아니라 refused 에 남는다
-  const srv = { creates: [], catchups: [], reports, calls: [], release: () => {}, nap: c.nap || '', refused: [], wake: () => {} };
+  const srv = { creates: [], courses: [], catchups: [], reports, calls: [], release: () => {}, nap: c.nap || '', refused: [], wake: () => {} };
   const awake = new Promise(r => { srv.wake = () => { srv.nap = ''; r(); }; });
   const gate = c.gate ? new Promise(r => { srv.release = r; }) : null;
   page.on('pageerror', e => errs.push('스크립트 오류: ' + e.message));
@@ -1027,11 +1287,39 @@ for (const c of [...(ONLY === 'class' ? [] : [...MSG_CASES, ...GUEST_CASES, ...N
         if (gate) await gate;
         const reply = c.createReply && c.createReply(body);
         if (reply) return route.fulfill({ status: reply.status, contentType: 'application/json', body: JSON.stringify(reply.body), headers: CORS });
+        // 학기 과목의 다음 회차(감사 B-20): 진짜 서버처럼 과목 주인을 확인하고, 회차 번호를 1 올린 수업을 만들고 과목의 current·recent 를 고친다.
+        // 시각은 화면의 시계(page.clock)로 — 검사가 시계를 앞으로 돌려 둔 경우에도 '진행 중'이 맞게
+        if (body.course) {
+          const rc = String(561200 + srv.creates.length);
+          const n = await page.evaluate(async ([k, rc, b]) => {
+            const c = (await db.collection('courses').doc(k).get()).data();
+            if (!c || c.owner !== 'teacher-prof') return 0;
+            const n = (c.round || 0) + 1, now = { __ts: Date.now() }, ts = v => ({ __ts: v.toMillis() });
+            window.__FAKE_FB_SERVER_WRITE('classes/' + rc, { owner: 'teacher-prof', title: c.title || '', status: 'ready', createdAt: now, updatedAt: now, course: k, round: n,
+              ...(b.allowSave === false ? { allowSave: false } : {}), ...(b.allowReview === false ? { allowReview: false } : {}) });
+            const recent = (c.recent || []).map(x => ({ code: x.code, round: x.round, at: ts(x.at) })).slice(-9);
+            window.__FAKE_FB_SERVER_WRITE('courses/' + k, { owner: c.owner, title: c.title, createdAt: ts(c.createdAt), updatedAt: now, round: n, current: rc,
+              recent: [...recent, { code: rc, round: n, at: now }] });
+            return n;
+          }, [body.course, rc, body]);
+          if (!n) return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ detail: { code: 'NO_COURSE', message: 'no course' } }), headers: CORS });
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: rc, round: n }), headers: CORS });
+        }
         const now = { __ts: Date.now() };
         await page.evaluate(([p, d]) => window.__FAKE_FB_SERVER_WRITE(p, d), ['classes/' + NEW_CODE,
           { owner: 'teacher-prof', title: body.title || '', status: 'ready', createdAt: now, updatedAt: now, ...(body.allowSave === false ? { allowSave: false } : {}),
             ...(body.allowReview === false ? { allowReview: false } : {}) }]);
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: NEW_CODE }), headers: CORS });
+      }
+      // 학기 과목 만들기(감사 UX-05 ③, B-20): 진짜 서버처럼 과목 문서(회차 0)를 넣고 8자리 코드를 답한다 — 케이스의 courseReply 가 있으면 그 답
+      if (u.pathname === '/api/class/course/create' && route.request().method() === 'POST') {
+        const rq = route.request(), body = JSON.parse(rq.postData() || '{}');
+        srv.courses.push({ body, auth: rq.headers()['authorization'] || '' });
+        const reply = c.courseReply && c.courseReply(body);
+        if (reply) return route.fulfill({ status: reply.status, contentType: 'application/json', body: JSON.stringify(reply.body), headers: CORS });
+        await page.evaluate(([k, t]) => { const now = { __ts: Date.now() }; window.__FAKE_FB_SERVER_WRITE('courses/' + k, { owner: 'teacher-prof', title: t, round: 0, createdAt: now, updatedAt: now }); },
+          [NEW_COURSE, (body.title || '').slice(0, 60)]);
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: NEW_COURSE }), headers: CORS });
       }
       // 보충 번역(감사 UX-02, B-15): 진짜 서버처럼 그 언어 번역이 없는 문장에 번역을 더한다 — 케이스의 catchupReply 가 있으면 그 답
       if (u.pathname === '/api/class/catchup' && route.request().method() === 'POST') {
