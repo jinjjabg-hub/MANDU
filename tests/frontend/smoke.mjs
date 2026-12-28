@@ -273,7 +273,14 @@ const CLASS_DOCS = {
   'classes/333333/segments/c2': { t: T0 - 300e3, ko: '가격은 둘이 만나는 곳에서 정해집니다.', tr: {}, why: { en: 'cap' } },
   'classes/333333/segments/c3': { t: T0 - 200e3, ko: '이것을 균형 가격이라고 합니다.', tr: {} },
   'classes/333333/segments/c4': { t: T0 - 100e3, ko: '다음 시간에는 탄력성을 배웁니다.', tr: { en: 'Next time we will learn about elasticity.' } },
+  // 어제 끝난 수업(감사 UX-01, B-17) — 끝난 시각이 있고 다시 보기 허용(칸 없음 = 허용) → 학생이 새로 열어도 3일 동안 자막을 다시 본다
+  'classes/444444': { owner: 'someone-else', title: '어제 수업', status: 'ended', createdAt: { __ts: T0 - 864e5 - 3600e3 }, updatedAt: { __ts: T0 - 864e5 }, endedAt: { __ts: T0 - 864e5 } },
+  'classes/444444/segments/r1': { t: T0 - 864e5 - 120e3, ko: '오늘 배운 내용을 정리합니다.', tr: { en: 'Let us review what we learned today.' } },
+  'classes/444444/segments/r2': { t: T0 - 864e5 - 60e3, ko: '시험은 다음 주입니다.', tr: { en: 'The exam is next week.' } },
 };
+// 끝난 수업 다시 보기 적용일(class/teacher.js REVIEW_FROM, 2027-01-04 0시 한국 시각) 앞뒤로 시계를 맞춘다 — 실제 날짜와 상관없이 늘 같은 결과
+const REVIEW_FROM = Date.UTC(2027, 0, 3, 15);
+const BEFORE_REVIEW = REVIEW_FROM - 864e5, AFTER_REVIEW = REVIEW_FROM + 864e5 + 3600e3;   // 1월 3일 0시 · 1월 5일 1시(한국 시각)
 const NEW_CODE = '345678';   // 가짜 서버가 [수업 만들기]에 답하는 코드 (수업은 서버가 만든다, 감사 SC-02)
 const LANG_COUNT = 23;   // 학생 언어 버튼: 한국어(자막만) + 번역 언어 22개 (class/student.js LANGS)
 // 보여야 할 화면(#id)이 뜰 때까지 기다린다 — 안 뜨면 그때 보이는 화면을 알려 준다
@@ -315,12 +322,13 @@ const CLASS_CASES = [
       // 수업은 서버가 만든다(감사 SC-02) — 화면은 로그인 정보와 이름·저장 허용만 보내고, 수업 문서를 직접 쓰지 않는다
       expect(srv.creates.length === 1, `서버에 수업 만들기 요청 ${srv.creates.length}번 (기대: 1번)`);
       const [rq] = srv.creates;
-      expect(rq.body.title === '스모크 수업' && rq.body.allowSave === true && /^Bearer \S/.test(rq.auth), `보낸 요청 ${JSON.stringify(rq)}`);
+      expect(rq.body.title === '스모크 수업' && rq.body.allowSave === true && rq.body.allowReview === true && /^Bearer \S/.test(rq.auth), `보낸 요청 ${JSON.stringify(rq)}`);
+      expect(await page.isChecked('#allowSave') && await page.isChecked('#allowReview'), '새 수업인데 저장 허용·다시 보기 허용 스위치가 꺼져 있음(처음 설정은 허용)');
       expect(!(await wrote(page, 'set', /^classes\/\d{6}$/)), '화면이 수업 문서를 직접 만들었음(서버가 만들어야 함)');
       expect(await page.textContent('#createMsg') === '', '수업 화면으로 넘어갔는데 안내 글이 남아 있음');
     } },
   { name: '만두 클래스 교수님: [수업 만들기] 때 서버가 늦으면(잠든 서버) "기다리는 중" 안내 → 답이 오면 수업 화면', path: '/class/teacher.html',
-    clock: true, gate: true, init: () => localStorage.setItem('mandu_class_allow_save', '0'),
+    clock: true, gate: true, init: () => { localStorage.setItem('mandu_class_allow_save', '0'); localStorage.setItem('mandu_class_allow_review', '0'); },
     async run(page, srv) {
       await waitView(page, 'vLogin');
       await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
@@ -334,7 +342,9 @@ const CLASS_CASES = [
         .catch(() => { throw new Error('5초가 넘었는데 "서버를 기다리는 중" 안내가 없음'); });
       srv.release();
       await waitView(page, 'vRoom');
-      expect(srv.creates.length === 1 && srv.creates[0].body.allowSave === false, `학생 자막 저장을 끈 교수님인데 보낸 요청 ${JSON.stringify(srv.creates)}`);
+      expect(srv.creates.length === 1 && srv.creates[0].body.allowSave === false && srv.creates[0].body.allowReview === false,
+        `학생 자막 저장·끝난 뒤 다시 보기를 끈 교수님인데 보낸 요청 ${JSON.stringify(srv.creates)}`);
+      expect(!(await page.isChecked('#allowSave')) && !(await page.isChecked('#allowReview')), '끈 값으로 만든 수업인데 수업 화면 스위치가 켜져 있음');
       expect(!(await page.isDisabled('#btnCreate')), '끝난 뒤에도 [수업 만들기]가 눌리지 않음');
     } },
   { name: '만두 클래스 교수님: 서버가 수업 만들기를 거절(명단 밖) → 명단 안내 · 수업 문서 없음', path: '/class/teacher.html',
@@ -366,7 +376,7 @@ const CLASS_CASES = [
       expect(!(await wrote(page, 'set', /^classes\//)), '서버가 실패했는데 화면이 수업 문서를 직접 만들었음');
     } },
   { name: '만두 클래스 교수님: [이어서 하기] → 사용량은 문장·번역 언어 수만 → [종료] 뒤 학생 수·사용량 받기를 끊음', path: '/class/teacher.html',
-    clock: true, init: () => localStorage.setItem('mandu_class_last', '123456'),
+    clock: true, clockAt: BEFORE_REVIEW, init: () => localStorage.setItem('mandu_class_last', '123456'),
     async run(page) {
       page.on('dialog', d => d.accept());   // '수업을 종료할까요?'
       await waitView(page, 'vLogin');
@@ -391,6 +401,11 @@ const CLASS_CASES = [
       await page.waitForFunction(() => document.getElementById('bannerText').textContent === '수업 종료' && localStorage.getItem('mandu_class_last') === null, null, { timeout: 8000 })
         .catch(() => { throw new Error('[종료]를 눌러도 수업이 끝나지 않음'); });
       expect(await on('classes/123456/languages') === 1, '수업을 끝내자마자 학생 수 받기를 끊음(마지막 문장 번역을 기다려야 함)');
+      // 끝난 수업 다시 보기 적용일(2027-01-04) 전에 끝냄 → 끝난 시각을 적지 않는다(다시 보기 없음), 스위치 설명에 '1월 4일부터' (감사 B-17)
+      const ended = await page.evaluate(async () => (await db.collection('classes').doc('123456').get()).data());
+      expect(ended.status === 'ended' && !('endedAt' in ended), `적용일 전에 끝냈는데 수업 문서 ${JSON.stringify({ status: ended.status, endedAt: ended.endedAt })} (기대: ended · 끝난 시각 없음)`);
+      expect(await page.textContent('#reviewNote') === '' && /1월 4일부터/.test(await page.textContent('#reviewFrom')),
+        `적용일 전 안내: 종료 "${await page.textContent('#reviewNote')}" · 스위치 "${await page.textContent('#reviewFrom')}"`);
       await page.clock.fastForward(16000);
       await page.waitForFunction(() => /더 세지 않아요/.test(document.getElementById('viewers').textContent), null, { timeout: 8000 })
         .catch(() => { throw new Error('수업을 끝내고 15초가 지나도 학생 수 받기를 끊지 않음'); });
@@ -488,6 +503,82 @@ const CLASS_CASES = [
       await page.locator('#resumeMore button').nth(1).click();
       await waitView(page, 'vRoom');
       expect(await page.textContent('#codeText') === '888888' && await page.evaluate(() => localStorage.getItem('mandu_class_last')) === '888888', '고른 수업이 열리지 않음');
+    } },
+  // 끝난 수업 다시 보기 (감사 UX-01, B-17) — 적용일(2027-01-04) 뒤로 시계를 맞춘다. 지난 수업 목록에서 끄고 켜기, [종료] 때 끝난 시각, 스위치
+  { name: '만두 클래스 교수님: 지난 수업 목록에서 학생 다시 보기 끄기·켜기 → [종료]하면 끝난 시각과 \'○일까지 다시 볼 수 있어요\' → 스위치를 끄면 안내가 바뀜', path: '/class/teacher.html',
+    clock: true, clockAt: AFTER_REVIEW, init: () => localStorage.setItem('mandu_class_last', '123456'),
+    async run(page) {
+      page.on('dialog', d => d.accept());   // '수업을 종료할까요?'
+      const now = await page.evaluate(() => Date.now());
+      await page.evaluate(t => window.__FAKE_FB_SERVER_WRITE('classes/444445', { owner: 'teacher-prof', title: '어제 끝난 수업', status: 'ended',
+        createdAt: { __ts: t - 864e5 - 3600e3 }, updatedAt: { __ts: t - 864e5 }, endedAt: { __ts: t - 864e5 } }), now);
+      const cls = c => page.evaluate(async x => (await db.collection('classes').doc(x).get()).data(), c);
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      await waitView(page, 'pastBox');
+      const row = () => page.locator('#pastList .past', { hasText: '444445' });
+      const rowText = async () => (await row().textContent()) || '';
+      expect(/학생 다시 보기 \d+월 \d+일 오[전후] \d+:\d\d까지/.test(await rowText()), `다시 보기 기간 안의 끝난 수업 줄 "${await rowText()}" (기대: '학생 다시 보기 ○월 ○일 … 까지')`);
+      expect(!/다시 보기/.test((await page.locator('#pastList .past', { hasText: '111111' }).textContent()) || ''), '끝난 시각이 없는 수업(예전 수업)에 다시 보기가 보임');
+      await row().locator('button', { hasText: '다시 보기 끄기' }).click();
+      await page.waitForFunction(() => /학생 다시 보기 꺼짐/.test([...document.querySelectorAll('#pastList .past')].map(e => e.textContent).join('|')), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`[다시 보기 끄기]를 눌렀는데 목록이 그대로 "${await rowText()}"`); });
+      expect((await cls('444445')).allowReview === false, '[다시 보기 끄기]를 눌렀는데 수업 문서가 그대로');
+      await row().locator('button', { hasText: '다시 보기 켜기' }).click();
+      await page.waitForFunction(() => /다시 보기 끄기/.test([...document.querySelectorAll('#pastList .past')].map(e => e.textContent).join('|')), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`[다시 보기 켜기]를 눌렀는데 목록이 그대로 "${await rowText()}"`); });
+      expect((await cls('444445')).allowReview === true, '[다시 보기 켜기]를 눌렀는데 수업 문서가 그대로');
+      // [이어서 하기] → [종료] → 끝난 시각(서버 시각)을 적고, 종료 안내에 '학생은 ○월 ○일 …까지 QR로 자막을 다시 볼 수 있어요'
+      await page.click('#btnResume');
+      await waitView(page, 'vRoom');
+      expect(await page.isChecked('#allowReview') && await page.textContent('#reviewFrom') === '', '적용일 뒤인데 스위치가 꺼져 있거나 "1월 4일부터" 안내가 남음');
+      await page.click('#btnEnd');
+      await page.waitForFunction(() => /학생은 \d+월 \d+일 오[전후] \d+:\d\d까지 QR로 자막을 다시 볼 수 있어요/.test(document.getElementById('reviewNote').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`[종료] 뒤 안내 "${await page.textContent('#reviewNote')}" (기대: 학생이 언제까지 다시 볼 수 있는지)`); });
+      // 시각 값(Timestamp)은 화면 밖으로 꺼내면 모양이 바뀌므로 화면 안에서 밀리초로 바꿔 온다
+      const ended = await page.evaluate(async () => { const d = (await db.collection('classes').doc('123456').get()).data();
+        return { status: d.status, endedAt: d.endedAt && d.endedAt.toMillis ? d.endedAt.toMillis() : 0 }; });
+      expect(ended.status === 'ended' && Math.abs(ended.endedAt - now) < 60e3, `[종료] 뒤 수업 문서 ${JSON.stringify(ended)} (기대: ended · 끝난 시각 ≈ 지금 ${now})`);
+      expect(await page.isVisible('#endNote') && await page.isEnabled('#allowReview'), '수업이 끝난 뒤 다시 보기 스위치를 바꿀 수 없음');
+      // 끝난 뒤에 스위치를 끈다 → 수업 문서 allowReview:false · 이 브라우저에 기억(다음 수업도 끈 채로) · 안내가 바뀐다
+      await page.click('#allowReview');
+      await page.waitForFunction(() => /꺼 두어서/.test(document.getElementById('reviewNote').textContent) && localStorage.getItem('mandu_class_allow_review') === '0', null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`스위치를 껐는데 안내 "${await page.textContent('#reviewNote')}" · 기억 ${await page.evaluate(() => localStorage.getItem('mandu_class_allow_review'))}`); });
+      expect((await cls('123456')).allowReview === false, '스위치를 껐는데 수업 문서가 그대로');
+      // 다른 창(또는 다른 컴퓨터의 지난 수업 목록)에서 다시 켜고 저장 허용을 끄면 → 이 창 스위치·안내도 따라간다
+      await page.evaluate(() => db.collection('classes').doc('123456').get().then(s => {
+        const d = s.data();
+        for (const k of Object.keys(d)) if (d[k] && typeof d[k].toMillis === 'function') d[k] = { __ts: d[k].toMillis() };   // 시각 값 모양 그대로
+        window.__FAKE_FB_SERVER_WRITE('classes/123456', { ...d, allowReview: true, allowSave: false });
+      }));
+      await page.waitForFunction(() => document.getElementById('allowReview').checked && !document.getElementById('allowSave').checked
+        && /학생은 .*까지 QR로/.test(document.getElementById('reviewNote').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`다른 창에서 바꿨는데 이 창 스위치(다시 보기 ${await page.isChecked('#allowReview')} · 저장 ${await page.isChecked('#allowSave')})·안내 "${await page.textContent('#reviewNote')}"가 그대로`); });
+    } },
+  { name: '만두 클래스 학생: 어제 끝난 수업을 QR로 다시 열기 → 자막·\'○일까지 다시 볼 수 있어요\'·[자막 저장] → 교수님이 끄거나 3일이 지나면 안내가 사라짐', path: '/class/student.html?room=444444', locale: 'en-US',
+    async run(page) {
+      await waitView(page, 'vLang');
+      await page.locator('#langs button', { hasText: 'English' }).click();
+      await waitView(page, 'vSubs');
+      await page.waitForFunction(() => document.querySelectorAll('#list .seg').length === 2, null, { timeout: 8000 })
+        .catch(() => { throw new Error('끝난 수업의 자막 2문장이 다시 그려지지 않음'); });
+      expect(await page.textContent('#list .seg .tr') === 'Let us review what we learned today.', '다시 본 첫 문장 영어 번역이 안 보임');
+      expect(await page.isVisible('#endBanner') && await page.textContent('#endText') === 'The class has ended', '"수업이 끝났어요" 띠가 안 보임');
+      const rv = async () => (await page.isVisible('#replayText')) ? await page.textContent('#replayText') : '';
+      expect(/^You can view the captions again until [A-Z][a-z]+ \d+.*\d:\d\d.*\.$/.test(await rv()), `다시 보기 안내 "${await rv()}" (기대: 'You can view the captions again until (날짜·시각).')`);
+      expect(await page.isVisible('#btnSaveEnd'), '다시 본 자막인데 [자막 저장]이 안 보임');
+      // 끝난 수업에는 접속 표시를 보내지 않고 '말하는 중'도 받지 않는다(규칙도 막는다)
+      expect(!(await wrote(page, 'set', /^classes\/444444\/languages\//)), '끝난 수업에 접속 언어를 등록함');
+      expect(await page.evaluate(() => window.__FAKE_FB_LISTENING('classes/444444/live/now')) === 0, '끝난 수업의 말하는 중 자막을 받으려 함');
+      // 교수님이 '끝난 뒤 학생 다시 보기'를 끔 → 안내가 사라진다 / 다시 켬 → 다시 보인다 / 끝난 지 3일이 넘음 → 사라진다
+      const base = CLASS_DOCS['classes/444444'];
+      const setDoc = d => page.evaluate(x => window.__FAKE_FB_SERVER_WRITE('classes/444444', x), d);
+      await setDoc({ ...base, allowReview: false });
+      await page.waitForSelector('#replayText.hidden', { state: 'attached', timeout: 8000 }).catch(() => { throw new Error('교수님이 다시 보기를 껐는데 안내가 그대로'); });
+      await setDoc({ ...base, allowReview: true });
+      await page.waitForSelector('#replayText:not(.hidden)', { timeout: 8000 }).catch(() => { throw new Error('교수님이 다시 보기를 다시 켰는데 안내가 안 보임'); });
+      await setDoc({ ...base, endedAt: { __ts: Date.now() - 3 * 864e5 - 60e3 } });
+      await page.waitForSelector('#replayText.hidden', { state: 'attached', timeout: 8000 }).catch(() => { throw new Error('끝난 지 3일이 넘었는데 다시 보기 안내가 그대로'); });
     } },
   { name: '만두 클래스 학생: 코드 입력 → 언어 고르기', path: '/class/student.html', locale: 'en-US',
     async run(page) {
@@ -834,7 +925,7 @@ for (const c of [...(ONLY === 'class' ? [] : [...MSG_CASES, ...GUEST_CASES, ...P
   page.on('response', r => { if (r.url().startsWith(BASE) && r.status() >= 400) missing.push(r.url().slice(BASE.length) + ' ' + r.status()); });
   await ctx.addInitScript(docs => { window.__FAKE_FB = { docs }; }, c.app ? MSG_DOCS : CLASS_DOCS);
   if (c.init) await ctx.addInitScript(c.init);
-  if (c.clock) await page.clock.install();   // 시간을 앞으로 감아 볼 수 있게(page.clock.fastForward)
+  if (c.clock) await page.clock.install(c.clockAt ? { time: c.clockAt } : undefined);   // 시간을 앞으로 감아 볼 수 있게(page.clock.fastForward) · clockAt: 그 시각에서 시작
   // 필수 라이브러리(lib/)는 가짜로 바꾼다 — 푸시(messaging)는 빈 파일(없어도 앱은 돈다)
   await ctx.route(u => u.href.startsWith(BASE + '/lib/'), route => route.fulfill({ status: 200, contentType: 'text/javascript',
     body: /firebase-app-compat/.test(route.request().url()) ? FAKE_FB : /qrcode/.test(route.request().url()) ? FAKE_QR : '' }));
@@ -857,7 +948,8 @@ for (const c of [...(ONLY === 'class' ? [] : [...MSG_CASES, ...GUEST_CASES, ...P
         if (reply) return route.fulfill({ status: reply.status, contentType: 'application/json', body: JSON.stringify(reply.body), headers: CORS });
         const now = { __ts: Date.now() };
         await page.evaluate(([p, d]) => window.__FAKE_FB_SERVER_WRITE(p, d), ['classes/' + NEW_CODE,
-          { owner: 'teacher-prof', title: body.title || '', status: 'ready', createdAt: now, updatedAt: now, ...(body.allowSave === false ? { allowSave: false } : {}) }]);
+          { owner: 'teacher-prof', title: body.title || '', status: 'ready', createdAt: now, updatedAt: now, ...(body.allowSave === false ? { allowSave: false } : {}),
+            ...(body.allowReview === false ? { allowReview: false } : {}) }]);
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: NEW_CODE }), headers: CORS });
       }
       // 보충 번역(감사 UX-02, B-15): 진짜 서버처럼 그 언어 번역이 없는 문장에 번역을 더한다 — 케이스의 catchupReply 가 있으면 그 답

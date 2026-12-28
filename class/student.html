@@ -60,6 +60,7 @@ body.noko .seg .ko{display:none}
 #empty{color:var(--sub);text-align:center;margin-top:30vh;font-size:18px;line-height:1.6}
 #toLatest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:var(--brand);color:#05140d;border:0;border-radius:999px;padding:12px 20px;font-weight:700;font-size:16px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
 #endBanner{background:#262b33;padding:14px 16px;text-align:center;font-weight:700;font-size:16px}
+#endBanner #replayText{font-weight:400;font-size:14px;color:var(--sub);margin-top:6px;line-height:1.45}
 #endBanner .endsave{display:block;margin:10px auto 0;background:var(--brand);color:#05140d;border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:16px;min-height:44px}
 .pp{margin-top:18px;font-size:13px;color:var(--sub);line-height:1.5}
 .pp a{color:var(--sub)}
@@ -96,7 +97,7 @@ body.noko .seg .ko{display:none}
   <div id="netBanner" class="hidden" role="status" dir="auto"></div>
   <!-- 늦게 온 학생 보충 번역 (감사 UX-02, B-15): 번역 안 된 문장이 3개 이상일 때만 보인다. 글자는 student.js 가 넣는다 -->
   <div id="cuBar" class="hidden"><button id="btnCu" dir="auto"></button><div id="cuMsg" role="status" dir="auto"></div></div>
-  <div id="endBanner" class="hidden"><div id="endText"></div><button id="btnSaveEnd" class="endsave hidden"></button></div>
+  <div id="endBanner" class="hidden"><div id="endText"></div><div id="replayText" class="hidden" dir="auto"></div><button id="btnSaveEnd" class="endsave hidden"></button></div>
   <div id="subs">
     <div id="empty"></div>
     <div id="list" aria-live="polite"></div>
@@ -105,7 +106,7 @@ body.noko .seg .ko{display:none}
   <button id="toLatest" class="hidden"></button>
 </div>
 
-<script src="common.js?v=1"></script>
-<script src="student.js?v=3"></script>
+<script src="common.js?v=2"></script>
+<script src="student.js?v=4"></script>
 </body>
 </html>

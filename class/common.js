@@ -24,3 +24,8 @@ const show = (id, on) => $(id).classList.toggle('hidden', !on);
 const pad2 = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 const hms = d => pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+
+// 끝난 수업 다시 보기 기간 (감사 UX-01, B-17): 수업이 끝난 뒤 이 날수 동안은 학생이 자막을 다시 불러와 볼 수 있다(교수님이 끄면 안 됨).
+// 보안 규칙 firestore.rules classReplay 의 duration.value(3, 'd') 와 같게, 자막 보관(7일)보다 짧게.
+// 바꾸면 privacy.html 4-1(한국어·영어)과 교수님 화면 안내 글(teacher.html '끝난 뒤 학생 다시 보기')도 함께 고친다.
+const REVIEW_DAYS = 3;
