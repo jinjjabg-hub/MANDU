@@ -58,13 +58,15 @@ function _kakaoRedirectUri(){return location.origin+'/';}
 function kakaoLogin(mode){
   if(mode!=='link'&&!_ageGate())return;   // 'link' = 이미 가입한 계정에 카카오 연결
   if(!_loginCfg.kakaoClientId){
-    // 서버 설정을 아직 못 받았다 → 받아 온 뒤 이어서 (서버가 자고 있으면 몇 초 걸린다)
-    showToast(_L('카카오 로그인 준비 중…','Preparing Kakao sign-in…'));
-    fetch(SERVER_URL+'/api/ping',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
-      initLoginOptions(d);
+    // 서버 설정을 아직 못 받았다 → 받아 온 뒤 이어서 (서버가 자고 있으면 1분쯤 걸린다 — js/server-wake.js). 그동안 단추 글자로 기다리는 중임을 보여 준다
+    const ready=_L('카카오 로그인 준비 중…','Preparing Kakao sign-in…'),lbl=document.getElementById('kakao-login-lbl');
+    showToast(ready);if(lbl)lbl.textContent=ready;
+    wakeServer().then(function(ok){
+      initLoginOptions();   // 단추 글자를 되돌린다
+      if(mode!=='link'&&currentUser&&!currentUser.isAnonymous)return;   // 기다리는 동안 다른 방법으로 로그인했다
       if(_loginCfg.kakaoClientId)kakaoLogin(mode);
-      else showToast(_L('지금은 카카오 로그인을 쓸 수 없어요','Kakao sign-in is not available right now'));
-    }).catch(function(){showToast(_L('카카오 로그인에 실패했어요. 다시 시도해주세요','Kakao sign-in failed. Please try again.'));});
+      else showToast(ok?_L('지금은 카카오 로그인을 쓸 수 없어요','Kakao sign-in is not available right now'):_L('카카오 로그인에 실패했어요. 다시 시도해주세요','Kakao sign-in failed. Please try again.'));
+    });
     return;
   }
   const state=Math.random().toString(36).slice(2)+Date.now().toString(36);

@@ -838,6 +838,7 @@ I18N_PACK("vi",{
 "공감한 사람":"Người đã bày tỏ cảm xúc",
 "한 메시지에 공감은 {n}개까지 남길 수 있어요":"Bạn có thể thêm tối đa {n} cảm xúc cho mỗi tin nhắn",
 "공감을 남기지 못했어요. 잠시 후 다시 해 주세요":"Không thể bày tỏ cảm xúc. Vui lòng thử lại sau.",
+"번역을 준비하고 있어요. 처음 한 번은 1분쯤 걸려요":"Đang chuẩn bị bản dịch. Lần đầu mất khoảng 1 phút",
 "한 화면으로 대화":"Nói chuyện trên một màn hình",
 "끝내기":"Kết thúc",
 "글자로 쓰기":"Nhập bằng chữ",
