@@ -66,6 +66,7 @@
 | `pricing.html`·`privacy.html`·`terms.html`·`refund.html` | 요금·약관 페이지 |
 | `home/` | 소개 홈페이지(mandu.bizmy.net/home/): 해결하는 문제·사용방법·활용 사례·매장 모드·장점·자주 묻는 질문. `home/index.html` 한 파일(디자인·움직임 포함) + 캐릭터 그림 `home/mandu.webp`. 앱 코드와 따로라 `sw.js`·`?v=` 규칙은 해당 없음. 앱(TWA) 안에서 열면 요금제·환불·Google Play 링크(`class="no-app"`)를 숨긴다. **자주 묻는 질문·요금을 고치면** 같은 파일 위쪽의 검색용 요약(JSON-LD)도 똑같이 고친다(다르면 자동 검사 실패) |
 | `robots.txt`·`sitemap.xml` | 검색엔진·AI 검색 안내: 모두 읽어도 됨 + 검색에 나올 페이지 목록. 공개 페이지를 새로 만들면 `sitemap.xml`과 그 페이지의 `canonical`에 넣는다. `class/`·`talk/`·`learn/`은 `noindex`라 넣지 않는다(robots.txt로 막지도 않는다) |
+| `googlef70cc7eda5131fbb.html` | 구글 서치 콘솔 소유 확인 파일. **지우거나 이름·내용을 바꾸지 않는다**(확인이 풀린다) |
 
 ## 코드를 넣을 때 규칙
 
