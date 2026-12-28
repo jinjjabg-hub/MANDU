@@ -448,9 +448,13 @@ service cloud.firestore {
       allow create: if false;
       // 교수님 이름(ownerName)은 더 이상 저장하지 않는다(감사 SC-03) — 예전 수업에 남은 이름은 그대로 두거나 지우기만 된다(새로 넣거나 바꾸기 막힘).
       // 교수님 화면은 상태·저장 허용을 바꿀 때 남은 이름을 함께 지운다. 남은 수업도 7일 보관 규칙으로 곧 지워진다.
+      // castTab: 지금 송출하는 교수님 창의 번호(창을 열 때마다 새로 만드는 16자리 — 이름·기기 정보 없음). 두 창에서 같은 수업을 [시작]하면
+      // 먼저 창이 이 번호가 바뀐 것을 보고 스스로 일시정지한다(감사 UX-05 ②, B-16). 교수님만, 번호 모양만 넣을 수 있다.
       allow update: if request.auth != null && resource.data.owner == request.auth.uid
         && request.resource.data.owner == resource.data.owner
-        && request.resource.data.keys().hasOnly(['owner', 'ownerName', 'title', 'status', 'createdAt', 'updatedAt', 'expireAt', 'allowSave'])
+        && request.resource.data.keys().hasOnly(['owner', 'ownerName', 'title', 'status', 'createdAt', 'updatedAt', 'expireAt', 'allowSave', 'castTab'])
+        && (!('castTab' in request.resource.data)
+            || (request.resource.data.castTab is string && request.resource.data.castTab.matches('^[0-9a-f]{16}$')))
         && (!('ownerName' in request.resource.data) || request.resource.data.ownerName == resource.data.get('ownerName', null))
         && request.resource.data.status in ['ready', 'live', 'paused', 'ended']
         && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
