@@ -490,6 +490,20 @@ for (const f of fs.readdirSync(path.join(ROOT, 'class')).filter(f => f.endsWith(
       else if (!(days > 0 && days < 7)) bad(K2, `다시 보기 기간(${days}일)은 자막 보관 7일보다 짧아야 해요`);
     }
   }
+  // 진행 중인 수업의 기준 시간 (감사 UX-05 ③, B-20): 화면(class/common.js OPEN_HOURS — 학기 과목 QR로 들어온 학생이 '이번 회차'로 옮겨 갈지,
+  // 교수님이 새 회차 전에 지난 회차를 끝낼지 정한다)과 보안 규칙(classOpen 의 duration.value(N, 'h'))이 같아야 한다 —
+  // 다르면 학생 화면이 자막을 읽지 못할 회차로 옮겨 가거나, 읽을 수 있는 회차를 두고 '진행 중인 수업이 없어요'라고 한다
+  {
+    const K3 = '만두 클래스 진행 중 기준';
+    const ro = rules.match(/function classOpen\(code\)[\s\S]*?duration\.value\((\d+), 'h'\)/);
+    for (const page of [ST, TE]) {
+      const oh = exprAt(page, 'OPEN_HOURS');
+      const hours = oh && oh.type === 'Literal' && typeof oh.value === 'number' ? oh.value : null;
+      if (hours === null) bad(K3, `${page} 가 불러오는 파일의 OPEN_HOURS 를 숫자로 읽지 못했어요`);
+      else if (!ro) bad(K3, "firestore.rules 에서 진행 중인 수업(function classOpen … duration.value(N, 'h'))을 찾지 못했어요");
+      else if (Number(ro[1]) !== hours) bad(K3, `진행 중 기준이 화면(${oh.file} OPEN_HOURS = ${hours}시간)과 보안 규칙(classOpen ${ro[1]}시간)에서 달라요`);
+    }
+  }
 }
 
 // 12) 만두 클래스 두 화면의 스크립트 (감사 CQ-02·AR-01, B-12) — 앱과 같은 기준으로 문법, 없는 함수·변수, innerHTML.

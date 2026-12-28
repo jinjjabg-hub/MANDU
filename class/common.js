@@ -29,3 +29,12 @@ const hms = d => pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.
 // 보안 규칙 firestore.rules classReplay 의 duration.value(3, 'd') 와 같게, 자막 보관(7일)보다 짧게.
 // 바꾸면 privacy.html 4-1(한국어·영어)과 교수님 화면 안내 글(teacher.html '끝난 뒤 학생 다시 보기')도 함께 고친다.
 const REVIEW_DAYS = 3;
+
+// 진행 중인 수업 (감사 UX-05 ③, B-20 — 학기 과목의 '이번 회차' 찾기): 시작 전·송출 중·일시정지이고 이 시간 안에 상태를 바꾼 수업.
+// 보안 규칙 firestore.rules classOpen 의 duration.value(12, 'h') 와 같게(자동 검사가 본다) — 학생이 그 회차 자막을 읽을 수 있는 동안과 같아야
+// 학생 화면이 읽지 못할 회차로 옮겨 가거나, 읽을 수 있는 회차를 두고 '진행 중인 수업이 없어요'라고 하지 않는다. 시계는 이 기기 것.
+const OPEN_HOURS = 12;
+function classOpenNow(d) {
+  const u = d && d.updatedAt && typeof d.updatedAt.toMillis === 'function' ? d.updatedAt.toMillis() : 0;
+  return !!d && ['ready', 'live', 'paused'].includes(d.status) && u > Date.now() - OPEN_HOURS * 3600e3;
+}

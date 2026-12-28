@@ -49,6 +49,7 @@ input{font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line)
 @media (max-width:820px){.grid{grid-template-columns:1fr}}
 .codebox{text-align:center}
 .code{font-size:56px;font-weight:900;letter-spacing:6px;margin:4px 0 12px;font-variant-numeric:tabular-nums}
+.code.long{font-size:40px;letter-spacing:3px}   /* 학기 과목 코드 8자리(감사 B-20) — 340px 칸에 한 줄로 */
 #qr{display:inline-block;background:#fff;padding:12px;border-radius:12px}
 #qr img,#qr canvas{display:block;width:240px!important;height:240px!important}
 .link{font-size:12px;color:var(--sub);word-break:break-all;margin-top:8px}
@@ -70,9 +71,22 @@ input{font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line)
 .opt{display:flex;align-items:center;gap:10px;text-align:left;font-size:15px;min-height:44px;cursor:pointer}
 .opt input{width:22px;height:22px;padding:0;margin:0;flex:none;accent-color:var(--brand)}
 h3{margin:0 0 10px;font-size:16px}
-#qrFull{position:fixed;inset:0;background:#fff;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
-#qrFull .code{font-size:min(16vw,120px)}
-#qrFullBox img,#qrFullBox canvas{width:min(70vh,80vw)!important;height:min(70vh,80vw)!important}
+#qrFull{position:fixed;inset:0;background:#fff;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:auto;padding:12px;text-align:center}
+#qrFull > *{flex:none}
+#qrFull .code{font-size:min(16vw,12vh,120px);margin:0}
+#qrFull .code.long{font-size:min(11vw,10vh,96px);letter-spacing:3px}
+#qrFullBox img,#qrFullBox canvas{width:min(60vh,80vw)!important;height:min(60vh,80vw)!important}
+#qrFullName{font-size:18px;font-weight:700;color:var(--sub);word-break:keep-all}
+#qrFullName:empty{display:none}
+.qfLink{font-size:13px;color:var(--sub);word-break:break-all;max-width:min(90vw,720px)}
+/* 학기 과목 (감사 UX-05 ③, B-20) */
+#courseBox{word-break:keep-all;overflow-wrap:anywhere}
+#courseMsg:empty{display:none}
+#courseMsg.err{color:var(--live)}
+#courseFrom{font-weight:700;color:var(--warn)}
+.past.course{flex-wrap:wrap}
+.past.course .pt{flex-basis:100%}
+.past.course .go{background:var(--brand);color:var(--brand-ink);font-weight:700}
 .small-btn{border:0;background:#eef0f3;border-radius:8px;padding:8px 12px;font-size:14px}
 #privNote{margin:-6px 0 12px}
 #micWarn{font-weight:700}
@@ -148,6 +162,18 @@ h3{margin:0 0 10px;font-size:16px}
       </div>
       <div class="muted">수업을 만들면 학생용 QR 코드가 나옵니다. 수업 중에는 <b>[시작]·[일시정지]·[종료]</b>만 누르시면 됩니다. 말씀하시면 문장 단위로 자동으로 끊겨 학생들 언어로 번역됩니다.</div>
     </div>
+    <!-- 학기 과목 — 매주 같은 QR (감사 UX-05 ③, B-20): 과목을 한 번 만들면 그 QR(과목 코드 8자리)을 학기 내내 쓴다.
+         수업마다 [▶ N회차 시작] → 서버가 새 회차(6자리 수업)를 만들고, 그 QR로 들어온 학생 화면이 저절로 그 회차로 옮겨 간다 -->
+    <div id="courseBox">
+      <h3 style="margin:22px 0 6px">학기 과목 — 매주 같은 QR</h3>
+      <div class="muted" style="font-size:13px;margin-bottom:8px">과목을 한 번 만들면 학기 내내 <b>같은 QR</b>을 써요. 강의계획서·LMS·단톡방에 미리 올려 두세요. 수업마다 <b>[▶ N회차 시작]</b>을 누르면 그 QR로 들어온 학생이 이번 회차로 저절로 연결돼요.<span id="courseFrom"></span></div>
+      <div class="col">
+        <input id="courseTitle" maxlength="60" placeholder="과목 이름 (예: 운영체제 · 월 3교시)">
+        <button class="btn ghost" id="btnCourse">과목 만들기</button>
+        <div class="muted" id="courseMsg" role="status" aria-live="polite"></div>
+      </div>
+      <div id="courseList" class="hidden"></div>
+    </div>
     <!-- 지난 수업 자막 내려받기 (감사 PV-02, B-9) — 자막은 7일 뒤 서버가 자동으로 지운다 -->
     <div id="pastBox" class="hidden">
       <h3 style="margin:22px 0 6px">지난 수업 자막</h3>
@@ -173,6 +199,7 @@ h3{margin:0 0 10px;font-size:16px}
         <div class="code" id="codeText"></div>
         <div id="qr"></div>
         <div class="link" id="joinLink"></div>
+        <div class="muted hidden" id="courseNote" style="font-size:13px;margin-top:6px;word-break:keep-all">📌 학기 과목 QR이에요 — 다음 수업에도 이 QR을 그대로 쓰세요. 학생은 들어오면 지금 회차로 저절로 연결돼요.</div>
         <div style="margin-top:10px"><button class="small-btn" id="btnQrFull">QR 크게 보기 (화면에 띄우기)</button></div>
         <h3 style="margin-top:18px;text-align:left">접속한 학생</h3>
         <div class="viewers" id="viewers"><span class="muted">아직 없음 — 학생이 없으면 번역하지 않습니다</span></div>
@@ -200,8 +227,10 @@ h3{margin:0 0 10px;font-size:16px}
 
 <div id="qrFull" class="hidden">
   <div style="font-size:22px;font-weight:700">휴대폰 카메라로 찍어 입장하세요 · Scan to join</div>
+  <div id="qrFullName"></div>
   <div id="qrFullBox"></div>
   <div class="code" id="qrFullCode"></div>
+  <div class="qfLink"><span id="qrFullLink"></span> <button class="small-btn" id="btnQrCopy">링크 복사</button></div>
   <button class="btn ghost" id="btnQrClose">닫기</button>
 </div>
 
@@ -215,7 +244,7 @@ h3{margin:0 0 10px;font-size:16px}
   </div>
 </div>
 
-<script src="common.js?v=2"></script>
-<script src="teacher.js?v=5"></script>
+<script src="common.js?v=3"></script>
+<script src="teacher.js?v=6"></script>
 </body>
 </html>

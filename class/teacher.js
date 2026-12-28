@@ -134,6 +134,7 @@ async function goHome() {
   if (teachOk === false) { showView(''); notTeacher(); return; }   // 명단에 없는 계정: 안내만
   showView('vHome');
   show('resumeBox', false);
+  loadCourses();   // 학기 과목 목록(B-20) — 지난 수업 목록과 따로 읽는다
   const who = me;   // 읽는 동안 계정이 바뀌면 그 결과는 버린다
   let last = null;
   try { last = localStorage.getItem(LAST_KEY); } catch (e) {}
@@ -159,7 +160,8 @@ function showResume(list) {
   list.forEach(({code, d}, i) => {
     let b = $('btnResume');
     if (i) { b = document.createElement('button'); b.className = 'btn ghost'; more.appendChild(b); }
-    b.textContent = `이어서 하기 · ${code}${d.title ? ' · ' + d.title : ''}`;   // 수업 이름은 교수님이 쓴 글 → textContent
+    const name = roundName(d);   // 학기 과목의 회차면 '과목 이름 · N회차' (B-20)
+    b.textContent = `이어서 하기 · ${code}${name ? ' · ' + name : ''}`;   // 수업 이름은 교수님이 쓴 글 → textContent
     const ms = tsMs(d.updatedAt) || tsMs(d.createdAt);   // 같은 이름의 수업(매주 '운영체제' 등)을 날짜로 구별
     const sub = document.createElement('small');
     // 앞 공백: 화면 읽어 주기·복사할 때 수업 이름과 붙지 않게 (줄 맨 앞 공백이라 보이는 모양은 같다)
@@ -176,35 +178,185 @@ function showResume(list) {
 // 잠든 서버가 깨어나는 30~60초는 기다린다(교수님 확인과 같은 70초). 5초가 넘으면 기다리는 중이라고 알린다.
 // 서버가 거절하면(명단 밖) 로그인 때와 같은 안내(B-6). 시작·일시정지·종료는 지금처럼 이 화면이 직접 고친다.
 const CREATE_TIMEOUT = 70000, CREATE_SLOW = 5000;
+// 서버에 만들기를 부탁한다(수업·회차·학기 과목 같이 씀) — 답(JSON)을 돌려준다. 안 됐으면 {why: 'TIMEOUT' | 'HTTP 409 이유' | 오류, reason},
+// 명단 밖이면(NOT_TEACHER) 로그인 때와 같은 안내를 띄우고 null
+async function serverCreate(path, body, msg, doing) {
+  msg.classList.remove('err'); msg.textContent = doing;
+  const slow = setTimeout(() => { msg.textContent = '서버를 기다리는 중이에요. 처음에는 1분쯤 걸릴 수 있어요…'; }, CREATE_SLOW);
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), CREATE_TIMEOUT);
+  try {
+    const res = await fetch(SERVER + path, {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await me.getIdToken()},
+      body: JSON.stringify(body), signal: ctl.signal});
+    const j = await res.json().catch(() => ({}));
+    const reason = (j.detail || {}).code || '';
+    if (res.ok) { msg.textContent = ''; return j; }
+    if (res.status === 403 && reason === 'NOT_TEACHER') { msg.textContent = ''; notTeacher(); return null; }
+    return {why: 'HTTP ' + res.status + (reason ? ' ' + reason : ''), reason};
+  } catch (e) {
+    return {why: ctl.signal.aborted ? 'TIMEOUT' : e, reason: ''};
+  } finally { clearTimeout(timer); clearTimeout(slow); }
+}
+// 만들지 못한 까닭을 알린다 — 정해 둔 이유(과목 수 상한 등)는 그 안내만, 나머지는 오류 알림에도 남긴다
+const CREATE_WHY = {
+  TOO_MANY_COURSES: '학기 과목은 30개까지 만들 수 있어요. 쓰지 않는 과목을 지운 뒤 다시 만들어 주세요.',   // 서버 CLASS_COURSE_MAX
+  NOT_YET: '학기 과목은 2027년 1월 6일부터 만들 수 있어요.',
+  NO_COURSE: '이 과목을 찾을 수 없어요. 다른 창에서 지웠을 수 있어요. 과목 목록을 새로 고쳤어요.'
+};
+function createFail(msg, what, noun, j) {
+  msg.classList.add('err');
+  if (CREATE_WHY[j.reason]) { msg.textContent = CREATE_WHY[j.reason]; return; }
+  const why = j.why || 'HTTP 200';   // 200 인데 코드가 이상한 답
+  classReport(what, why);
+  msg.textContent = why === 'TIMEOUT' ? '서버가 답하지 않아요. 잠시 후 다시 눌러 주세요.'
+    : typeof why === 'string' ? noun + ' 만들지 못했어요. 잠시 후 다시 눌러 주세요. (' + why + ')'
+    : noun + ' 만들지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+}
+// 다음 수업을 만들 때 쓰는 허용 값 — 교수님이 마지막으로 고른 값(이 브라우저에 기억, 감사 B-7·B-17)
+function allowPrefs() {
+  let saveOff = false, reviewOff = false;
+  try { saveOff = localStorage.getItem(SAVE_KEY) === '0'; reviewOff = localStorage.getItem(REVIEW_KEY) === '0'; } catch (e) {}
+  return {allowSave: !saveOff, allowReview: !reviewOff};
+}
 $('btnCreate').onclick = async () => {
   if (teachOk === false) return notTeacher();
   const btn = $('btnCreate'), msg = $('createMsg');
   btn.disabled = true;
-  msg.classList.remove('err'); msg.textContent = '수업을 만드는 중…';
-  const slow = setTimeout(() => { msg.textContent = '서버를 기다리는 중이에요. 처음에는 1분쯤 걸릴 수 있어요…'; }, CREATE_SLOW);
   const title = $('title').value.trim();   // 자르기는 서버가 보안 규칙과 같은 기준으로 한다
-  let saveOff = false, reviewOff = false;
-  try { saveOff = localStorage.getItem(SAVE_KEY) === '0'; reviewOff = localStorage.getItem(REVIEW_KEY) === '0'; } catch (e) {}
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), CREATE_TIMEOUT);
-  let code = null, why = '';
+  const j = await serverCreate('/api/class/create', {title, ...allowPrefs()}, msg, '수업을 만드는 중…');
+  btn.disabled = false;
+  if (!j) return;
+  if (!j.why && /^[0-9]{6}$/.test(j.code || '')) { await openClass(j.code); return; }
+  createFail(msg, '수업 만들기', '수업을', j);
+};
+
+// ── 학기 과목 — 매주 같은 QR (감사 UX-05 ③, B-20) ─────────────────────
+// 왜: 수업 코드는 수업마다 새로 생겨서 QR 을 강의계획서·학습관리시스템(LMS)·단톡방에 미리 올려 둘 수 없었다(강의실에서 새 코드를
+//     다시 나눠 주는 동안 먼저 들어온 학생은 빈 수업에 남았다). 과목을 한 번 만들면 학기 내내 같은 QR(과목 코드 8자리)을 쓰고,
+//     수업마다 [▶ N회차 시작]을 누르면 서버가 새 회차(지금의 6자리 수업 그대로)를 만들어 과목에 이어 붙인다 → 그 QR로 들어온 학생
+//     화면은 저절로 그 회차로 옮겨 간다(class/student.js '학기 과목'). 지난 회차는 끝난 뒤 3일(B-17) 동안 학생 화면 목록에 보인다.
+//  - 과목 문서(courses/{8자리})는 서버만 만들고 고친다(firestore.rules courses). 이 화면은 내 과목 목록을 읽고, 지우기만 직접 한다.
+//  - 한 과목에 진행 중인 회차는 하나만: 지난 회차가 아직 진행 중이면(12시간 안에 시작·일시정지) 끝낼지 묻고, [종료]처럼 끝낸 뒤 새 회차를 만든다
+//    (그 회차를 송출하던 다른 창은 '다른 창에서 종료' 안내와 함께 멈춘다).
+//  - 과목 문서는 마지막 회차를 만든 뒤 180일 지나면 서버가 지운다(개인정보처리방침 4-1) — 시행일(COURSE_FROM) 전에는 만들 수 없다.
+// 이 날이 지나면 COURSE_FROM 확인은 지워도 된다(머지가 늦어지면 서버 CLASS_COURSE_FROM·privacy.html 과 함께 미룬다).
+const COURSE_FROM = Date.UTC(2027, 0, 5, 15);   // = 한국 시각 2027-01-06 0시
+// 진행 중인지는 common.js classOpenNow(보안 규칙 classOpen 과 같은 12시간 기준)
+const roundOf = d => /^[0-9]{8}$/.test(d.course || '') && Number(d.round) > 0 ? Number(d.round) : 0;   // 학기 과목의 몇 회차인지(아니면 0)
+const studentUrl = q => location.origin + location.pathname.replace(/teacher\.html.*$/, '') + 'student.html?' + q;
+let coursesSeq = 0;   // 목록을 두 번 읽는 사이(로그인 직후 + 과목을 만든 뒤) 먼저 시작한 쪽이 늦게 끝나도 새 목록을 덮지 않게
+// want = 방금 서버가 만든 과목 코드: 목록에 아직 없으면 잠깐 뒤 다시 읽는다(두 번까지). Firestore 는 같은 목록을 읽던 중인 앞 요청이
+// 있으면 그 답(과목을 만들기 전)을 함께 줄 수 있다 — 실제 조건 시험(에뮬레이터)에서 로그인하자마자 만들면 새 과목이 안 보였다
+async function loadCourses(want = '', tries = 2) {
+  const who = me, my = ++coursesSeq;
+  if (!who) return;
+  const early = Date.now() < COURSE_FROM;
+  $('btnCourse').disabled = early;
+  $('courseFrom').textContent = early ? ' 학기 과목은 2027년 1월 6일부터 만들 수 있어요.' : '';
+  // 그 전에는 과목이 있을 수 없다(서버가 만들지 않는다) — 읽지 않는다(읽기 비용, 그리고 화면이 보안 규칙보다 먼저 나가는 몇 분 동안 거절 오류도 없게)
+  if (early) { show('courseList', false); return; }
+  let snap;
+  try { snap = await db.collection('courses').where('owner', '==', who.uid).get(); }
+  catch (e) { if (my === coursesSeq) classReport('학기 과목 목록', e); return; }
+  if (me !== who || my !== coursesSeq) return;
+  if (want && tries > 0 && !snap.docs.some(s => s.id === want)) {
+    await new Promise(r => setTimeout(r, 700));
+    if (me === who && my === coursesSeq) return loadCourses(want, tries - 1);
+    return;
+  }
+  const rows = snap.docs.map(s => ({code: s.id, d: s.data() || {}})).sort((a, b) => tsMs(b.d.updatedAt) - tsMs(a.d.updatedAt));
+  const box = $('courseList');
+  box.innerHTML = '';
+  rows.forEach(({code, d}) => {
+    const n = Number(d.round) || 0;
+    const row = document.createElement('div'); row.className = 'past course';
+    const pt = document.createElement('div'); pt.className = 'pt';
+    const name = document.createElement('b'); name.textContent = d.title || '이름 없는 과목';   // 교수님이 쓴 글 → textContent
+    const info = document.createElement('span'); info.className = 'muted';
+    info.textContent = '과목 코드 ' + code + ' · ' + (n ? n + '회차까지 · 마지막 수업 ' + mdKo(tsMs(d.updatedAt)) : '아직 수업 없음');
+    pt.append(name, info);
+    const go = document.createElement('button'); go.className = 'small-btn go'; go.textContent = '▶ ' + (n + 1) + '회차 시작';
+    go.onclick = () => startRound(code, d, go);
+    const qr = document.createElement('button'); qr.className = 'small-btn'; qr.textContent = 'QR·링크';
+    qr.onclick = () => showQr(studentUrl('course=' + code), code, (d.title || '') + ' — 학기 내내 같은 QR');
+    const del = document.createElement('button'); del.className = 'small-btn'; del.textContent = '지우기';
+    del.onclick = () => deleteCourse(code, d, del);
+    row.append(pt, go, qr, del);
+    box.appendChild(row);
+  });
+  show('courseList', rows.length > 0);
+}
+$('btnCourse').onclick = async () => {
+  if (teachOk === false) return notTeacher();
+  if (Date.now() < COURSE_FROM) return;
+  const btn = $('btnCourse'), msg = $('courseMsg');
+  btn.disabled = true;
+  const j = await serverCreate('/api/class/course/create', {title: $('courseTitle').value.trim()}, msg, '과목을 만드는 중…');
+  btn.disabled = false;
+  if (!j) return;
+  if (!j.why && /^[0-9]{8}$/.test(j.code || '')) {
+    $('courseTitle').value = '';
+    msg.textContent = '과목을 만들었어요. [QR·링크]로 QR을 크게 띄우거나 링크를 복사해 강의계획서·LMS에 올려 두세요.';
+    await loadCourses(j.code);
+    return;
+  }
+  createFail(msg, '과목 만들기', '과목을', j);
+};
+// [▶ N회차 시작] — 지난 회차가 아직 진행 중이면 끝낼지 먼저 묻는다(한 과목에 진행 중인 회차는 하나만 — 학생 화면은 새 회차로 옮겨 간다)
+async function startRound(course, d, btn) {
+  if (teachOk === false) return notTeacher();
+  const msg = $('courseMsg');
+  msg.classList.remove('err'); msg.textContent = '';
+  btn.disabled = true;
   try {
-    const res = await fetch(SERVER + '/api/class/create', {
-      method: 'POST', headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await me.getIdToken()},
-      body: JSON.stringify({title, allowSave: !saveOff, allowReview: !reviewOff}), signal: ctl.signal});
-    const j = await res.json().catch(() => ({}));
-    const reason = (j.detail || {}).code || '';
-    if (res.ok && /^[0-9]{6}$/.test(j.code || '')) code = j.code;
-    else if (res.status === 403 && reason === 'NOT_TEACHER') { msg.textContent = ''; notTeacher(); return; }
-    else why = 'HTTP ' + res.status + (reason ? ' ' + reason : '');
-  } catch (e) {
-    why = ctl.signal.aborted ? 'TIMEOUT' : e;
-  } finally { clearTimeout(timer); clearTimeout(slow); btn.disabled = false; }
-  if (code) { msg.textContent = ''; await openClass(code); return; }
-  classReport('수업 만들기', why);
-  msg.classList.add('err');
-  msg.textContent = why === 'TIMEOUT' ? '서버가 답하지 않아요. 잠시 후 다시 눌러 주세요.'
-    : typeof why === 'string' ? '수업을 만들지 못했어요. 잠시 후 다시 눌러 주세요. (' + why + ')'
-    : '수업을 만들지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+    const cur = /^[0-9]{6}$/.test(d.current || '') ? d.current : '';
+    let cd = null;
+    if (cur) { try { cd = (await db.collection('classes').doc(cur).get()).data(); } catch (e) {} }
+    if (cd && classOpenNow(cd) && cd.owner === me.uid) {
+      const rn = roundOf(cd) ? roundOf(cd) + '회차' : '지난 회차';
+      if (!confirm(`${rn}가 아직 끝나지 않았어요.\n${rn}를 끝내고 ${(Number(d.round) || 0) + 1}회차를 시작할까요?\n\n(이 과목 QR로 보던 학생은 새 회차로 저절로 옮겨 가요)`)) return;
+      const end = {status: 'ended', updatedAt: FV.serverTimestamp(), ownerName: FV.delete()};
+      if (Date.now() >= REVIEW_FROM) end.endedAt = FV.serverTimestamp();   // [종료]와 같게 — 끝난 뒤 3일 다시 보기(B-17)
+      try { await db.collection('classes').doc(cur).update(end); }
+      catch (e) {
+        classReport('지난 회차 끝내기', e);
+        msg.classList.add('err'); msg.textContent = '지난 회차를 끝내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+        return;
+      }
+    }
+    const j = await serverCreate('/api/class/create', {course, ...allowPrefs()}, msg, '회차를 만드는 중…');
+    if (!j) return;
+    if (!j.why && /^[0-9]{6}$/.test(j.code || '')) { await openClass(j.code); return; }
+    if (j.reason === 'NO_COURSE') loadCourses();
+    createFail(msg, '회차 만들기', '수업을', j);
+  } finally { btn.disabled = false; }
+}
+async function deleteCourse(code, d, btn) {
+  if (!confirm(`'${d.title || code}' 과목을 지울까요?\n\n지우면 이 과목 QR·코드(${code})로는 더 들어올 수 없어요.\n지금까지의 수업 자막은 수업마다 7일 동안 아래 '지난 수업 자막'에 그대로 있어요.`)) return;
+  btn.disabled = true;
+  try { await db.collection('courses').doc(code).delete(); }
+  catch (e) { classReport('학기 과목 지우기', e); alert('지우지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); btn.disabled = false; return; }
+  await loadCourses();
+}
+// QR 크게 보기(화면에 띄우기) — 수업 화면의 [QR 크게 보기]와 과목 목록의 [QR·링크]가 같이 쓴다. 링크는 복사해 LMS·단톡방에 붙인다
+let qrUrl = '';
+function fillQr(box, url, size) {
+  box.innerHTML = '';
+  new QRCode(box, {text: url, width: size, height: size, correctLevel: QRCode.CorrectLevel.M});
+}
+function showQr(url, code, name) {
+  qrUrl = url;
+  fillQr($('qrFullBox'), url, 900);
+  $('qrFullCode').textContent = code;
+  $('qrFullCode').classList.toggle('long', code.length > 6);
+  $('qrFullName').textContent = name || '';
+  $('qrFullLink').textContent = url;
+  $('btnQrCopy').textContent = '링크 복사';
+  show('qrFull', true);
+}
+$('btnQrCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(qrUrl); $('btnQrCopy').textContent = '복사했어요 ✓'; }
+  catch (e) { $('btnQrCopy').textContent = '복사하지 못했어요 — 아래 주소를 직접 복사해 주세요'; }
 };
 
 // 수업 문서 고치기 — 예전 수업에 저장돼 있던 교수님 이름(ownerName)도 함께 지운다 (감사 SC-03).
@@ -222,25 +374,29 @@ async function openClass(code) {
   // 송출 중(live)으로 남은 수업은 일시정지로 바꾼다 — 이 탭이 송출하다 새로 고쳤거나(창 번호가 같다) 예전 화면이 시작한 수업(번호 없음)이라
   // 지금은 아무도 송출하지 않으므로. 다른 창 번호면 그 창이 아직 송출 중일 수 있어 그대로 둔다(안내는 watchClass, 감사 UX-05 ②)
   if (d.status === 'live' && castMine(d.castTab)) classUpdate({status: 'paused', updatedAt: FV.serverTimestamp()}).catch(e => classReport('상태 변경', e));
-  $('classTitle').textContent = d.title || '';
+  $('classTitle').textContent = roundName(d);
   $('allowSave').checked = d.allowSave !== false;   // 없으면 허용
   $('allowReview').checked = d.allowReview !== false;   // 없으면 허용 (B-17)
   endedMs = tsMs(d.endedAt);
-  $('codeText').textContent = code;
-  const url = location.origin + location.pathname.replace(/teacher\.html.*$/, '') + 'student.html?room=' + code;
+  // 학기 과목의 회차면 QR·코드는 과목 것(학기 내내 같은 QR) — 학생은 그 QR로 들어와 지금 회차로 저절로 옮겨 간다 (감사 B-20)
+  const round = roundOf(d), qcode = round ? d.course : code;
+  $('codeText').textContent = qcode;
+  $('codeText').classList.toggle('long', qcode.length > 6);
+  show('courseNote', round > 0);
+  const url = studentUrl(round ? 'course=' + d.course : 'room=' + code);
   $('joinLink').textContent = url;
-  $('qr').innerHTML = '';
-  new QRCode($('qr'), {text: url, width: 480, height: 480, correctLevel: QRCode.CorrectLevel.M});
-  $('qrFullBox').innerHTML = '';
-  new QRCode($('qrFullBox'), {text: url, width: 900, height: 900, correctLevel: QRCode.CorrectLevel.M});
-  $('qrFullCode').textContent = code;
+  fillQr($('qr'), url, 480);
+  roomQr = [url, qcode, round ? (d.title || '') + ' — 학기 내내 같은 QR' : (d.title || '')];
   showView('vRoom');
   render();
   watchViewers();
   watchStats();
   watchClass();
 }
-$('btnQrFull').onclick = () => show('qrFull', true);
+let roomQr = ['', '', ''];   // 지금 연 수업의 [QR 크게 보기] — 주소·코드·이름
+$('btnQrFull').onclick = () => showQr(...roomQr);
+// 화면에 보이는 수업 이름 — 학기 과목의 회차면 '과목 이름 · N회차'
+function roundName(d) { const r = roundOf(d); return (d.title || '') + (r ? (d.title ? ' · ' : '') + r + '회차' : ''); }
 // 수업 문서의 허용 칸 하나만 바꾸는 스위치 — 고른 값은 이 브라우저에 기억해 다음 수업도 같은 값으로 만든다. 못 바꿨으면 되돌리고 알린다.
 //  · allowSave(학생 자막 저장 허용, 감사 UX-01·B-7): 학생 화면의 [자막 저장] 버튼이 바로 보이거나 숨는다. 교수님 뜻을 따르는 표시일 뿐
 //    보안 장치는 아니다(화면 글자는 베낄 수 있다).
@@ -723,7 +879,7 @@ async function loadPast() {
   rows.forEach(({code, d}) => {
     const row = document.createElement('div'); row.className = 'past';
     const pt = document.createElement('div'); pt.className = 'pt';
-    const name = document.createElement('b'); name.textContent = d.title || '제목 없음';
+    const name = document.createElement('b'); name.textContent = roundName(d) || '제목 없음';   // 학기 과목의 회차면 'N회차'도(B-20)
     const info = document.createElement('span'); info.className = 'muted';
     info.textContent = [tsMs(d.createdAt) ? whenKo(tsMs(d.createdAt)) : '', '코드 ' + code, STATUS_KO[d.status] || ''].filter(Boolean).join(' · ');
     const del = document.createElement('span'); del.className = 'muted'; del.textContent = deleteText(tsMs(d.updatedAt));
@@ -822,7 +978,7 @@ async function openDownload(code) {
   }
   if (my !== dlSeq) return;   // 그사이 창을 닫았거나 다른 수업을 눌렀다
   if (!c) { $('dlInfo').textContent = '이 수업은 이미 지워졌어요. (자막은 7일 동안만 보관돼요)'; return; }
-  const title = c.title || '';
+  const title = roundName(c);   // 학기 과목의 회차면 '과목 이름 · N회차' — 파일 이름에도 회차가 들어간다(B-20)
   if (!list.length) { $('dlInfo').textContent = (title || '제목 없음') + ' · 아직 저장된 자막이 없어요.'; return; }
   const del = deleteText(tsMs(c.updatedAt));
   $('dlInfo').textContent = [title || '제목 없음', segDay(list[0]), '문장 ' + list.length + '개', del].filter(Boolean).join(' · ');

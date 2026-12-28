@@ -62,6 +62,17 @@ body.noko .seg .ko{display:none}
 #endBanner{background:#262b33;padding:14px 16px;text-align:center;font-weight:700;font-size:16px}
 #endBanner #replayText{font-weight:400;font-size:14px;color:var(--sub);margin-top:6px;line-height:1.45}
 #endBanner .endsave{display:block;margin:10px auto 0;background:var(--brand);color:#05140d;border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:16px;min-height:44px}
+#btnRounds{display:block;margin:10px auto 0;background:#323944;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 18px;font-weight:700;font-size:16px;min-height:44px}
+/* 학기 과목 — 진행 중인 회차가 없을 때 (감사 UX-05 ③, B-20) */
+.wtop{display:flex;align-items:center;gap:10px}
+.wtop h2{flex:1}
+#btnLangW{background:#262b33;border:0;border-radius:10px;padding:8px 12px;font-size:15px;min-height:44px;min-width:44px}
+.wtitle{font-size:20px;font-weight:700;margin:14px 0 4px;overflow-wrap:anywhere}
+.wtitle:empty{display:none}
+.wno{font-size:19px;font-weight:700;margin:22px 0 8px;line-height:1.4}
+#wPastBox h3{font-size:16px;margin:30px 0 10px;color:var(--sub)}
+.wpast{display:flex;flex-direction:column;gap:10px}
+.wpast button{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:17px;text-align:start;min-height:44px}
 .pp{margin-top:18px;font-size:13px;color:var(--sub);line-height:1.5}
 .pp a{color:var(--sub)}
 </style>
@@ -71,8 +82,8 @@ body.noko .seg .ko{display:none}
 <!-- 코드 입력 (QR 없이 들어온 경우) -->
 <div id="vCode" class="screen pad hidden">
   <h2>🥟 MANDU Class</h2>
-  <div class="sub">Enter the 6-digit class code · 수업 코드 6자리</div>
-  <input id="codeIn" class="codein" inputmode="numeric" maxlength="6" pattern="[0-9]*" autocomplete="off">
+  <div class="sub">Enter the class code (6 or 8 digits) · 수업 코드 (6자리 또는 8자리)</div>
+  <input id="codeIn" class="codein" inputmode="numeric" maxlength="8" pattern="[0-9]*" autocomplete="off">
   <button class="btn" id="btnJoin">Join</button>
   <div class="sub" id="codeErr" style="margin-top:12px;color:var(--live)" role="alert" dir="auto"></div>
 </div>
@@ -97,7 +108,7 @@ body.noko .seg .ko{display:none}
   <div id="netBanner" class="hidden" role="status" dir="auto"></div>
   <!-- 늦게 온 학생 보충 번역 (감사 UX-02, B-15): 번역 안 된 문장이 3개 이상일 때만 보인다. 글자는 student.js 가 넣는다 -->
   <div id="cuBar" class="hidden"><button id="btnCu" dir="auto"></button><div id="cuMsg" role="status" dir="auto"></div></div>
-  <div id="endBanner" class="hidden"><div id="endText"></div><div id="replayText" class="hidden" dir="auto"></div><button id="btnSaveEnd" class="endsave hidden"></button></div>
+  <div id="endBanner" class="hidden"><div id="endText"></div><div id="replayText" class="hidden" dir="auto"></div><button id="btnSaveEnd" class="endsave hidden"></button><button id="btnRounds" class="hidden" dir="auto"></button></div>
   <div id="subs">
     <div id="empty"></div>
     <div id="list" aria-live="polite"></div>
@@ -106,7 +117,20 @@ body.noko .seg .ko{display:none}
   <button id="toLatest" class="hidden"></button>
 </div>
 
-<script src="common.js?v=2"></script>
-<script src="student.js?v=4"></script>
+<!-- 학기 과목 — 과목 QR(?course=)로 들어왔는데 진행 중인 회차가 없을 때 (감사 UX-05 ③, B-20). 교수님이 회차를 시작하면 저절로 자막 화면으로.
+     글자는 student.js 가 학생 언어로 넣는다(과목 이름은 교수님이 쓴 글 → textContent) -->
+<div id="vWait" class="screen pad hidden">
+  <div class="wtop"><h2>🥟 MANDU Class</h2><button id="btnLangW"></button></div>
+  <div class="wtitle" id="wTitle" dir="auto"></div>
+  <div class="wno" id="wNo" role="status" dir="auto"></div>
+  <div class="sub" id="wAuto" dir="auto"></div>
+  <div id="wPastBox" class="hidden">
+    <h3 id="wPastH" dir="auto"></h3>
+    <div class="wpast" id="wPast"></div>
+  </div>
+</div>
+
+<script src="common.js?v=3"></script>
+<script src="student.js?v=5"></script>
 </body>
 </html>

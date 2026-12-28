@@ -93,6 +93,10 @@
   // 서버가 쓴 것처럼 넣기(화면이 쓴 기록 __FAKE_FB_WRITES 에는 남기지 않는다) — 수업 만들기는 서버가 한다(감사 SC-02)
   window.__FAKE_FB_SERVER_WRITE = (path, data) => { docs.set(path, revive(data)); notify(path); };
   const parentOf = path => path.split('/').slice(0, -1).join('/');
+  // 검사가 고른 문서·목록은 답을 늦게 준다(window.__FAKE_FB_SLOW = {re, ms, n, alone} — n 이 있으면 처음 n번만). 진짜 Firestore 는 휴대폰에 받아 둔
+  // 문서를 먼저, 처음 보는 문서는 서버에서 늦게 준다 — 답이 오는 차례에 기대는 코드를 잡으려고(만두 클래스 학기 과목, 감사 B-20)
+  const inflight = new Map();   // 늦게 답하는 중인 목록 읽기(조건 → 답)
+  const isSlow = p => { const w = window.__FAKE_FB_SLOW; if (!w || !new RegExp(w.re).test(p)) return false; return w.n == null || w.n-- > 0; };
   const notify = path => later(() => listeners.forEach(l => { if (l.path === path || l.path === parentOf(path)) l.fire(); }));
 
   const field = (d, f) => f.split('.').reduce((o, k) => o == null ? undefined : o[k], d);
@@ -147,7 +151,19 @@
       orderBy: (f, dir) => query(coll, wheres, [...orders, [f, dir || 'asc']], lim),
       limit: n => query(coll, wheres, orders, n),
       limitToLast: n => query(coll, wheres, orders, -n),
-      get: () => new Promise((res, rej) => later(() => failGet.has(coll) ? rej(fbErr('permission-denied')) : res(snapOf(run())))),
+      get: () => {
+        // 늦게 답하는 목록은 물어본 때의 답을 준다(그 사이에 생긴 문서는 안 보인다). 그동안 같은 조건으로 또 읽으면 같은 답 —
+        // 진짜 Firestore 도 같은 목록을 읽던 중인 앞 요청이 있으면 그 답을 함께 준다
+        const key = coll + JSON.stringify([wheres, orders, lim]);
+        if (inflight.has(key)) return inflight.get(key);
+        if (!failGet.has(coll) && isSlow(coll)) {
+          const then = run(), alone = window.__FAKE_FB_SLOW.alone;   // alone: 같이 주지 않는다(뒤에 읽은 것이 먼저 끝난다)
+          const p = new Promise(res => setTimeout(() => { if (!alone) inflight.delete(key); res(snapOf(then)); }, window.__FAKE_FB_SLOW.ms));
+          if (!alone) inflight.set(key, p);
+          return p;
+        }
+        return new Promise((res, rej) => later(() => failGet.has(coll) ? rej(fbErr('permission-denied')) : res(snapOf(run()))));
+      },
       onSnapshot(...args) {
         const { next, error } = observer(args);
         let prev = null;   // 지난번에 보낸 문서 [경로, 내용 글]
@@ -226,7 +242,7 @@
       onSnapshot(...args) {
         const { next, error } = observer(args);
         const l = { path, fire() { if (failGet.has(path)) { error && error(fbErr('permission-denied')); return; } next(docSnap(path)); } };
-        listeners.add(l); later(() => listeners.has(l) && l.fire());
+        listeners.add(l); (isSlow(path) ? f => setTimeout(f, window.__FAKE_FB_SLOW.ms) : later)(() => listeners.has(l) && l.fire());
         return () => listeners.delete(l);
       },
     };
