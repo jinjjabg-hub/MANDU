@@ -314,8 +314,17 @@ function whenText(ms) {
 function renderStatus() {
   const st = $('status');
   st.className = 'st' + (status === 'live' ? ' live' : '');
-  st.textContent = (status === 'live' ? '🔴 LIVE' : status === 'paused' ? '⏸ ' + tt('pause') : status === 'ended' ? '■ ' + tt('end') : '… ' + tt('wait'))
-    + (course && classRound ? ' · ' + tt('round').replace('{n}', String(classRound)) : '');   // 학기 과목: 몇 회차인지(B-20)
+  const main = document.createElement('span');
+  main.textContent = status === 'live' ? '🔴 LIVE' : status === 'paused' ? '⏸ ' + tt('pause') : status === 'ended' ? '■ ' + tt('end') : '… ' + tt('wait');
+  st.textContent = '';
+  st.appendChild(main);
+  // 학기 과목: 몇 회차인지(B-20) — 둘째 줄에 따로(좁은 휴대폰에서 'LIVE · Ses…'처럼 잘리지 않게). ' · '는 화면에선 숨기고 글자로는 남긴다
+  if (course && classRound) {
+    const rd = document.createElement('span'); rd.className = 'rd';
+    const sep = document.createElement('span'); sep.className = 'sep'; sep.textContent = ' · ';
+    rd.append(sep, tt('round').replace('{n}', String(classRound)));
+    st.appendChild(rd);
+  }
   // 자막이 아직 없을 때의 안내 (감사 UX-06): 일시정지 중에 '수업 시작을 기다리고 있어요'가 보이지 않게.
   // 끝난 수업은 아래 '수업이 끝났어요' 띠가 알려 준다
   $('empty').textContent = status === 'paused' ? '⏸ ' + tt('pause') : status === 'ended' ? '' : tt('wait');

@@ -34,7 +34,10 @@ h2{font-size:22px;margin:8px 0 4px}
 .btn{background:var(--brand);color:#05140d;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:700;width:100%}
 /* 자막 화면 */
 .bar{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.bar .st{flex:1;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .st{flex:1;min-width:0;font-size:14px;font-weight:700;line-height:1.25;overflow:hidden}
+.bar .st>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .st .rd{font-size:12px;font-weight:600;color:var(--sub)}   /* 학기 과목의 회차(B-20) — 상태 아래 둘째 줄 */
+.bar .st .rd .sep{display:none}
 .bar .st.live{color:var(--live)}
 .bar button{background:#262b33;border:0;border-radius:10px;padding:8px 12px;font-size:15px;min-height:44px;min-width:44px}   /* 손가락으로 누르기 쉬운 44px 이상 (감사 UX-03) */
 .bar button.on{background:#17352a;color:var(--brand)}
