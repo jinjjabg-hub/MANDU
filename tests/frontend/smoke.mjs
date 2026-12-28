@@ -1,11 +1,12 @@
 // 앱 화면 브라우저 검사 — 실제 브라우저(Chromium)로 첫 화면들을 열어 오류 없이 뜨는지 본다.
 // 사용: (tests/frontend 에서) npm install && npx playwright install chromium && node smoke.mjs
-//       node smoke.mjs app / node smoke.mjs class — 메신저 앱만 / 만두 클래스만 (만두 클래스는 인터넷 없이도 돈다)
+//       node smoke.mjs app / talk / class — 메신저 앱만 / 마주보기 통역만 / 만두 클래스만 (통역과 클래스는 인터넷 없이도 돈다)
 // 메신저 앱: 첫 화면들은 진짜 Firebase 로(서버 연결 오류(네트워크·CORS)는 환경 탓이라 무시한다),
 //           앱이 못 뜰 때의 복구 화면은 파일을 일부러 끊어 보고(BOOT_CASES, 감사 ST-02),
 //           로그인한 뒤 메시지 보내기(MSG_CASES, 감사 ST-01·PF-01)와 손님 링크로 못 들어갈 때(GUEST_CASES, 감사 ST-03),
 //           작은 휴대폰에서 첫 화면들의 단추를 손가락·키보드로 다 누를 수 있는지(PHONE_CASES, 감사 UX-01),
 //           서버가 잠들어 있을 때 다시 깨우고 이유를 알리는지(NAP_CASES)는 가짜 Firebase(fake-firebase.js)로 본다.
+// 마주보기 통역(talk/): 가짜 Firebase·가짜 마이크로 말하기 → 번역 → 읽어 주기, 서버가 잠들어 있을 때, 인터넷이 끊겼을 때(TALK_CASES).
 // 만두 클래스(class/): 진짜 Firebase·서버 대신 가짜(fake-firebase.js)를 넣어 로그인 뒤 화면까지 본다 — 맨 아래.
 import http from 'http';
 import fs from 'fs';
@@ -25,7 +26,7 @@ const server = http.createServer((req, res) => {
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${server.address().port}`;
-const ONLY = process.argv[2];   // 'app' 또는 'class'
+const only = k => !process.argv[2] || process.argv[2] === k;   // 'app' · 'talk' · 'class'
 
 const CASES = [
   { name: '첫 방문 → 바로 로그인 화면(소개 화면 없음)', path: '/', expect: 'login-screen' },
@@ -47,7 +48,7 @@ const IGNORE = /net::ERR|Failed to load resource|CORS policy|ERR_NAME_NOT_RESOLV
 
 const browser = await chromium.launch();
 let failed = 0;
-for (const c of ONLY === 'class' ? [] : CASES) {
+for (const c of only('app') ? CASES : []) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errs = [], missing = [];
@@ -198,7 +199,7 @@ const BOOT_CASES = [
       if (await page.$('#boot-fail')) throw new Error('앱이 떴는데 복구 화면이 남아 있음');
     } },
 ];
-await Promise.all((ONLY === 'class' ? [] : BOOT_CASES).map(async c => {
+await Promise.all((only('app') ? BOOT_CASES : []).map(async c => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block' });
   const page = await ctx.newPage(), st = { again: [], reports: [], open: () => {} }, count = {}, gate = new Promise(r => { st.open = r; });
   if (c.clock) await page.clock.install();
@@ -220,7 +221,7 @@ await Promise.all((ONLY === 'class' ? [] : BOOT_CASES).map(async c => {
 // ── 새 버전이 나온 직후 (감사 ST-02) ─────────────────────────────────
 // 브라우저는 받은 파일을 10분쯤 그대로 다시 쓴다(GitHub Pages 의 max-age=600). 그 사이에 새 버전이 나와도
 // 서비스 워커(sw.js)가 오프라인용으로 저장하는 파일은 모두 새 것이어야 한다 — 파일 내용 대신 '예전'·'새' 글자만 주는 작은 서버로 본다
-if (ONLY !== 'class') {
+if (only('app')) {
   let ver = '예전', why = '';
   const site = http.createServer((req, res) => {
     const isSw = req.url.split('?')[0] === '/sw.js';
@@ -984,9 +985,116 @@ const PHONE_CASES = [
       await page.evaluate(() => { show('id-screen'); document.getElementById('id-confirm-btn').disabled = false; }); await canUseAll(page, 'id-screen', 3);
     } },
 ];
+
+// ── 마주보기 통역(talk/): 폰 하나를 사이에 두고 말하는 화면 ──────────────────
+// 가짜 마이크: 마이크 단추를 누르고 → 말하고 → 말이 끝나면 화면이 번역을 부탁한다. 읽어 준 소리는 __spoken 에 남는다(끊음 = 읽던 것을 멈춤)
+const TALK = { app: true, path: '/talk/index.html', allowConsole: NAP_LOG,
+  init: () => {
+    sessionStorage.setItem('talk_picked', '1');   // 처음 한 번 묻는 '상대방 언어 고르기'는 건너뛴다
+    window.SpeechRecognition = class { start() { window.__mic = this; } stop() { this.onend(); } };
+    window.__spoken = []; Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [], cancel() { if (__spoken.length) __spoken.push('끊음'); }, speak(u) { __spoken.push(u.text); } } });
+  },
+  reply: (p, body) => { if (p !== '/api/translate') return null; const q = JSON.parse(body); return { status: 200, body: { translated: `[${q.target}] ${q.text}` } }; } };
+async function openTalk(page) {
+  await page.waitForSelector('#gate:not(.hidden)', { timeout: 8000 }).catch(() => { throw new Error('로그인 전인데 로그인 안내가 안 뜸'); });
+  await page.evaluate(() => auth.signInWithEmailAndPassword('me@example.com', 'test-password'));
+  await page.waitForFunction(() => document.getElementById('gate').classList.contains('hidden'), null, { timeout: 8000 });
+}
+const speakTo = async (page, side, text) => { await page.click('#mic' + side); await page.evaluate(t => { const r = [{ transcript: t }]; r.isFinal = true; __mic.onresult({ results: [r] }); __mic.onend(); }, text); };
+// 두 쪽에 보이는 것 — 아래(나) ‖ 위(상대)
+const talkSees = page => page.evaluate(() => ['A', 'B'].map(s => [...document.querySelectorAll(`#log${s} .msg`)].map(e => [...e.children].map(x => x.textContent).filter(Boolean).join(' / ')).join(' | ')).join(' ‖ '));
+const talkToast = page => page.evaluate(() => { const t = document.getElementById('toast'); return t.classList.contains('hidden') ? '' : t.textContent; });
+const trCalls = srv => srv.calls.filter(x => x.startsWith('/api/translate ')).length;
+const NAP_EN = 'Getting the translation ready. The first time takes about a minute';
+const TALK_CASES = [
+  { ...TALK, name: '마주보기 통역: 말하면 상대 쪽에 번역이 보이고 읽어 줌 · 번갈아 말하기 · 연 사람 세기',
+    async run(page, srv) {
+      await openTalk(page);
+      await speakTo(page, 'A', '몇 분이세요?');
+      await page.waitForFunction(() => __spoken.length === 1, null, { timeout: 8000 }).catch(async () => { throw new Error(`말했는데 번역을 읽어 주지 않음 — 화면 "${await talkSees(page)}"`); });
+      same2(await talkSees(page), '몇 분이세요? / [en] 몇 분이세요? ‖ [en] 몇 분이세요? / 몇 분이세요?', '두 쪽 화면');
+      await speakTo(page, 'B', 'Two, please');
+      await page.waitForFunction(() => __spoken.filter(x => x !== '끊음').length === 2, null, { timeout: 8000 });
+      same2(await page.evaluate(() => __spoken.filter(x => x !== '끊음').join()), '[en] 몇 분이세요?,[ko] Two, please', '읽어 준 것');
+      const q = JSON.parse(srv.calls.filter(x => x.startsWith('/api/translate '))[1].slice(15));
+      same2([q.src, q.target, q.source, q.context.join()].join(), 'en,ko,talk,몇 분이세요?', '서버에 보낸 번역 요청');
+      await page.waitForTimeout(4500);
+      expect(counted(srv).includes('talk_open:1'), `보낸 횟수 "${counted(srv)}" (기대: 화면을 연 사람 talk_open)`);
+    } },
+  { ...TALK, name: '마주보기 통역: 켜 둔 채 쉬는 동안 잠든 서버가 거절해도 → 두 사람 말로 이유를 알리고, 깨어나면 저절로 번역·차례로 읽어 줌', clock: true,
+    async run(page, srv) {
+      await openTalk(page); await pass(page, 6);
+      await page.clock.fastForward(30 * 60000); srv.nap = 'refuse'; srv.calls.length = 0;   // 테이블에 켜 둔 채 30분 → 다음 손님
+      await speakTo(page, 'A', '몇 분이세요?');
+      await pass(page, 4); same2(await talkSees(page), '몇 분이세요? / 번역 중… ‖ Translating…', '4초 뒤 화면');
+      expect(!(await talkToast(page)), `기다리는 중인데 알림창 "${await talkToast(page)}"`);
+      await pass(page, 5); same2(await talkSees(page), `몇 분이세요? / ${NAP_TEXT} ‖ ${NAP_EN}`, '9초 뒤 화면');
+      await speakTo(page, 'B', 'Hello?');
+      await pass(page, 40); same2(await talkSees(page), `몇 분이세요? / ${NAP_TEXT} | 번역 중… ‖ ${NAP_EN} | Hello? / Translating…`, '손님도 말한 뒤 화면(이유는 한 곳에만)');
+      const calls = ['/api/ping', '/api/translate'].map(p => napCalls(srv, p));
+      expect(calls[0] >= 4 && calls[0] <= 8 && calls[1] === 2, `49초 동안 자는 서버를 부른 횟수: 깨우기 ${calls[0]}·번역 ${calls[1]} (기대: 깨우기 4~8번, 번역은 말한 횟수 2번)`);
+      srv.wake(); await pass(page, 34);
+      same2(await talkSees(page), '몇 분이세요? / [en] 몇 분이세요? | [ko] Hello? / Hello? ‖ [en] 몇 분이세요? / 몇 분이세요? | Hello? / [ko] Hello?', '서버가 깨어난 뒤 화면');
+      expect(!(await page.$('.msg.nap, .msg.wait')), '번역이 왔는데 기다리는 모양이 남음');
+      same2(await page.evaluate(() => [...__spoken].sort().join()), '[en] 몇 분이세요?,[ko] Hello?', '읽어 준 것(한꺼번에 와도 서로 끊지 않음)');
+      expect(trCalls(srv) === 2, `깨어난 뒤 번역 요청 ${trCalls(srv)}번 (기대: 2번 — 더 보내면 글자가 두 번 차감됨)`);
+      const got = counted(srv);
+      expect(/wait_m_all:1/.test(got) && /wait_m_slow:2/.test(got) && /wait_m_long:2/.test(got) && /wake_refused:1/.test(got) && !/fail/.test(got), `운영자 화면으로 보낸 횟수 "${got}"`);
+    } },
+  { ...TALK, name: '마주보기 통역: 서버가 끝내 안 깨어나면 → 2분 뒤 바른 이유와 [↻], 누르면 다시 말하지 않아도 번역됨', clock: true, nap: 'refuse',
+    async run(page, srv) {
+      await openTalk(page); await speakTo(page, 'B', 'Two, please');
+      await pass(page, 122);
+      same2(await talkSees(page), " ‖ Two, please / ↻ Couldn't translate. Please try again", '2분 뒤 화면');
+      expect(/서버가 아직 준비되지/.test(await talkToast(page)), `알림창 "${await talkToast(page)}" (기대: 인터넷이 아니라 서버가 준비되지 않았다는 말)`);
+      const b = await page.locator('.again').evaluate(e => ({ tag: e.tagName, h: e.offsetHeight }));
+      expect(b.tag === 'BUTTON' && b.h >= 44, `다시 번역 단추 ${JSON.stringify(b)} (기대: 진짜 단추, 높이 44px 이상)`);
+      srv.wake(); await page.click('.again'); await pass(page, 40);
+      same2(await talkSees(page), '[ko] Two, please / Two, please ‖ Two, please / [ko] Two, please', '[↻]를 누른 뒤 화면');
+      const got = counted(srv);
+      expect(/wait_m_fail:1/.test(got) && /wake_fail:1/.test(got) && /talk_tr_fail:1/.test(got), `운영자 화면으로 보낸 횟수 "${got}" (기대: 끝내 못 받음·못 깨움이 1번씩)`);
+    } },
+  { ...TALK, name: '마주보기 통역: 인터넷이 정말 끊기면 → 서버 탓을 하지 않고 바로 인터넷을 확인하라고 알림 · 이어지면 [↻]로 번역', clock: true,
+    async run(page, srv) {
+      await openTalk(page); await pass(page, 6); srv.down = true;
+      await speakTo(page, 'A', '몇 분이세요?'); await pass(page, 5);
+      same2(await talkSees(page), '몇 분이세요? / ↻ 번역하지 못했어요. 다시 해 주세요 ‖ ', '5초 뒤 화면');
+      expect(/인터넷 연결/.test(await talkToast(page)), `알림창 "${await talkToast(page)}" (기대: 인터넷 연결을 확인하라는 말)`);
+      srv.down = false; await page.click('.again'); await pass(page, 2);
+      same2(await talkSees(page), '몇 분이세요? / [en] 몇 분이세요? ‖ [en] 몇 분이세요? / 몇 분이세요?', '이어진 뒤 [↻]를 누른 화면');
+      await pass(page, 5); expect(!/wait_m_slow|wake_/.test(counted(srv)), `인터넷 문제인데 잠든 서버로 셈: "${counted(srv)}"`);
+    } },
+  { ...TALK, name: '마주보기 통역: 기다리는 동안 대화를 지우면(다음 손님) → 지난 손님의 말을 보여 주거나 읽어 주지 않음', clock: true, nap: 'hold',
+    async run(page, srv) {
+      page.on('dialog', d => d.accept());
+      await openTalk(page); await speakTo(page, 'A', '몇 분이세요?'); await pass(page, 9);
+      same2(await talkSees(page), `몇 분이세요? / ${NAP_TEXT} ‖ ${NAP_EN}`, '9초 뒤 화면');
+      await page.click('#btnClear'); await page.click('#pickGrid button:has-text("日本語")');
+      srv.wake(); await pass(page, 8);
+      same2(await talkSees(page), ' ‖ ', '지운 뒤 화면'); same2(await page.evaluate(() => __spoken.join()), '', '읽어 준 것');
+      await speakTo(page, 'A', '어서 오세요'); await pass(page, 2);
+      same2(await talkSees(page), '어서 오세요 / [ja] 어서 오세요 ‖ [ja] 어서 오세요 / 어서 오세요', '다음 손님에게 말한 화면');
+      const q = JSON.parse(srv.calls.filter(x => x.startsWith('/api/translate ')).pop().slice(15));
+      expect(!q.context.length, `다음 손님의 번역에 지난 손님의 말을 함께 보냄: ${q.context}`);
+    } },
+  { ...TALK, name: '마주보기 통역: 작은 휴대폰에서 기다리는 이유와 [↻] 단추가 25개 언어 모두 잘리지 않음', device: { viewport: { width: 360, height: 640 } },
+    async run(page) {
+      await openTalk(page);
+      const cut = await page.evaluate(() => Object.keys(LANGS).flatMap(L => ['nap', 'fail'].flatMap(k => {
+        const log = document.getElementById('logB'); log.innerHTML = ''; side.B.lang = L; paintAll();
+        const line = k === 'nap' ? addLine('B', 'them', tx(L, 'nap'), '') : addLine('B', 'me', 'Two, please', '');
+        if (k === 'nap') line.el.classList.add('wait', 'nap');
+        else { const b = document.createElement('button'); b.className = 'again'; b.textContent = '↻ ' + tx(L, 'fail'); line.small.append(b); }
+        const a = log.getBoundingClientRect(), r = line.el.getBoundingClientRect(), over = Math.max(a.top - r.top, r.bottom - a.bottom, a.left - r.left, r.right - a.right, log.scrollHeight - log.clientHeight);
+        return !tx(L, k) ? [`${L} ${k} 문구 없음`] : over > 1 ? [`${L} ${k} ${Math.round(over)}px`] : [];
+      })));
+      expect(!cut.length, `화면 밖으로 잘리거나 문구가 없음: ${cut.join(', ')}`);
+    } },
+];
+
 function same2(got, want, what) { expect(got === want, `${what} "${got}" (기대: "${want}")`); }
 
-for (const c of [...(ONLY === 'class' ? [] : [...MSG_CASES, ...GUEST_CASES, ...NAP_CASES, ...PHONE_CASES]), ...(ONLY === 'app' ? [] : CLASS_CASES)]) {
+for (const c of [...(only('app') ? [...MSG_CASES, ...GUEST_CASES, ...NAP_CASES, ...PHONE_CASES] : []), ...(only('talk') ? TALK_CASES : []), ...(only('class') ? CLASS_CASES : [])]) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block', ...c.device });
   const page = await ctx.newPage();
   const errs = [], missing = [], strange = [], reports = [];
@@ -1049,7 +1157,7 @@ for (const c of [...(ONLY === 'class' ? [] : [...MSG_CASES, ...GUEST_CASES, ...N
           body: JSON.stringify({ translated: todo.length, missing: 0, more: false, capped: false, busy: false }) });
       }
       if (srv.down) return route.abort();
-      const r = c.reply && c.reply(u.pathname);
+      const r = c.reply && c.reply(u.pathname, route.request().postData());
       if (r) return route.fulfill({ status: r.status, contentType: 'application/json', body: JSON.stringify(r.body), headers: CORS });
       const ok = c.app || ['/api/ping', '/api/class/can-teach', '/api/errors/report', '/api/class/create', '/api/class/catchup'].includes(u.pathname);
       if (!ok) strange.push(u.pathname);

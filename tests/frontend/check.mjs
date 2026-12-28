@@ -11,10 +11,10 @@
 //  8) 비밀 키(유료 API 키 등)가 저장소 파일에 들어간 곳, 브라우저가 구글 번역·사진 API를 직접 부르는 곳
 //  9) i18n/ 폴더(앱이 받는 언어 파일)가 원본 i18n.js 와 같은지 — 다르면 i18n-build.mjs 를 안 돌린 것
 // 11) 메시지 공감 이모지 목록이 앱(js/reactions.js)과 보안 규칙(firestore.rules)에서 같은지
-// 10) 번역 언어 목록이 곳마다 같은지 — 언어 선택 상자 5곳, 휴대폰 언어 감지(i18n.js), 한 화면으로 대화 단추 글자(js/one-screen.js), 링크 미리보기·소개 홈페이지의 "N개 언어"
+// 10) 번역 언어 목록이 곳마다 같은지 — 언어 선택 상자 5곳, 휴대폰 언어 감지(i18n.js), 한 화면으로 대화 단추 글자(js/one-screen.js), 마주보기 통역(talk/)의 언어·문구, 링크 미리보기·소개 홈페이지의 "N개 언어"
 // 11) 만두 클래스 번역 언어 목록이 학생 화면·교수님 화면·보안 규칙에서 같은지, 학생 화면 문구(T)가 언어마다 다 있는지 (감사 CQ-01),
 //     끝난 수업 다시 보기 기간이 화면(class/common.js REVIEW_DAYS)과 보안 규칙(classReplay)에서 같은지 (감사 UX-01, B-17)
-// 12) 만두 클래스 두 화면(class/teacher.html·student.html)이 불러오는 파일: 있는지·?v= 표시, 문법, 없는 함수·변수,
+// 12) 앱과 따로 여는 화면 — 만두 클래스 두 화면(class/teacher.html·student.html)과 마주보기 통역(talk/index.html)이 불러오는 파일: 있는지·?v= 표시, 문법, 없는 함수·변수,
 //     같은 이름을 두 파일에서 만든 곳(화면 코드 전체가 멈춘다), 사람이 쓴 값(수업 이름·자막 등)을 innerHTML 로 넣는 곳 (감사 CQ-02·AR-01)
 // 13) 필수 라이브러리(lib/: Firebase·QR)가 받은 그대로인지, 화면마다 같은 Firebase 버전을 쓰는지, 앱이 뜨는 데 필요한 파일을 바깥 서버에서 받지 않는지 (감사 ST-02)
 // 14) 첫 화면들(언어 고르기~손님)에 키보드로 갈 수 없는 가짜 단추(글자에 onclick 만 붙인 것)가 없는지 (감사 UX-01)
@@ -332,6 +332,23 @@ function stripEsc(line) {
     if (d) bad('언어 목록', `js/one-screen.js ONE_T 의 언어가 #my-lang 과 달라요(${d}) — 단추 글자 4개를 그 언어로 넣으세요`);
     for (const l in T) if (T[l].length !== 4 || T[l].some(x => !String(x || '').trim())) bad('언어 목록', `js/one-screen.js ONE_T.${l} 는 글자 4개가 모두 있어야 해요`);
   }
+  // 마주보기 통역(talk/)은 앱 파일을 불러오지 않아 언어 목록(LANGS)과 문구(S)를 따로 갖고 있다. 빠지면 그 언어를 고를 수 없거나 손님에게 영어·빈칸으로 나온다
+  const talk = fs.readFileSync(path.join(ROOT, 'talk/index.html'), 'utf8');
+  const [TL, TS, TK] = ['LANGS', 'S', 'K'].map(name => {
+    const head = `const ${name} = `, at = talk.indexOf(head);
+    try { const n = acorn.parseExpressionAt(talk, at + head.length, { ecmaVersion: 'latest' }); if (at >= 0) return new Function('return ' + talk.slice(n.start, n.end))(); } catch (e) { /* 아래에서 알린다 */ }
+    bad('언어 목록', `talk/index.html 의 ${name} 를 읽지 못했어요`); return null;
+  });
+  if (TL && TS && TK) {
+    for (const [name, o] of [['LANGS', TL], ['S', TS]]) {
+      const d = diff(Object.keys(o), base);
+      if (d) bad('언어 목록', `talk/index.html ${name} 의 언어가 #my-lang 과 달라요(${d}) — 마주보기 통역에도 같이 넣으세요`);
+    }
+    for (const l in TS) {
+      const miss = Object.keys(TK).filter(k => !String(TS[l][TK[k]] || '').trim());
+      if (miss.length || TS[l].length !== Object.keys(TK).length) bad('언어 목록', `talk/index.html S.${l} 의 문구는 ${Object.keys(TK).length}개여야 해요(지금 ${TS[l].length}개${miss.length ? ', 빠진 것 ' + miss.join(',') : ''})`);
+    }
+  }
   // 소개 문구의 언어 개수. 10 이상인 숫자만 본다 — "영어·일본어 2개 언어", "7개 언어로 대화했어요" 같은 예시는 지원 언어 수가 아니다
   for (const f of ['index.html', 'home/index.html']) {
     const raw = f === 'index.html' ? html : fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -370,13 +387,14 @@ function stripEsc(line) {
   if (Object.keys(versions).length !== 1) bad(K, `Firebase 버전이 화면마다 달라요: ${Object.entries(versions).map(([v, p]) => v + ' (' + [...p].join(', ') + ')').join(' / ')}`);
 }
 
-// ── 만두 클래스 두 화면이 불러오는 스크립트를 화면마다 문서 순서대로 (11·12 가 같이 쓴다, 감사 CQ-02·AR-01, B-12) ──
-// 두 화면은 앱(index.html)과 따로 열리고 서로 전역 이름을 나누지 않는다 → 앱과 섞지 않고 화면마다 따로 모은다.
+// ── 만두 클래스 두 화면과 마주보기 통역이 불러오는 스크립트를 화면마다 문서 순서대로 (11·12 가 같이 쓴다, 감사 CQ-02·AR-01, B-12) ──
+// 이 화면들은 앱(index.html)과 따로 열리고 서로 전역 이름을 나누지 않는다 → 앱과 섞지 않고 화면마다 따로 모은다.
 // 라이브러리(lib/ 의 Firebase·QR, 바깥의 Sentry)는 파일 대신 12) 의 전역 이름으로 처리한다.
 const CLASS_PAGES = ['class/teacher.html', 'class/student.html'];
+const OWN_PAGES = [...CLASS_PAGES, 'talk/index.html'];
 const classScripts = {};   // 화면 → [{name, code, lineOffset, src?}]
 const classHtml = {};
-for (const page of CLASS_PAGES) {
+for (const page of OWN_PAGES) {
   const text = classHtml[page] = fs.readFileSync(path.join(ROOT, page), 'utf8');
   const list = classScripts[page] = [];
   for (const mm of text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
@@ -492,16 +510,16 @@ for (const f of fs.readdirSync(path.join(ROOT, 'class')).filter(f => f.endsWith(
   }
 }
 
-// 12) 만두 클래스 두 화면의 스크립트 (감사 CQ-02·AR-01, B-12) — 앱과 같은 기준으로 문법, 없는 함수·변수, innerHTML.
+// 12) 만두 클래스 두 화면과 마주보기 통역의 스크립트 (감사 CQ-02·AR-01, B-12) — 앱과 같은 기준으로 문법, 없는 함수·변수, innerHTML.
 //     화면마다 불러오는 순서대로 이어 붙여 본다: 화면 파일이 common.js 의 이름($·show 등)을 쓰는 것은 괜찮고, 다른 화면에만 있는
 //     함수를 쓰면 '없는 이름'이 된다. 같은 이름을 두 파일에서 만들면(예: common.js 와 student.js 에 모두 const $) 브라우저는
 //     뒤 파일 전체를 실행하지 않는다 → 그 화면이 멈추므로 같이 잡는다.
 {
-  // 사람이 쓴 값: 수업 이름·자막(한국어·번역·말하는 중 글)·교수님 계정 이름·입력창 값. 화면에 넣을 때는 textContent 로
+  // 사람이 쓴 값: 수업 이름·자막(한국어·번역·말하는 중 글)·교수님 계정 이름·입력창 값·통역에서 말한 글. 화면에 넣을 때는 textContent 로
   const FIELDS = /\.(title|ko|tr|text|displayName|ownerName|value)\b/;
-  const NAMES = 'title|classTitle|text|liveText|lastLiveShown|interim|showT';
-  const VARS = new RegExp(`\\$\\{[^}]*\\b(${NAMES})\\b[^}]*\\}|\\+\\s*(${NAMES})\\b|\\b(${NAMES})\\s*\\+`);
-  for (const page of CLASS_PAGES) {
+  const NAMES = 'title|classTitle|text|liveText|lastLiveShown|interim|showT|out|big|small|finalText|lastSeen';
+  const VARS = new RegExp(`\\$\\{[^}]*\\b(${NAMES})\\b[^}]*\\}|(?:\\+|HTML\\s*=)\\s*(${NAMES})\\b|\\b(${NAMES})\\s*\\+`);
+  for (const page of OWN_PAGES) {
     const list = classScripts[page];
     let parsed = true;
     for (const s of list) {
@@ -521,7 +539,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'class')).filter(f => f.endsWith(
     for (const r of linter.verify(joined, [{ languageOptions: { ecmaVersion: 'latest', sourceType: 'script', globals: { ...globals.browser, ...libs } }, rules: { 'no-undef': 'error' } }])) {
       const [i, line] = map[r.line - 1] || [0, r.line];
       const where = `${list[i].name} ${line + list[i].lineOffset}줄`;
-      if (r.fatal) bad('만두 클래스', `${page}: ${where} — ${r.message.replace(/^Parsing error: /, '')} → 이 파일 코드 전체가 돌지 않아요(앞 파일, 특히 common.js 에 같은 이름이 있는지 보세요)`);
+      if (r.fatal) bad('문법', `${page}: ${where} — ${r.message.replace(/^Parsing error: /, '')} → 이 파일 코드 전체가 돌지 않아요(앞 파일, 특히 common.js 에 같은 이름이 있는지 보세요)`);
       else bad('없는 이름', `${where}: ${r.message} (${page} 가 불러오는 파일 어디에도 없어요)`);
     }
     for (const s of list) {
@@ -530,7 +548,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'class')).filter(f => f.endsWith(
         // 조건으로만 쓴 경우(d.title ? … , x.text === … , .length)는 화면에 들어가지 않으므로 뺀다
         const line = stripEsc(ln).replace(new RegExp(FIELDS.source + '(\\s*(\\?(?!\\.)|&&|===?|!==?)|\\.length)', 'g'), '');
         const hit = line.match(FIELDS) || line.match(VARS);
-        if (hit) bad('XSS', `${s.name}:${s.lineOffset + k + 1} 사람이 쓴 값(${hit.slice(1).find(Boolean)})을 innerHTML 로 넣어요 — textContent 를 쓰세요(수업 이름·자막에 <img onerror=…> 를 넣으면 학생 화면에서 코드가 돈다)`);
+        if (hit) bad('XSS', `${s.name}:${s.lineOffset + k + 1} 사람이 쓴 값(${hit.slice(1).find(Boolean)})을 innerHTML 로 넣어요 — textContent 를 쓰세요(수업 이름·자막·말한 글에 <img onerror=…> 를 넣으면 다른 사람 화면에서 코드가 돈다)`);
       });
     }
   }
@@ -581,8 +599,8 @@ for (const f of fs.readdirSync(path.join(ROOT, 'class')).filter(f => f.endsWith(
 finish();
 function finish() {
   const uniq = [...new Set(problems)];
-  const classN = CLASS_PAGES.reduce((n, p) => n + classScripts[p].length, 0);
-  console.log(`검사한 스크립트 ${scripts.length}개 (${loaded.length}개 파일) · 전역 이름 ${topNames.size}개 · 만두 클래스 화면 ${CLASS_PAGES.length}개(스크립트 ${classN}개)`);
+  const ownN = OWN_PAGES.reduce((n, p) => n + classScripts[p].length, 0);
+  console.log(`검사한 스크립트 ${scripts.length}개 (${loaded.length}개 파일) · 전역 이름 ${topNames.size}개 · 따로 여는 화면(만두 클래스·마주보기 통역) ${OWN_PAGES.length}개(스크립트 ${ownN}개)`);
   if (!uniq.length) { console.log('✅ 정적 검사 통과'); process.exit(0); }
   console.log(`❌ 문제 ${uniq.length}건`);
   uniq.forEach(p => console.log(' - ' + p));
