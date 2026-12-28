@@ -216,6 +216,36 @@ await Promise.all((ONLY === 'class' ? [] : BOOT_CASES).map(async c => {
   await ctx.close();
 }));
 
+// ── 새 버전이 나온 직후 (감사 ST-02) ─────────────────────────────────
+// 브라우저는 받은 파일을 10분쯤 그대로 다시 쓴다(GitHub Pages 의 max-age=600). 그 사이에 새 버전이 나와도
+// 서비스 워커(sw.js)가 오프라인용으로 저장하는 파일은 모두 새 것이어야 한다 — 파일 내용 대신 '예전'·'새' 글자만 주는 작은 서버로 본다
+if (ONLY !== 'class') {
+  let ver = '예전', why = '';
+  const site = http.createServer((req, res) => {
+    const isSw = req.url.split('?')[0] === '/sw.js';
+    res.writeHead(200, { 'Content-Type': isSw ? 'text/javascript' : 'text/html; charset=utf-8', 'Cache-Control': 'max-age=600' });
+    res.end(isSw ? fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').replace(/mandu-v\d+/, ver === '새' ? 'new-ver' : 'old-ver') : ver);
+  });
+  await new Promise(r => site.listen(0, '127.0.0.1', r));
+  const ctx = await browser.newContext({ serviceWorkers: 'allow' }), page = await ctx.newPage();
+  try {
+    await page.goto(`http://127.0.0.1:${site.address().port}/`);
+    await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready; });
+    ver = '새';
+    const saved = await page.evaluate(async () => {
+      await (await navigator.serviceWorker.getRegistration()).update();
+      for (let i = 0; i < 80 && (await caches.keys()).join() !== 'new-ver'; i++) await new Promise(r => setTimeout(r, 100));   // 예전 저장본이 지워질 때까지(최대 8초)
+      const c = await caches.open('new-ver'); return Promise.all((await c.keys()).map(async r => [new URL(r.url).pathname, await (await c.match(r)).text()]));
+    });
+    const old = saved.filter(([p, t]) => !p.startsWith('/lib/') && t !== '새').map(([p]) => p);
+    if (saved.length < 40) why = `저장한 파일이 ${saved.length}개뿐`;
+    else if (old.length) why = `예전 파일이 섞임 ${old.length}개: ${old.slice(0, 4).join(', ')} …`;
+  } catch (e) { why = e.message.split('\n')[0]; }
+  console.log(`${why ? '❌' : '✅'} 새 버전이 나온 직후 → 오프라인용으로 저장한 파일에 예전 것이 섞이지 않는다${why ? '\n   - ' + why : ''}`);
+  if (why) failed++;
+  await ctx.close(); site.close();
+}
+
 // ── 만두 클래스 (감사 CQ-02, B-12) ─────────────────────────────────────
 // 교수님 화면(class/teacher.html)·학생 화면(class/student.html)을 가짜 Firebase(fake-firebase.js)와 가짜 서버 답으로 띄워
 // 흐름마다 보여야 할 화면이 뜨는지, 그리고 스크립트 오류·콘솔 오류·화면 코드의 오류 알림(classReport → /api/errors/report)·

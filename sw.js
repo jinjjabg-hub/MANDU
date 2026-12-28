@@ -7,7 +7,9 @@ const ASSETS = ['/', '/index.html', '/style.css', '/i18n/core.js',
   '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  // 저장할 파일은 꼭 새로 받는다(cache:'reload'): 브라우저는 받은 파일을 10분쯤 그대로 다시 써서, 새 버전이 나온 직후에는
+  // 예전 index.html 이 섞여 저장되고 인터넷 없이 열 때 화면이 안 떴다(감사 ST-02). lib/ 는 주소에 버전이 있어 섞일 일이 없다 → 받아 둔 것을 쓴다
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(a => a.startsWith('/lib/') ? a : new Request(a, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
