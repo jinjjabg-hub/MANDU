@@ -6,7 +6,6 @@
 //  - 받는 사람: 저장된 번역 중 내 언어 것을 보여 주기만 한다(renderServerTranslation). 번역 API를 부르지 않는다.
 //  - 지난 메시지(trMode 없음)는 예전처럼 js/translate.js 의 translateEx 로 번역한다.
 // ══════════════════════════════════════════════════════
-const SEND_TR_URL=SERVER_URL+'/api/messages/translate';
 
 function _myStoredLang(){
   if(!currentUser)return '';
@@ -64,33 +63,17 @@ function openPlanChange(){
 }
 
 // ── 보낸 뒤 서버에 번역 요청 ──
-// Render 무료 서버는 잠들면 깨는 데 최대 1분 → 연결 실패·서버 오류면 몇 번 다시 시도
+// 서버가 잠들어 있거나 오류면 몇 번 다시 보낸다(js/server-wake.js serverSend)
 // src: 어느 언어로 말했는지 알 때(js/one-screen.js 말하기 단추). 없으면 글을 보고 정한다
 // 끝내 못 했으면 내 말풍선 아래에도 [다시 번역]을 보여 준다(_trFailed)
 async function requestSendTranslate(roomId,msgId,text,src){
   if(!currentUser||!roomId||!msgId)return;
-  const body=JSON.stringify({room:roomId,msg:msgId,src:src||detectLang(text)||''});
-  const waits=[2000,4000,8000,15000,30000];
-  for(let attempt=0;attempt<=waits.length;attempt++){
-    try{
-      const idToken=await currentUser.getIdToken();
-      const res=await fetch(SEND_TR_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},body:body});
-      if(!res.ok){
-        if(res.status>=500&&attempt<waits.length){await new Promise(function(r){setTimeout(r,waits[attempt]);});continue;}
-        _trFailed(roomId,msgId);
-        return;
-      }
-      const data=await res.json();
-      if(data.busy)return;
-      _afterSendTranslate(data);
-      return;
-    }catch(e){
-      if(attempt<waits.length){await new Promise(function(r){setTimeout(r,waits[attempt]);});continue;}
-      _trFailed(roomId,msgId);
-      return;
-    }
-  }
+  const res=await _postSendTr(roomId,msgId,src||detectLang(text));
+  if(!res||!res.ok){_trFailed(roomId,msgId);return;}
+  const data=await res.json().catch(function(){return {busy:true};});
+  if(!data.busy)_afterSendTranslate(data);
 }
+function _postSendTr(roomId,msgId,src,quick){return serverSend('/api/messages/translate',{room:roomId,msg:msgId,src:src||''},quick);}
 function _afterSendTranslate(data){
   if(data.untranslated){
     if(data.reason==='quota'&&data.paidBy==='sender'){
@@ -135,7 +118,7 @@ function renderServerTranslation(w,b,d,myLang,mine){
   }
   if(!myLang)return;
   if(mine){
-    // 내 메시지: 번역 중 표시는 없다. 1분이 지나도 번역되지 않았으면 [다시 번역]
+    // 내 메시지: 번역 중 표시는 없다. 서버가 깨어나는 중이라 늦으면 그 이유를, 끝내 번역되지 않았으면 [다시 번역]을 보여 준다
     if(d.trDone){if(line)line.remove();return;}
     if(d.trMode==='send'&&!line&&!isSkippable(d.text))_trWait(w,b,d,myLang,true);
     return;
@@ -164,12 +147,40 @@ function renderServerTranslation(w,b,d,myLang,mine){
 // ── 번역 중 · 번역하지 못함 [다시 번역] ──
 // 보낸 사람이 요청 전에 앱을 닫거나 서버가 응답하지 않으면 번역이 오지 않는다 → 1분 기다린 뒤 원문은 그대로 두고 그 아래에 [다시 번역].
 // 누르면 서버가 처음 보낼 때와 똑같이 번역한다: 메시지마다 한 번만 차감, 내는 사람도 그대로(서버 send_translate.py _may_retry).
-const TR_WAIT_MS=60000;
+// 서버가 깨어나는 중이면 2분까지 기다린다 — 깨어나는 데만 1분이 넘기도 해서, 예전엔 '번역하지 못했어요'가 뜬 뒤에 번역이 오기도 했다.
+const TR_WAIT_MS=60000,TR_WAKE_MS=120000;
+// 말풍선 아래에 안내가 생겨도, 맨 아래를 보고 있었으면 그 안내가 보이게 내려 준다. 위로 올려 읽는 중이면 그대로 둔다
+function _keepAtEnd(change){
+  const box=document.getElementById('messages'),end=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  change();
+  if(end)box.scrollTop=box.scrollHeight;
+}
+function _trLine(line,text){
+  line.className='msg-translated';line.onclick=null;line.textContent='';
+  line.appendChild(_gxEl('span','ms','translate'));
+  return line.appendChild(_gxEl('span','',text));
+}
 function _trLoadingLine(line){
-  line.className='msg-translated';line.onclick=null;
-  line.innerHTML='<span class="ms">translate</span>'+t('translating_loading');
+  const txt=_trLine(line,t('translating_loading'));
+  watchTrWait(function(){return txt.isConnected;},function(){_keepAtEnd(function(){_trSayNap(line,txt);});});
+}
+// 서버가 깨어나는 중이라 늦는다고 알린다(js/server-wake.js). 기다리는 메시지가 여러 개면 한 곳에만
+function _trSayNap(line,txt){
+  line._nap=true;   // 끝내 못 받으면 센다(_trFailLine)
+  if(document.querySelector('#messages .msg-translated.nap'))return;
+  line.classList.add('nap');txt.textContent=serverNapText();
+}
+// 내가 보낸 메시지: 번역해 줄 사람이 있을 때만(입력창 위 'N개 언어로 번역됩니다'와 같은 기준) 기다리다가, 늦으면 말풍선 아래에 알린다
+function _trWatchMine(w,d){
+  if(w._trWatched||!roomTranslateLangCount(_currentRoomData))return;
+  w._trWatched=true;
+  watchTrWait(function(){return w.isConnected&&!_trSettled(w,d)&&!w.querySelector('.msg-translated.fail');},function(){
+    if(document.querySelector('#messages .msg-translated.nap'))return;
+    _keepAtEnd(function(){const line=document.createElement('div');w.appendChild(line);_trSayNap(line,_trLine(line,''));});
+  },function(){return outboxPending(d._id);});   // 아직 저장되지 않은 메시지는 js/outbox.js 가 시계로 알린다
 }
 function _trFailLine(line,retry){
+  if(line._nap){line._nap=false;countTrWait('fail');}
   line.className='msg-translated fail';line.onclick=null;line.textContent='';
   line.appendChild(document.createTextNode(_L('번역하지 못했어요','Could not translate')));
   const btn=document.createElement('button');btn.type='button';btn.className='msg-tr-retry';btn.textContent=_L('다시 번역','Translate again');
@@ -179,40 +190,41 @@ function _trFailLine(line,retry){
 // 번역을 기다린다. 지난 메시지는 보낸 뒤 지난 시간을 빼고, 방을 보는 동안 온 메시지(_live)는 지금부터 — 휴대폰 시계가 틀려도 괜찮게
 function _trWait(w,b,d,myLang,mine){
   const at=d.editedAt||d.createdAt,ago=!d._live&&at&&at.toMillis?Math.max(0,Date.now()-at.toMillis()):0;
-  const left=TR_WAIT_MS-ago;
-  if(left<=0){_trShowRetry(w,b,d,myLang,mine);return;}
-  if(!mine){const line=document.createElement('div');w.appendChild(line);_trLoadingLine(line);}
-  _trTimer(w,b,d,myLang,mine,left);
+  w._trFrom=Date.now()-ago;
+  if(ago>=(serverWaking()?TR_WAKE_MS:TR_WAIT_MS)){_trShowRetry(w,b,d,myLang,mine,true);return;}
+  if(mine)_trWatchMine(w,d);
+  else{const line=document.createElement('div');w.appendChild(line);_trLoadingLine(line);}
+  _trTimer(w,b,d,myLang,mine,Math.max(0,TR_WAIT_MS-ago));
 }
 function _trTimer(w,b,d,myLang,mine,ms){
   clearTimeout(w._trTimer);
   w._trTimer=setTimeout(function(){_trShowRetry(w,b,d,myLang,mine);},ms);
 }
-function _trShowRetry(w,b,d,myLang,mine){
-  const m=w._trMsg||d;
-  if(w._tr||m.trDone||m.untranslated||m.deleted||m.text!==d.text)return;   // 그 사이 번역이 왔거나 글이 바뀌었다
-  if(outboxPending(d._id)){_trTimer(w,b,d,myLang,mine,TR_WAIT_MS);return;}   // 메시지가 아직 저장되지 않았다 — 번역 실패가 아니다 (js/outbox.js)
-  let line=w.querySelector('.msg-translated');
-  if(!line){line=document.createElement('div');w.appendChild(line);}
-  _trFailLine(line,function(){_retrySendTranslate(w,b,line,d,myLang,mine);});
+// 그 사이 번역이 왔거나 글이 바뀌었다
+function _trSettled(w,d){const m=w._trMsg||d;return !!(w._tr||m.trDone||m.untranslated||m.deleted||m.text!==d.text);}
+// now: 더 기다려도 오지 않는 것을 이미 안다(요청이 끝내 실패함)
+function _trShowRetry(w,b,d,myLang,mine,now){
+  if(_trSettled(w,d))return;
+  if(outboxPending(d._id)){w._trFrom=Date.now();_trTimer(w,b,d,myLang,mine,TR_WAIT_MS);return;}   // 메시지가 아직 저장되지 않았다 — 번역 실패가 아니다 (js/outbox.js)
+  if(!now&&serverWaking()&&Date.now()-w._trFrom<TR_WAKE_MS){_trTimer(w,b,d,myLang,mine,5000);return;}   // 서버가 깨어나는 중이거나 방금 깨어났다
+  _keepAtEnd(function(){
+    let line=w.querySelector('.msg-translated');
+    if(!line){line=document.createElement('div');w.appendChild(line);}
+    _trFailLine(line,function(){_retrySendTranslate(w,b,line,d,myLang,mine);});
+  });
 }
 function _trFailed(roomId,msgId){
   if(roomId!==currentRoomId||!currentUser)return;
   const w=/** @type {any} */(document.querySelector('#messages [data-mid="'+String(msgId).replace(/"/g,'')+'"]')),d=w&&w._trMsg;
-  if(d&&d.uid===currentUser.uid)_trShowRetry(w,w.querySelector('.msg-bubble'),d,_myStoredLang(),_speakerUid(d)===currentUser.uid);
+  if(d&&d.uid===currentUser.uid)_trShowRetry(w,w.querySelector('.msg-bubble'),d,_myStoredLang(),_speakerUid(d)===currentUser.uid,true);
 }
 async function _retrySendTranslate(w,b,line,d,myLang,mine){
   const room=currentRoomId;if(!room||!currentUser||!d._id)return;
-  _trLoadingLine(line);
-  let res=null;
-  try{
-    const idToken=await currentUser.getIdToken();
-    res=await fetch(SEND_TR_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},
-      body:JSON.stringify({room:room,msg:d._id,src:detectLang(d.text)||''})});
-  }catch(e){}
+  _trLoadingLine(line);w._trFrom=Date.now();
+  const res=await _postSendTr(room,d._id,detectLang(d.text),true);
   if(!w.isConnected||w._tr)return;
   if(res&&res.status===403&&!mine){line.remove();_readTimeFallback(w,b,d,myLang);return;}   // 보낸 사람이 방을 나갔다 → 읽을 때 번역
-  if(!res||!res.ok){_trShowRetry(w,b,d,myLang,mine);return;}
+  if(!res||!res.ok){_trShowRetry(w,b,d,myLang,mine,true);return;}
   const data=await res.json().catch(function(){return {};});
   if(!data.busy&&d.uid===currentUser.uid)_afterSendTranslate(data);
   // 번역은 메시지에 붙어서 온다(js/chat.js → renderServerTranslation). 다른 곳에서 번역하는 중(busy)이면 조금 더 기다린다

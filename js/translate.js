@@ -126,53 +126,37 @@ async function translateEx(text,targetLang,opts){
   }
 
   // 3단계: 서버 호출 — 로그인 토큰만 보내고, 사용량 체크/기록은 서버가 전담
-  // Render 무료 서버는 오래 쉬면 잠들고, 깨어나는 데 최대 1분쯤 걸린다 → 연결 실패·서버 오류(5xx)면 2·4·8·15·30초 간격으로 다시 시도
-  const waits=[2000,4000,8000,15000,30000];
-  for(let attempt=0;attempt<=waits.length;attempt++){
-    try{
-      const idToken=await currentUser.getIdToken();
-      const res=await fetch(SERVER_URL+'/api/translate',{
-        method:'POST',
-        headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},
-        body:JSON.stringify(payload)
-      });
-      if(res.status===402){
-        // 게스트는 사장님 한도로 번역하므로, 업그레이드 안내 대신 가게 한도 안내를 띄운다
-        showToast(isGuest?_L('이 가게의 이번 달 번역 한도가 다 찼어요','This store has used up its translations for this month'):t('usage_limit_exceeded_toast'));
-        return none;
-      }
-      if(res.status===429){
-        // 손님 번역 한도(서버) — 다시 시도해도 같은 결과라 바로 멈춘다.
-        // scope: guest·store = 오늘 한도 / month = 무료 회원의 이번 달 손님 몫(한도의 절반) / off = 회원이 손님 번역을 끔
-        let scope='';
-        try{scope=String((((await res.json())||{}).detail||{}).scope||'');}catch(e){}
-        if(!_guestDailyWarnShown){
-          _guestDailyWarnShown=true;
-          showToast(!isGuest?_L('잠시 후 다시 시도해주세요','Please try again later')
-            :scope==='month'?_L('이 가게의 이번 달 번역 한도가 다 찼어요','This store has used up its translations for this month')
-            :scope==='off'?_L('이 가게는 손님 번역을 쓰지 않아요','This store has turned off translation for customers')
-            :_G('daily'));
-        }
-        return isGuest?none:failed;
-      }
-      if(!res.ok){
-        if(res.status>=500&&attempt<waits.length){await new Promise(function(r){setTimeout(r,waits[attempt]);});continue;}
-        return failed;
-      }
-      const data=await res.json();
-      if(data.limit&&!_usage80WarnShown&&data.used/data.limit>=0.8){
-        _usage80WarnShown=true;
-        showToast(t('usage_80_warn_toast'));
-      }
-      const out={text:data.translated||'',engine:data.engine||'google',googleOnlyLang:!!data.googleOnlyLang,aiTried:useAi};
-      setCachedTranslation(text,targetLang,out);
-      return out;
-    }catch(e){
-      if(attempt<waits.length){await new Promise(function(r){setTimeout(r,waits[attempt]);});continue;}
-      return failed;
-    }
+  // 서버가 잠들어 있거나 오류면 몇 번 다시 보낸다(js/server-wake.js serverSend)
+  const res=await serverSend('/api/translate',payload);
+  if(!res)return failed;
+  if(res.status===402){
+    // 게스트는 사장님 한도로 번역하므로, 업그레이드 안내 대신 가게 한도 안내를 띄운다
+    showToast(isGuest?_L('이 가게의 이번 달 번역 한도가 다 찼어요','This store has used up its translations for this month'):t('usage_limit_exceeded_toast'));
+    return none;
   }
-  return failed;
+  if(res.status===429){
+    // 손님 번역 한도(서버) — 다시 시도해도 같은 결과라 바로 멈춘다.
+    // scope: guest·store = 오늘 한도 / month = 무료 회원의 이번 달 손님 몫(한도의 절반) / off = 회원이 손님 번역을 끔
+    let scope='';
+    try{scope=String((((await res.json())||{}).detail||{}).scope||'');}catch(e){}
+    if(!_guestDailyWarnShown){
+      _guestDailyWarnShown=true;
+      showToast(!isGuest?_L('잠시 후 다시 시도해주세요','Please try again later')
+        :scope==='month'?_L('이 가게의 이번 달 번역 한도가 다 찼어요','This store has used up its translations for this month')
+        :scope==='off'?_L('이 가게는 손님 번역을 쓰지 않아요','This store has turned off translation for customers')
+        :_G('daily'));
+    }
+    return isGuest?none:failed;
+  }
+  const data=res.ok?await res.json().catch(function(){return null;}):null;
+  if(!data)return failed;
+  if(data.limit&&!_usage80WarnShown&&data.used/data.limit>=0.8){
+    _usage80WarnShown=true;
+    showToast(t('usage_80_warn_toast'));
+  }
+  const out={text:data.translated||'',engine:data.engine||'google',googleOnlyLang:!!data.googleOnlyLang,aiTried:useAi};
+  setCachedTranslation(text,targetLang,out);
+  return out;
 }
 
 // ── AI 번역 설정 (기기별 저장) ──────────────────────────────────
@@ -205,7 +189,7 @@ function _showTranslation(w,b,line,orig,r,target,ctx){
   const noDict=!!r.noDict;
   r=_myDictOverride(orig,target,r);
   b.textContent=r.text;
-  line.textContent='';line.classList.remove('fail');
+  line.textContent='';line.classList.remove('fail','nap');
   const ic=document.createElement('span');ic.className='ms';ic.textContent=r.mine?'edit_note':r.engine==='ai'?'auto_awesome':'translate';
   line.appendChild(ic);line.appendChild(document.createTextNode(orig));
   w._tr={orig:orig,translated:r.text,engine:r.engine,target:target,ctx:ctx||[],bubble:b,line:line};

@@ -838,6 +838,7 @@ I18N_PACK("da",{
 "공감한 사람":"Reaktioner",
 "한 메시지에 공감은 {n}개까지 남길 수 있어요":"Du kan tilføje op til {n} reaktioner pr. besked",
 "공감을 남기지 못했어요. 잠시 후 다시 해 주세요":"Kunne ikke reagere. Prøv igen senere.",
+"번역을 준비하고 있어요. 처음 한 번은 1분쯤 걸려요":"Oversættelsen gøres klar. Første gang tager det cirka et minut",
 "한 화면으로 대화":"Tal på én skærm",
 "끝내기":"Afslut",
 "글자로 쓰기":"Skriv i stedet",

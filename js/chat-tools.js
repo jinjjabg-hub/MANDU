@@ -160,21 +160,11 @@ function toggleVoiceInput(){
 
 // 보낸 사람·이름은 서버가 로그인 토큰과 방 정보로 확인한다 (사칭 알림 방지)
 // 알림 본문도 서버가 messageId 로 실제 메시지를 읽어 만든다 — body 는 예전 서버 호환용으로만 같이 보낸다
+// 이 요청으로 서버가 받는 사람들의 안 읽음 수도 올린다. 잠든 서버가 거절하면 깨어날 때까지 다시 보낸다(js/server-wake.js) — 예전엔 3초 뒤 한 번만 더 해 보고 말아서 알림이 사라졌다.
+// 여러 번 보내도 서버는 메시지마다 한 번만 알리고, 보낸 지 3분이 지난 메시지는 알리지 않는다(서버 notify.py)
 async function sendPushNotification(roomId,toUids,body,messageId){
   if(!roomId||!toUids||toUids.length===0||!currentUser)return;
-  // 이 요청으로 서버가 받는 사람들의 안 읽음 수도 올린다 → 서버가 잠들어 있다 깨는 중이라 실패하면 한 번 더
-  for(let attempt=0;attempt<2;attempt++){
-    try{
-      const idToken=await currentUser.getIdToken();
-      const res=await fetch(SERVER_URL+'/api/notify',{
-        method:'POST',
-        headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},
-        body:JSON.stringify({toUids:toUids,roomId:roomId,body:body,messageId:messageId||null})
-      });
-      if(res.ok||res.status<500)return;
-    }catch(e){console.warn('푸시 알림 전송 실패:',e);}
-    await new Promise(function(r){setTimeout(r,3000);});
-  }
+  await serverSend('/api/notify',{toUids:toUids,roomId:roomId,body:body,messageId:messageId||null});
 }
 
 // ── 사진·파일 올리기 (Cloudinary) ─────────────────────────────────

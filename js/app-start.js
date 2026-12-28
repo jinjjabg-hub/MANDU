@@ -1,34 +1,13 @@
 // MANDU — 약관·환불·해지 안내, 서버 깨우기, 앱 시작 코드(페이지를 열면 바로 실행), 서비스 워커 등록
 // index.html에서 옮김. 파일 순서가 중요하다: index.html이 불러오는 순서대로 실행된다(CLAUDE.md 참고).
 // ── 약관·환불정책·구독 해지 (웹) ───────────────────────────────────
-// 서버 깨우기: Render 무료 서버가 잠들어 있으면 첫 요청이 30초 가까이 걸려서, 화면을 열 때 미리 한 번 부른다.
-let _wokeAt=0;
-function wakeServer(){
-  _wokeAt=Date.now();
-  // 서버를 깨우면서, AI 번역을 쓸 수 있는 서버인지도 함께 확인한다
-  try{
-    fetch(SERVER_URL+'/api/ping',{cache:'no-store'})
-      .then(function(r){return r.json();})
-      .then(function(d){
-        window._aiAvailable=!!(d&&d.ai);if(typeof initAiTranslate==='function')initAiTranslate();
-        window._roomKeepOn=!!(d&&d.roomKeep);   // 대화 보관 기간 메뉴 (js/room-keep.js)
-        window._overageFrom=(d&&d.overageFrom)||null;
-        // 플랜 한도는 서버 값을 기준으로 (숫자만 받아들임)
-        if(d&&d.planLimits&&typeof d.planLimits==='object'){
-          Object.keys(d.planLimits).forEach(function(k){const v=d.planLimits[k];if(typeof v==='number'&&v>=0)PLAN_LIMITS[k]=v;});
-        }
-        if(d&&typeof initLoginOptions==='function')initLoginOptions(d);
-      })
-      .catch(function(){});
-  }catch(e){}
-}
+// 서버 깨우기(js/server-wake.js): 무료 서버가 잠들어 있으면 첫 번역이 1분쯤 걸리므로 앱을 여는 순간 미리 깨운다.
 wakeServer();
-// 앱을 켜 둔 채 10분 넘게 쉬면 서버가 잠들 수 있다(15분) → 화면으로 돌아오거나 대화방을 열 때(js/chat.js) 미리 깨워 첫 번역이 늦지 않게
-function wakeServerIfIdle(){
-  if(Date.now()-_wokeAt<=10*60*1000)return;
-  _wokeAt=Date.now();fetch(SERVER_URL+'/api/ping',{cache:'no-store'}).catch(function(){});
-}
-whenAllLoaded(function(){document.addEventListener('visibilitychange',function(){if(!document.hidden)wakeServerIfIdle();});});
+// 켜 둔 채 오래 쉬었다가 화면으로 돌아오거나, 끊긴 인터넷이 다시 이어질 때도
+whenAllLoaded(function(){
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)wakeServerIfIdle();});
+  window.addEventListener('online',wakeServerIfIdle);
+});
 // 로그인 전 화면(온보딩·로그인·게스트)도 휴대폰 언어로 보여줌
 try{applyUILanguage(isGuest?_guestLang():detectBrowserLang());document.documentElement.lang=_uiLang;}catch(e){}
 initLoginOptions();   // _uiLang 선언 뒤에 실행해야 함

@@ -13,7 +13,7 @@
 // 끝: [끝내기]·뒤로가기 → 방에 oneEndedAt 을 적는다 → 손님 폰에 '가입하고 대화 저장' 안내가 한 번 뜬다(_oneAskSave → js/guest-exit.js).
 // 글자 차감: 보통 메시지와 똑같다. 두 언어를 같이 보여 줘도 더 차감하지 않는다(번역은 상대 언어로 1번).
 // 기록: 연 횟수·남긴 글 수·오류 수만 모아서 /api/funnel/event(talk_one_*)로 → 운영자 화면 '마주보기 통역' 표. 말한 내용은 안 보낸다.
-const ONE_PENDING_MS=60*1000;   // 보낸 지 이만큼 지나도 번역이 안 오면 '…' 을 지운다 (js/send-translate.js 와 같게)
+const ONE_PENDING_MS=60*1000;   // 보낸 지 이만큼 지나도 번역이 안 오면 '…' 을 지운다. 서버가 깨어나는 중이면 2분까지 (js/send-translate.js 와 같게)
 
 // 단추 글자는 화면 언어가 아니라 그 단추를 누를 사람의 언어로 — 번역 언어 25개 전부(자동 검사가 빠진 언어를 찾는다).
 // [눌러서 말하기, 듣는 중, 처음 안내, 글자 입력칸] — 마주보기 통역(talk/index.html S)과 같은 문구
@@ -104,7 +104,7 @@ function openOneScreen(){
   const el=_oneBuild();document.body.appendChild(el);el.focus({preventScroll:true});
   _onePaintCtl();_onePaint();
   syncMyRoomLang(_one.room,data,true);   // 서버가 이 기기 언어로 번역하게
-  fetch(SERVER_URL+'/api/ping',{cache:'no-store'}).catch(function(){});   // 잠든 서버를 미리 깨운다 — 첫 번역이 늦지 않게
+  wakeServerIfIdle();   // 잠든 서버를 미리 깨운다 — 첫 번역이 늦지 않게 (js/server-wake.js)
   history.pushState({manduScreen:'chat-screen'},'');   // 휴대폰 뒤로가기 = 이 화면만 닫기 (js/chat.js handleBack)
   _oneKeepAwake();
   _oneCount('talk_one_open');
@@ -219,13 +219,14 @@ function _onePaint(){
   if(added)_one.stick=true;
   if(_one.stick)_oneToEnd();
   clearTimeout(_one.tick);
-  if(pending)_one.tick=setTimeout(_onePaint,ONE_PENDING_MS);   // 번역이 끝내 안 오면 '…' 을 지운다
+  if(pending)_one.tick=setTimeout(_onePaint,2000);   // 오래 걸리면 이유를 알리고, 끝내 안 오면 '…' 을 지운다
 }
-// 아직 번역을 기다리는 글인지
+// 번역을 기다리는 글인지: 0 아니다 · 1 기다린다 · 2 서버가 깨어나는 중이라 오래 걸린다
 function _oneWaiting(d){
-  if(d.trMode!=='send'||d.trDone||d.untranslated||d.deleted||!d.text||(!d.one&&isSkippable(d.text)))return false;
-  const at=_tsMs(d.createdAt);
-  return !at||Date.now()-at<ONE_PENDING_MS;
+  if(d.trMode!=='send'||d.trDone||d.untranslated||d.deleted||!d.text||(!d.one&&isSkippable(d.text)))return 0;
+  const at=_tsMs(d.createdAt),ago=at?Date.now()-at:0;
+  if(ago>=(serverWaking()?TR_WAKE_MS:ONE_PENDING_MS))return 0;
+  return ago>=WAIT_SAY_SEC*1000&&serverMayNap()?2:1;
 }
 // 말풍선 하나: 말한 그대로 + 상대 언어 번역. 사람이 쓴 글은 모두 textContent 로만 넣는다
 function _oneBubble(d,wait){
@@ -245,7 +246,7 @@ function _oneBubble(d,wait){
     if(tr[l]&&tr[l]!==d.text)line('one-tr',_myDictOverride(d.text,l,{text:tr[l],engine:(d.trEngine||{})[l]||'google'}).text,l);
   });
   if(d.untranslated)line('one-sub',_untranslatedNote(d));
-  else if(wait)line('one-tr one-wait','…');
+  else if(wait){line('one-tr one-wait','…');if(wait===2)line('one-sub',serverNapText());}
   return w;
 }
 

@@ -838,6 +838,7 @@ I18N_PACK("id",{
 "공감한 사람":"Yang memberi reaksi",
 "한 메시지에 공감은 {n}개까지 남길 수 있어요":"Anda dapat memberi hingga {n} reaksi per pesan",
 "공감을 남기지 못했어요. 잠시 후 다시 해 주세요":"Tidak dapat memberi reaksi. Coba lagi nanti.",
+"번역을 준비하고 있어요. 처음 한 번은 1분쯤 걸려요":"Sedang menyiapkan terjemahan. Pertama kali butuh sekitar 1 menit",
 "한 화면으로 대화":"Bicara di satu layar",
 "끝내기":"Selesai",
 "글자로 쓰기":"Ketik saja",

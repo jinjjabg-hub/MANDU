@@ -838,6 +838,7 @@ I18N_PACK("tr",{
 "공감한 사람":"İfade bırakanlar",
 "한 메시지에 공감은 {n}개까지 남길 수 있어요":"Bir mesaja en fazla {n} ifade bırakabilirsiniz",
 "공감을 남기지 못했어요. 잠시 후 다시 해 주세요":"İfade bırakılamadı. Lütfen daha sonra tekrar deneyin.",
+"번역을 준비하고 있어요. 처음 한 번은 1분쯤 걸려요":"Çeviri hazırlanıyor. İlk seferinde yaklaşık bir dakika sürer",
 "한 화면으로 대화":"Tek ekranda konuş",
 "끝내기":"Bitir",
 "글자로 쓰기":"Yazarak gir",

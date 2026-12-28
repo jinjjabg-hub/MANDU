@@ -3230,6 +3230,12 @@ const L_T_REACTION={
 };
 Object.keys(L_T_REACTION).forEach(function(k){Object.keys(L_T_REACTION[k]).forEach(function(l){L_T[l]=L_T[l]||{};L_T[l][k]=L_T_REACTION[k][l];});});
 
+// 서버가 깨어나는 중이라 번역이 늦을 때 (js/server-wake.js) — _L 문구, 한국어 문구가 키
+const L_T_WAIT={
+"번역을 준비하고 있어요. 처음 한 번은 1분쯤 걸려요":{"ja":"翻訳を準備しています。最初の1回は1分ほどかかります","zh":"正在准备翻译，第一次大约需要1分钟","zh-TW":"正在準備翻譯，第一次大約需要1分鐘","es":"Preparando la traducción. La primera vez tarda alrededor de un minuto","fr":"Préparation de la traduction. La première fois, cela prend environ une minute","de":"Die Übersetzung wird vorbereitet. Beim ersten Mal dauert es etwa eine Minute","vi":"Đang chuẩn bị bản dịch. Lần đầu mất khoảng 1 phút","th":"กำลังเตรียมการแปล ครั้งแรกใช้เวลาประมาณ 1 นาที","mn":"Орчуулгыг бэлдэж байна. Эхний удаад 1 минут орчим болно","hi":"अनुवाद तैयार हो रहा है। पहली बार में लगभग 1 मिनट लगता है","pt":"Preparando a tradução. A primeira vez leva cerca de um minuto","ar":"جارٍ تجهيز الترجمة. تستغرق المرة الأولى حوالي دقيقة واحدة","id":"Sedang menyiapkan terjemahan. Pertama kali butuh sekitar 1 menit","it":"Sto preparando la traduzione. La prima volta ci vuole circa un minuto","da":"Oversættelsen gøres klar. Første gang tager det cirka et minut","ru":"Готовим перевод. В первый раз это займёт около минуты","tr":"Çeviri hazırlanıyor. İlk seferinde yaklaşık bir dakika sürer"}
+};
+Object.keys(L_T_WAIT).forEach(function(k){Object.keys(L_T_WAIT[k]).forEach(function(l){L_T[l]=L_T[l]||{};L_T[l][k]=L_T_WAIT[k][l];});});
+
 // 한 화면으로 대화 (js/one-screen.js) — _L 문구, 한국어 문구가 키. 말하기 단추 글자(25개 언어)는 그 파일 ONE_T 에 따로 있다
 const L_T_ONE={
 "한 화면으로 대화":{"ja":"1つの画面で会話","zh":"同屏对话","zh-TW":"同螢幕對話","es":"Hablar en una pantalla","fr":"Parler sur un seul écran","de":"Auf einem Bildschirm sprechen","vi":"Nói chuyện trên một màn hình","th":"คุยกันบนจอเดียว","mn":"Нэг дэлгэцээр ярилцах","hi":"एक ही स्क्रीन पर बात करें","pt":"Conversar em uma só tela","ar":"التحدث على شاشة واحدة","id":"Bicara di satu layar","it":"Parla su un solo schermo","da":"Tal på én skærm","ru":"Общаться на одном экране","tr":"Tek ekranda konuş"},
