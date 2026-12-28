@@ -130,7 +130,7 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 .guest-host-card{background:linear-gradient(135deg,var(--primary) 0%,var(--primary-container) 100%);border-radius:24px;padding:24px;color:#fff;text-align:center;width:100%;max-width:320px;}
 .guest-host-avatar{width:72px;height:72px;border-radius:50%;border:3px solid rgba(255,255,255,.4);overflow:hidden;margin:0 auto 12px;}
 .guest-host-avatar img{width:100%;height:100%;object-fit:cover;}
-.guest-host-name{font-size:20px;font-weight:700;margin-bottom:4px;}
+.guest-host-name{font-size:20px;font-weight:700;margin-bottom:4px;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}   /* 좁은 휴대폰에서 낱말 가운데서 줄이 바뀌지 않게 */
 .guest-host-sub{font-size:13px;opacity:.8;}
 .guest-input-wrap{width:100%;max-width:320px;}
 .guest-input-label{font-size:13px;font-weight:600;color:var(--on-surface-variant);margin-bottom:8px;display:block;}
@@ -469,6 +469,8 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 .msg-translated .ms{font-size:13px !important;color:var(--primary);}
 .msg-translated.fail{cursor:default;font-style:normal;}
 .mine .msg-translated.fail{justify-content:flex-end;}
+.msg-translated.nap{cursor:default;font-style:normal;line-height:1.4;color:var(--on-surface-variant);word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}   /* 서버가 깨어나는 중이라 늦는 이유 (js/server-wake.js) */
+.mine .msg-translated.nap{justify-content:flex-end;}
 .msg-tr-retry{border:none;background:none;color:var(--primary);font:inherit;font-weight:700;cursor:pointer;padding:6px 4px;}
 .msg-time{font-size:10px;color:var(--outline);flex-shrink:0;padding-bottom:2px;font-weight:500;}
 .read-receipt{font-size:10px;color:var(--primary-container);margin-top:2px;padding:0 4px;text-align:right;min-height:14px;}

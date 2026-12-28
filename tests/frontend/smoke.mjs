@@ -4,7 +4,8 @@
 // 메신저 앱: 첫 화면들은 진짜 Firebase 로(서버 연결 오류(네트워크·CORS)는 환경 탓이라 무시한다),
 //           앱이 못 뜰 때의 복구 화면은 파일을 일부러 끊어 보고(BOOT_CASES, 감사 ST-02),
 //           로그인한 뒤 메시지 보내기(MSG_CASES, 감사 ST-01·PF-01)와 손님 링크로 못 들어갈 때(GUEST_CASES, 감사 ST-03),
-//           작은 휴대폰에서 첫 화면들의 단추를 손가락·키보드로 다 누를 수 있는지(PHONE_CASES, 감사 UX-01)는 가짜 Firebase(fake-firebase.js)로 본다.
+//           작은 휴대폰에서 첫 화면들의 단추를 손가락·키보드로 다 누를 수 있는지(PHONE_CASES, 감사 UX-01),
+//           서버가 잠들어 있을 때 다시 깨우고 이유를 알리는지(NAP_CASES)는 가짜 Firebase(fake-firebase.js)로 본다.
 // 만두 클래스(class/): 진짜 Firebase·서버 대신 가짜(fake-firebase.js)를 넣어 로그인 뒤 화면까지 본다 — 맨 아래.
 import http from 'http';
 import fs from 'fs';
@@ -1115,6 +1116,78 @@ const GUEST_CASES = [
     } },
 ];
 
+// ── 메신저 앱: 잠든 서버 (js/server-wake.js) ──────────────────────────
+// 무료 서버는 15분 쉬면 잠든다 → 깨우는 요청을 거절하거나(nap: 'refuse') 깨어날 때까지 1분쯤 답을 미룬다('hold'). srv.wake() 를 부르면 깨어난다.
+const NAP_TEXT = '번역을 준비하고 있어요. 처음 한 번은 1분쯤 걸려요', NAP_LOG = /blocked by CORS policy|Failed to load resource/;
+const pass = async (page, sec) => { for (let i = 0; i < sec; i++) { await page.clock.runFor(1000); await page.waitForTimeout(12); } };   // 1초씩 — 그 사이에 요청이 오가게
+const trLines = page => page.evaluate(() => [...document.querySelectorAll('#messages .msg-translated')].map(e => [...e.childNodes].filter(x => !(x.classList && x.classList.contains('ms'))).map(x => x.textContent).join(' ')).join('|'));
+const napCalls = (srv, p) => srv.refused.filter(x => x === p).length;
+const counted = srv => srv.calls.filter(x => /^\/api\/funnel\/event /.test(x)).map(x => JSON.parse(x.slice(18))).map(e => e.ev + ':' + e.n).sort().join();
+const say = (page, room, id, d) => page.evaluate(([p, x]) => window.__FAKE_FB_SERVER_WRITE(p, x), [`rooms/${room}/messages/${id}`, { displayName: '', trMode: 'send', ...d }]);
+const NAP_CASES = [
+  { name: '서버가 깨우기를 거절하면 → 몰리지 않게 다시 깨우고, 보낸 사람에게 이유를 알리고, 깨어나면 번역·알림을 보냄', path: '/', app: true, clock: true, nap: 'refuse', allowConsole: NAP_LOG,
+    async run(page, srv) {
+      await loginApp(page);
+      await page.evaluate(([me, t]) => { for (let i = 10; i < 35; i++) window.__FAKE_FB_SERVER_WRITE('rooms/room-a/messages/old' + i, { text: '지난 이야기 ' + i, uid: me, trMode: 'send', trDone: true, createdAt: { __ts: t + i * 1000 } }); }, [ME, T0 - 3600e3]);
+      await openChat(page, 'room-a', '에이');
+      await page.fill('#msg-input', '안녕하세요, 자리 있나요?'); await page.click('.send-btn');
+      await page.waitForFunction(() => !localStorage.getItem('mandu_outbox_teacher-me'), null, { timeout: 8000 });
+      await pass(page, 4); expect(await trLines(page) === '', `4초 만에 "${await trLines(page)}" (기대: 아직 아무 말 없음)`);
+      await pass(page, 5); expect(await trLines(page) === NAP_TEXT, `9초 뒤 내 말풍선 아래 "${await trLines(page)}" (기대: 1분쯤 걸린다는 안내)`);
+      const hidden = await page.evaluate(() => Math.round(document.querySelector('.msg-translated.nap').getBoundingClientRect().bottom - document.getElementById('messages').getBoundingClientRect().bottom));
+      expect(hidden <= 0, `긴 대화에서 안내가 화면 아래로 ${hidden}px 밀려 안 보임`);
+      await pass(page, 53); expect(await trLines(page) === NAP_TEXT, `서버를 깨우는 중인데 1분 뒤 "${await trLines(page)}" (기대: 안내 그대로 — 번역은 아직 실패가 아니다)`);
+      const calls = ['/api/ping', '/api/messages/translate', '/api/notify'].map(p => napCalls(srv, p));
+      expect(calls[0] >= 5 && calls[0] <= 8 && calls[1] === 1 && calls[2] === 1, `1분 동안 자는 서버를 부른 횟수: 깨우기 ${calls[0]}·번역 ${calls[1]}·알림 ${calls[2]} (기대: 깨우기만 5~8번, 나머지는 1번씩)`);
+      srv.wake(); await pass(page, 32);
+      expect(sent(srv) === '/api/messages/translate room-a,/api/notify room-a', `깨어난 뒤 보낸 번역·알림 "${sent(srv)}" (기대: 1번씩)`);
+      const id = await page.evaluate(async () => (await db.collection('rooms/room-a/messages').get()).docs.find(d => /자리/.test(d.data().text)).id);
+      await say(page, 'room-a', id, { text: '안녕하세요, 자리 있나요?', uid: ME, createdAt: { __ts: Date.now() }, trDone: true, translations: { en: 'Hello, do you have a table?' } });
+      await page.waitForFunction(() => !document.querySelector('#messages .msg-translated'), null, { timeout: 3000 }).catch(async () => { throw new Error(`번역이 끝났는데 내 말풍선 아래에 "${await trLines(page)}"이 남음`); });
+      const pings = () => srv.calls.filter(x => /^\/api\/ping/.test(x)).length, before = pings(); await pass(page, 40);
+      expect(before === 1 && pings() === 1, `깨어난 뒤에도 깨우기를 ${pings()}번 부름 (기대: 1번에서 멈춤)`);
+      expect(counted(srv) === 'wait_m_all:1,wait_m_long:1,wait_m_slow:1,wake_refused:1', `운영자 화면으로 보낸 횟수 "${counted(srv)}"`);
+    } },
+  { name: '서버가 끝내 안 깨어나면 → 2분 뒤 [다시 번역], 깨어난 뒤 누르면 번역을 부탁함', path: '/', app: true, clock: true, nap: 'refuse', allowConsole: NAP_LOG,
+    async run(page, srv) {
+      await loginApp(page); await openChat(page, 'room-a', '에이');
+      await say(page, 'room-a', 'm1', { text: 'Do you have a table?', uid: 'a', createdAt: { __ts: await page.evaluate(() => Date.now()) } });
+      await page.waitForSelector('#messages .msg-translated', { timeout: 3000 });
+      await pass(page, 128); expect(await trLines(page) === '번역하지 못했어요 다시 번역', `2분 뒤 "${await trLines(page)}" (기대: 번역하지 못했어요 [다시 번역])`);
+      srv.wake(); await page.locator('.msg-tr-retry').click(); await pass(page, 6);
+      expect(sent(srv) === '/api/messages/translate room-a', `[다시 번역]으로 보낸 요청 "${sent(srv)}"`);
+      expect(/wait_m_fail:1/.test(counted(srv)) && /wake_fail:1/.test(counted(srv)), `운영자 화면으로 보낸 횟수 "${counted(srv)}" (기대: 끝내 못 받음·못 깨움이 1번씩)`);
+    } },
+  { name: '서버가 천천히 깨어나면 → 손님에게 손님 언어로 이유를 알리고(6초), 번역이 오면 바뀜 · 운영자 표', path: '/?u=goodshop', app: true, clock: true, nap: 'hold', locale: 'en-US',
+    async run(page, srv) {
+      await guestSees(page, '만두네 <b>가게</b>'); await page.fill('#guest-name-input', 'Emma'); await page.click('#guest-start-btn');
+      await page.waitForFunction(() => document.getElementById('chat-screen').style.display === 'flex' && /^guest_/.test(currentRoomId), null, { timeout: 8000 });
+      const room = await page.evaluate(() => currentRoomId), at = { __ts: await page.evaluate(() => Date.now()) }, m = { text: '안녕하세요! 몇 분이세요?', uid: 'shop-owner', createdAt: at };
+      await say(page, room, 'm1', m); await say(page, room, 'm2', { ...m, text: '창가 자리도 있어요' });
+      await page.waitForFunction(() => document.querySelectorAll('#messages .msg-translated').length === 2, null, { timeout: 3000 });
+      const loading = await trLines(page), nap = 'Getting the translation ready. The first time takes about a minute';
+      expect(!loading.includes('minute'), `기다리자마자 "${loading}"`);
+      await pass(page, 9); expect(await trLines(page) === nap + '|' + loading.split('|')[1], `9초 뒤 "${await trLines(page)}" (기대: 한 곳에만 이유, 나머지는 그대로)`);
+      await pass(page, 56); expect((await trLines(page)).startsWith(nap), `깨어나는 중인데 1분 뒤 "${await trLines(page)}"`);
+      srv.wake(); await pass(page, 2);
+      await say(page, room, 'm1', { ...m, trDone: true, translations: { en: 'Hello! How many people?' } });
+      await page.waitForFunction(() => document.querySelector('[data-mid="m1"] .msg-bubble').textContent === 'Hello! How many people?', null, { timeout: 3000 });
+      expect(!(await page.evaluate(() => document.querySelector('.msg-translated.nap'))), '번역이 왔는데 기다리는 모양이 남음');
+      await pass(page, 5); expect(/wait_g_all:1/.test(counted(srv)) && /wait_g_slow:2/.test(counted(srv)) && !/wait_m|wake_/.test(counted(srv)), `운영자 화면으로 보낸 횟수 "${counted(srv)}" (기대: 손님으로만)`);
+      const table = await page.evaluate(() => { const el = document.createElement('div'); _appendWaitStats(el, { days: 30, total: { wait_g_all: { n: 12, u: 12 }, wait_g_long: { n: 9, u: 3 }, wake_refused: { n: 2, u: 2 } } }); return el.textContent; });
+      expect(table.includes('번역을 쓴 손님 12명 중 30초 넘게 기다린 손님 3명 (25%)') && table.includes('거절함 2명'), `운영자 표 "${table.slice(0, 160)}"`);
+    } },
+  { name: '서버는 깨어 있고 번역만 늦으면 → 이유를 지어내지 않고, 1분 뒤 [다시 번역]', path: '/', app: true, clock: true,
+    async run(page, srv) {
+      await loginApp(page); await openChat(page, 'room-a', '에이');
+      await say(page, 'room-a', 'm1', { text: 'Do you have a table?', uid: 'a', createdAt: { __ts: await page.evaluate(() => Date.now()) } });
+      await page.waitForSelector('#messages .msg-translated', { timeout: 3000 });
+      await pass(page, 30); expect(await trLines(page) === '번역 중...', `30초 뒤 "${await trLines(page)}" (기대: 번역 중...)`);
+      await pass(page, 34); expect(await trLines(page) === '번역하지 못했어요 다시 번역', `1분 뒤 "${await trLines(page)}" (기대: 번역하지 못했어요 [다시 번역])`);
+      expect(counted(srv) === 'wait_m_all:1', `운영자 화면으로 보낸 횟수 "${counted(srv)}" (기대: 깨어 있는 서버는 오래 기다린 것으로 세지 않음)`);
+    } },
+];
+
 // ── 메신저 앱: 작은 휴대폰(360×640)에서 첫 화면들 (감사 UX-01) ──────────────
 // 예전에는 [이메일로 시작하기]·[회원가입]이 화면 아래로 잘려 손가락이 닿지 않았고, 글자뿐인 단추는 높이 15px·키보드로 못 갔다.
 const SMALL_PHONE = { viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true,
@@ -1173,12 +1246,14 @@ const PHONE_CASES = [
 ];
 function same2(got, want, what) { expect(got === want, `${what} "${got}" (기대: "${want}")`); }
 
-for (const c of [...(ONLY === 'class' ? [] : [...MSG_CASES, ...GUEST_CASES, ...PHONE_CASES]), ...(ONLY === 'app' ? [] : CLASS_CASES)]) {
+for (const c of [...(ONLY === 'class' ? [] : [...MSG_CASES, ...GUEST_CASES, ...NAP_CASES, ...PHONE_CASES]), ...(ONLY === 'app' ? [] : CLASS_CASES)]) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block', ...c.device });
   const page = await ctx.newPage();
   const errs = [], missing = [], strange = [], reports = [];
   // 가짜 서버가 받은 수업 만들기 요청 · 늦게 답하기(gate: 검사가 release() 할 때까지 답을 미룬다)
-  const srv = { creates: [], courses: [], catchups: [], reports, calls: [], release: () => {} };
+  // nap: 잠든 서버(NAP_CASES) — 자는 동안 온 요청은 calls 가 아니라 refused 에 남는다
+  const srv = { creates: [], courses: [], catchups: [], reports, calls: [], release: () => {}, nap: c.nap || '', refused: [], wake: () => {} };
+  const awake = new Promise(r => { srv.wake = () => { srv.nap = ''; r(); }; });
   const gate = c.gate ? new Promise(r => { srv.release = r; }) : null;
   page.on('pageerror', e => errs.push('스크립트 오류: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !(c.allowConsole && c.allowConsole.test(m.text()))) errs.push('콘솔 오류: ' + m.text().slice(0, 200)); });
@@ -1196,6 +1271,12 @@ for (const c of [...(ONLY === 'class' ? [] : [...MSG_CASES, ...GUEST_CASES, ...P
     if (u.host === 'js.sentry-cdn.com') return js('');
     if (c.app && /^fonts\./.test(u.host)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
     if (u.host === 'mandu-server.onrender.com') {
+      if (srv.nap) {
+        srv.refused.push(u.pathname);
+        // 진짜 거절에는 CORS 머리말이 없어 앱에는 '연결 실패'로 보인다. 머리말을 안 적으면 Playwright 가 저절로 붙여 주므로 남의 주소를 적는다
+        if (srv.nap === 'refuse') return route.fulfill({ status: 429, body: '', headers: { 'Access-Control-Allow-Origin': 'https://render.invalid' } });
+        await awake;
+      }
       srv.calls.push(u.pathname + ' ' + (route.request().postData() || ''));
       const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
       if (u.pathname === '/api/errors/report') reports.push((route.request().postData() || '').slice(0, 300));

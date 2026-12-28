@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MANDU 만두 — 외국인 손님과 QR 하나로 대화 | 25개 언어 번역 메신저</title>
+<title>만두(MANDU) 번역 메신저 — 외국인 손님과 QR로 대화, 25개 언어</title>
 <meta name="description" content="외국인 손님과 QR 하나로 대화하세요. 손님은 앱 설치·가입 없이 QR만 찍으면 되고, 내가 쓴 말은 손님의 언어로, 손님의 말은 내 언어로 도착해요. 25개 언어를 자동으로 번역하는 메신저 만두(MANDU) — 가게·일터·거래처·가족 대화에도 써 보세요.">
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#6b38d4">
@@ -24,7 +24,8 @@
 <meta name="twitter:description" content="손님은 앱 설치·가입 없이 QR만 찍으면 끝. 25개 언어 자동번역 메신저.">
 <meta name="twitter:image" content="https://mandu.bizmy.net/og-image.png?v=2">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<!-- 글꼴은 받는 대로 입힌다(media=print → all). 그냥 불러오면 글꼴 서버가 느릴 때 화면 전체가 기다린다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <script>
 // 앱(플레이스토어 TWA) 안에서 이 페이지를 열었는지 — index.html 과 같은 기준.
 // 앱 안에서는 요금제·스토어 안내(class="no-app")를 숨긴다(구글 플레이 결제 정책).
@@ -35,8 +36,15 @@
   if(sessionStorage.getItem('mandu_in_app')==='1'||standaloneAndroid)d.classList.add('is-app');
 }catch(e){}})();
 </script>
+<!-- 검색엔진·AI가 읽는 요약. 아래 자주 묻는 질문·요금을 고치면 여기도 같이 고친다(다르면 자동 검사 실패) -->
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"MANDU","alternateName":"만두","url":"https://mandu.bizmy.net/","applicationCategory":"CommunicationApplication","operatingSystem":"Web, Android","description":"외국인 손님과 QR 하나로 대화하는 25개 언어 자동번역 메신저. 손님은 앱 설치·가입 없이 QR만 찍으면 대화를 시작해요","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}
+{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","@id":"https://mandu.bizmy.net/#org","name":"티엠링크","alternateName":"T.M Link","url":"https://mandu.bizmy.net/home/","logo":"https://mandu.bizmy.net/icon-512.png","address":{"@type":"PostalAddress","addressCountry":"KR","addressRegion":"부산광역시","addressLocality":"사상구"}},
+{"@type":"WebSite","@id":"https://mandu.bizmy.net/#site","name":"MANDU","alternateName":["만두","만두 번역 메신저"],"url":"https://mandu.bizmy.net/","inLanguage":"ko","publisher":{"@id":"https://mandu.bizmy.net/#org"}},
+{"@type":"WebPage","@id":"https://mandu.bizmy.net/home/#page","url":"https://mandu.bizmy.net/home/","name":"만두(MANDU) 번역 메신저 — 외국인 손님과 QR로 대화, 25개 언어","inLanguage":"ko","isPartOf":{"@id":"https://mandu.bizmy.net/#site"},"about":{"@id":"https://mandu.bizmy.net/#app"},"primaryImageOfPage":"https://mandu.bizmy.net/og-image.png"},
+{"@type":"WebApplication","@id":"https://mandu.bizmy.net/#app","name":"MANDU","alternateName":["만두","만두 번역 메신저"],"url":"https://mandu.bizmy.net/","applicationCategory":"CommunicationApplication","operatingSystem":"Web, Android","image":"https://mandu.bizmy.net/og-image.png","description":"외국인 손님과 QR 하나로 대화하는 25개 언어 자동번역 메신저. 손님은 앱 설치·가입 없이 QR만 찍으면 대화를 시작해요","publisher":{"@id":"https://mandu.bizmy.net/#org"},"sameAs":["https://play.google.com/store/apps/details?id=com.tm.mandu"],"featureList":["25개 언어 자동번역 채팅","앱 설치·가입 없이 QR·링크로 손님 대화","사람마다 자기 언어로 보이는 단체방","번역문과 원문 함께 보기","사진 속 글자 번역","음성 입력","이름·메뉴·용어를 등록하는 내 사전","테이블 QR 안내판 만들기","직원 최대 10명 함께 응대"],"offers":[{"@type":"Offer","name":"FREE","price":"0","priceCurrency":"KRW","description":"월 번역 5,000자","url":"https://mandu.bizmy.net/pricing.html"},{"@type":"Offer","name":"SOFT","price":"2900","priceCurrency":"KRW","description":"월 번역 35,000자","url":"https://mandu.bizmy.net/pricing.html","priceSpecification":{"@type":"UnitPriceSpecification","price":"2900","priceCurrency":"KRW","unitCode":"MON","valueAddedTaxIncluded":true}},{"@type":"Offer","name":"LIGHT","price":"8400","priceCurrency":"KRW","description":"월 번역 105,000자","url":"https://mandu.bizmy.net/pricing.html","priceSpecification":{"@type":"UnitPriceSpecification","price":"8400","priceCurrency":"KRW","unitCode":"MON","valueAddedTaxIncluded":true}},{"@type":"Offer","name":"BUSINESS","price":"29000","priceCurrency":"KRW","description":"월 번역 505,000자","url":"https://mandu.bizmy.net/pricing.html","priceSpecification":{"@type":"UnitPriceSpecification","price":"29000","priceCurrency":"KRW","unitCode":"MON","valueAddedTaxIncluded":true}}]},
+{"@type":"FAQPage","@id":"https://mandu.bizmy.net/home/#faq","inLanguage":"ko","mainEntity":[{"@type":"Question","name":"만두(MANDU)는 어떤 서비스인가요?","acceptedAnswer":{"@type":"Answer","text":"만두(MANDU)는 서로 다른 언어를 쓰는 사람들이 각자 자기 언어로 대화하는 번역 메신저예요. 메시지를 보내면 25개 언어 가운데 받는 사람의 언어로 자동 번역돼 도착해요. 외국인 손님은 앱 설치나 가입 없이 QR이나 링크로 바로 들어와요. 웹 브라우저와 안드로이드 앱에서 쓸 수 있고, 부산의 티엠링크(T.M Link)가 만들고 운영해요."}},{"@type":"Question","name":"번역기 앱과 무엇이 다른가요?","acceptedAnswer":{"@type":"Answer","text":"번역기 앱은 번역한 글을 복사해 붙여넣거나 화면을 서로 보여 줘야 해요. 만두는 대화창 안에서 바로 번역돼서, 나는 한국어로 쓰고 손님은 자기 휴대폰에서 자기 언어로 읽고 답해요. 여러 언어를 쓰는 사람이 한 방에 있어도 각자 자기 언어로 보여요."}},{"@type":"Question","name":"식당이나 카페에서 외국인 손님을 응대할 때 어떻게 쓰나요?","acceptedAnswer":{"@type":"Answer","text":"로그인한 뒤 설정 → 매장 설정에서 가게 QR 안내판을 만들어 테이블이나 계산대에 놓아 두세요. 손님이 휴대폰 카메라로 QR을 찍으면 대화방이 열리고, 손님이 자기 언어로 쓴 주문이나 질문은 한국어로, 사장님의 답은 손님 언어로 번역돼 도착해요."}},{"@type":"Question","name":"상대방도 만두를 설치해야 하나요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 내 링크나 QR을 받은 사람은 앱을 설치하거나 가입하지 않아도 이름만 적고 바로 대화할 수 있어요. 자주 연락하는 사이라면 가입해서 친구로 추가해 두면 더 편해요."}},{"@type":"Question","name":"번역 글자는 누구 것이 쓰이나요?","acceptedAnswer":{"@type":"Answer","text":"메시지를 보낸 사람의 한도에서 쓰이고, 받는 사람은 차감되지 않아요. 매장 QR로 들어온 손님과의 대화는 사장님 한도에서, 강의 방은 방장 한도에서 차감돼요. 자세한 계산 방법은 요금제 안내에서 볼 수 있어요."}},{"@type":"Question","name":"무료로 얼마나 쓸 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"매월 5,000자까지 무료로 번역돼요. 방에 나와 같은 언어를 쓰는 사람만 있으면 번역하지 않으니 차감되지 않고, 이모지만 있거나 2자 이하인 메시지도 차감되지 않아요."}},{"@type":"Question","name":"요금은 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"무료 플랜은 매월 5,000자예요. 유료는 부가세를 포함해 SOFT가 월 2,900원에 35,000자, LIGHT가 월 8,400원에 105,000자, BUSINESS가 월 29,000원에 505,000자예요. 정기결제 없이 50,000자를 5,500원에 한 번만 충전할 수도 있어요. 자세한 내용은 요금제 안내에서 볼 수 있어요."}},{"@type":"Question","name":"아이폰이나 PC에서도 쓸 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 아이폰은 사파리에서 mandu.bizmy.net을 열고 공유 버튼 → ‘홈 화면에 추가’를 누르면 앱처럼 쓸 수 있어요. PC는 크롬·엣지 같은 브라우저로 접속하면 되고, 안드로이드는 구글 플레이에서도 받을 수 있어요."}},{"@type":"Question","name":"어떤 언어를 지원하나요?","acceptedAnswer":{"@type":"Answer","text":"한국어, 영어, 일본어, 중국어(간체·번체), 스페인어, 프랑스어, 독일어, 베트남어, 태국어, 몽골어, 힌디어, 포르투갈어, 아랍어, 인도네시아어, 이탈리아어, 덴마크어, 러시아어, 튀르키예어, 우즈베크어, 싱할라어, 타밀어, 네팔어, 크메르어(캄보디아어), 미얀마어 — 모두 25개 언어로 번역돼요."}},{"@type":"Question","name":"번역이 어색하면 어떻게 하나요?","acceptedAnswer":{"@type":"Answer","text":"받은 말풍선 아래의 원문 줄을 누르면 번역 메뉴가 열려요. 이상한 번역은 바로 알려 주실 수 있어요. 자주 틀리는 이름이나 용어는 ‘내 사전’에 등록해 두면 다음부터 그대로 번역돼요."}},{"@type":"Question","name":"가게나 회사에서 여러 명이 함께 쓸 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 매장 설정에서 함께 응대할 직원을 최대 10명까지 정할 수 있어요. 여러 지점이나 병원·호텔·공장·기관처럼 규모가 크다면 도입 문의를 주세요. 사용 규모에 맞춰 따로 안내해 드려요."}}]}
+]}
 </script>
 <style>
 /* ──────────────────────────────────────────────────────────────
@@ -872,6 +880,18 @@ button{font:inherit;color:inherit;cursor:pointer}
     </div>
     <div class="faq">
       <details open>
+        <summary>만두(MANDU)는 어떤 서비스인가요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <div class="ans"><p>만두(MANDU)는 서로 다른 언어를 쓰는 사람들이 각자 자기 언어로 대화하는 번역 메신저예요. 메시지를 보내면 25개 언어 가운데 받는 사람의 언어로 자동 번역돼 도착해요. 외국인 손님은 앱 설치나 가입 없이 QR이나 링크로 바로 들어와요. 웹 브라우저와 안드로이드 앱에서 쓸 수 있고, 부산의 티엠링크(T.M Link)가 만들고 운영해요.</p></div>
+      </details>
+      <details>
+        <summary>번역기 앱과 무엇이 다른가요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <div class="ans"><p>번역기 앱은 번역한 글을 복사해 붙여넣거나 화면을 서로 보여 줘야 해요. 만두는 대화창 안에서 바로 번역돼서, 나는 한국어로 쓰고 손님은 자기 휴대폰에서 자기 언어로 읽고 답해요. 여러 언어를 쓰는 사람이 한 방에 있어도 각자 자기 언어로 보여요.</p></div>
+      </details>
+      <details>
+        <summary>식당이나 카페에서 외국인 손님을 응대할 때 어떻게 쓰나요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <div class="ans"><p>로그인한 뒤 설정 → 매장 설정에서 가게 QR 안내판을 만들어 테이블이나 계산대에 놓아 두세요. 손님이 휴대폰 카메라로 QR을 찍으면 대화방이 열리고, 손님이 자기 언어로 쓴 주문이나 질문은 한국어로, 사장님의 답은 손님 언어로 번역돼 도착해요.</p></div>
+      </details>
+      <details>
         <summary>상대방도 만두를 설치해야 하나요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
         <div class="ans"><p>아니요. 내 링크나 QR을 받은 사람은 앱을 설치하거나 가입하지 않아도 이름만 적고 바로 대화할 수 있어요. 자주 연락하는 사이라면 가입해서 친구로 추가해 두면 더 편해요.</p></div>
       </details>
@@ -882,6 +902,10 @@ button{font:inherit;color:inherit;cursor:pointer}
       <details>
         <summary>무료로 얼마나 쓸 수 있나요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
         <div class="ans"><p>매월 5,000자까지 무료로 번역돼요. 방에 나와 같은 언어를 쓰는 사람만 있으면 번역하지 않으니 차감되지 않고, 이모지만 있거나 2자 이하인 메시지도 차감되지 않아요.</p></div>
+      </details>
+      <details class="no-app">
+        <summary>요금은 얼마인가요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <div class="ans"><p>무료 플랜은 매월 5,000자예요. 유료는 부가세를 포함해 SOFT가 월 2,900원에 35,000자, LIGHT가 월 8,400원에 105,000자, BUSINESS가 월 29,000원에 505,000자예요. 정기결제 없이 50,000자를 5,500원에 한 번만 충전할 수도 있어요. 자세한 내용은 <a href="../pricing.html">요금제 안내</a>에서 볼 수 있어요.</p></div>
       </details>
       <details>
         <summary>아이폰이나 PC에서도 쓸 수 있나요?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>

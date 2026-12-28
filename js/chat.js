@@ -73,7 +73,7 @@ whenAllLoaded(function(){
   setTimeout(_checkEdgeToEdge,1500);setTimeout(_checkEdgeToEdge,4000);   // 로그인·화면 그려진 뒤 한 번 더(아래 메뉴 줄이 늦게 나타나는 경우)
 });
 function openRoom(roomId,name,photo,isGroup){
-  wakeServerIfIdle();   // 오래 쉰 서버를 미리 깨운다 (js/app-start.js)
+  wakeServerIfIdle();   // 오래 쉰 서버를 미리 깨운다 (js/server-wake.js)
   closeOneScreen();   // 다른 방 알림을 눌러 옮겨 왔을 때 (js/one-screen.js)
   _clearRoomNotifications(roomId);
   setTimeout(_checkEdgeToEdge,800);   // 입력창이 가려지는지 확인(위)

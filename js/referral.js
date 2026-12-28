@@ -286,6 +286,7 @@ async function _appendFunnelStats(body,days){
     '<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;">'+rows+'</table></div>'+
     '<div style="margin-top:8px;color:var(--outline);font-size:12px;">사람 수는 하루 기준이라 같은 사람이 며칠 누르면 여러 번 세요. Google 가입 완료는 끝 화면·가입 띠 어디서 가입했든 합친 숫자예요. 이번 업데이트 이후부터 쌓여요.</div>';
   body.appendChild(sec);
+  _appendWaitStats(body,d);   // 서버가 깨어나기를 기다린 사람 (js/server-wake.js)
   // 사용방법: 어느 설명이 많이 펼쳐졌는지 (많이 읽힌 항목 = 사람들이 헷갈리는 곳)
   const HN={help_open:'사용방법 메뉴를 염',help_lang:'내 언어 고르기',help_id:'만두 ID 만들기',help_link:'내 링크·QR 보내기',help_friend:'ID로 친구 찾기',help_group:'그룹 대화 만들기',
     help_fix:'번역이 이상할 때',help_dict:'내 사전',help_photo:'사진 속 글자 번역',help_store:'매장 모드',help_tableqr:'테이블 QR 인쇄',help_usage:'사용량 보기',help_referral:'추천인 보너스',

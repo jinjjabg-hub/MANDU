@@ -838,6 +838,7 @@ I18N_PACK("de",{
 "공감한 사람":"Reaktionen",
 "한 메시지에 공감은 {n}개까지 남길 수 있어요":"Du kannst pro Nachricht bis zu {n} Reaktionen hinzufügen",
 "공감을 남기지 못했어요. 잠시 후 다시 해 주세요":"Reaktion fehlgeschlagen. Bitte später erneut versuchen.",
+"번역을 준비하고 있어요. 처음 한 번은 1분쯤 걸려요":"Die Übersetzung wird vorbereitet. Beim ersten Mal dauert es etwa eine Minute",
 "한 화면으로 대화":"Auf einem Bildschirm sprechen",
 "끝내기":"Beenden",
 "글자로 쓰기":"Stattdessen tippen",

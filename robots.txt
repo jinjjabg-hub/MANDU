@@ -1,0 +1,6 @@
+# 구글·네이버(Yeti)·빙과 AI 검색(ChatGPT·Claude·Perplexity 등) 모두 읽어도 됩니다.
+# 검색에 안 나와야 하는 화면(class·talk·learn)은 여기서 막지 않습니다. 막으면 그 화면의 noindex 표시를 읽지 못합니다.
+User-agent: *
+Allow: /
+
+Sitemap: https://mandu.bizmy.net/sitemap.xml
