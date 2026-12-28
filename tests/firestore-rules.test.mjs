@@ -308,6 +308,61 @@ await ok('다시 보기를 꺼도 진행 중인 수업은 학생이 자막 읽�
 await ok('다시 보기를 꺼도 진행 중인 수업에 접속 표시', setDoc(doc(anon('S1'), 'classes/482937/languages/en'), { u:{ S1: serverTimestamp() } }, { merge:true }));
 await seed('classes/482938', { ...srvCls, status:'paused', endedAt: ago(1), updatedAt: new Date(Date.now() - 13 * 3600e3) });
 await no('끝나지 않은 수업은 끝난 시각이 있어도 다시 보기로 열리지 않음(12시간 넘게 멈춤)', getDocs(collection(anon('S1'), 'classes/482938/segments')));
+
+// 학기 과목 — 매주 같은 QR(감사 UX-05 ③, B-20): 과목 문서(courses/{8자리})는 서버만 만들고 고친다(current = 지금 회차의 수업 코드).
+// 학생은 코드로 한 문서만 읽고, 회차 자막을 읽는 권한은 회차(수업 문서) 규칙 그대로. 회차의 course·round 는 서버가 넣은 그대로.
+// [완료 확인] 진행 중이 아닌 회차에 '말하는 중' 쓰기·접속 표시 → 막힘, 진행 중인 회차는 그대로 된다
+const K = 'courses/48291357';
+await no('교수님 화면이 직접 과목 만들기(서버만 만든다)', setDoc(doc(db('P'), 'courses/48291358'), { owner:'P', title:'x', round:0 }));
+await no('익명 학생이 과목 만들기', setDoc(doc(anon('S1'), 'courses/48291359'), { owner:'S1', title:'x', round:0 }));
+await seed(K, { owner:'P', title:'운영체제', round:2, current:'482941', createdAt: ago(8), updatedAt: new Date(),
+  recent:[{ code:'482940', round:1, at: ago(7) }, { code:'482941', round:2, at: new Date() }] });
+await ok('학생(익명)이 과목 코드로 과목 읽기', getDoc(doc(anon('S1'), K)));
+await no('로그인 없이 과목 읽기', getDoc(doc(env.unauthenticatedContext().firestore(), K)));
+await no('학생이 과목 목록 훑기', getDocs(collection(anon('S1'), 'courses')));
+await no('주인 조건 없이 과목 목록 보기(가입자)', getDocs(collection(db('P'), 'courses')));
+await ok('교수님이 내 과목 목록 보기', getDocs(query(collection(db('P'), 'courses'), where('owner', '==', 'P'))));
+await no('남의 과목 목록 보기', getDocs(query(collection(db('A'), 'courses'), where('owner', '==', 'P'))));
+await no('교수님이 지금 회차를 직접 바꾸기(서버만)', updateDoc(doc(db('P'), K), { current:'482913' }));
+await no('학생이 지금 회차 바꾸기(다른 학생들을 엉뚱한 수업으로)', updateDoc(doc(anon('S1'), K), { current:'771234' }));
+await no('교수님이 회차 수 바꾸기', updateDoc(doc(db('P'), K), { round:9 }));
+await no('교수님이 과목 문서 덮어쓰기', setDoc(doc(db('P'), K), { owner:'P', title:'다른 이름', round:0 }));
+await no('학생이 과목 지우기', deleteDoc(doc(anon('S1'), K)));
+await no('다른 가입자가 과목 지우기', deleteDoc(doc(db('A'), K)));
+const W1 = 'classes/482940', W2 = 'classes/482941', W0 = 'classes/482939';
+await seed(W1, { ...srvCls, course:'48291357', round:1, status:'ended', endedAt: ago(1), updatedAt: ago(1) });   // 1회차 — 어제 끝남
+await seed(W1 + '/segments/1', { ko:'1회차 내용', tr:{ en:'Session 1' }, t:1 });
+await seed(W2, { ...srvCls, course:'48291357', round:2 });   // 2회차 — 서버가 막 만듦(ready)
+for (const [what, f] of [['시작', { status:'live', castTab:'0123456789abcdef' }], ['일시정지', { status:'paused' }], ['다시 시작', { status:'live' }]])
+  await ok(`회차: 교수님이 ${what}`, updateDoc(doc(db('P'), W2), { ...f, updatedAt: serverTimestamp(), ownerName: deleteField() }));
+await ok('회차: 교수님이 학생 자막 저장·다시 보기 끄기', updateDoc(doc(db('P'), W2), { allowSave:false, allowReview:false, ownerName: deleteField() }));
+await ok('회차: 교수님이 다시 보기 다시 켜기', updateDoc(doc(db('P'), W2), { allowReview:true, ownerName: deleteField() }));
+await no('회차 번호 바꾸기', updateDoc(doc(db('P'), W2), { round:5 }));
+await no('회차 번호 지우기', updateDoc(doc(db('P'), W2), { round: deleteField() }));
+await no('다른 과목의 회차로 바꾸기', updateDoc(doc(db('P'), W2), { course:'99999999' }));
+await no('과목 칸 지우기', updateDoc(doc(db('P'), W2), { course: deleteField() }));
+await no('1회용 수업에 과목·회차 칸 넣기', updateDoc(doc(db('P'), S), { course:'48291357', round:3 }));
+await no('학생이 회차 번호 바꾸기', updateDoc(doc(anon('S1'), W2), { round:1 }));
+await ok('진행 중인 회차에 교수님 말하는 중 쓰기', setDoc(doc(db('P'), W2 + '/live/now'), { text:'이번 주는', t: serverTimestamp() }));
+await ok('진행 중인 회차에 학생 접속 표시', setDoc(doc(anon('S1'), W2 + '/languages/en'), { u:{ S1: serverTimestamp() } }, { merge:true }));
+await ok('진행 중인 회차 자막·말하는 중 읽기', getDocs(query(collection(anon('S1'), W2 + '/segments'), orderBy('t'))).then(() => getDoc(doc(anon('S1'), W2 + '/live/now'))));
+await no('학생이 진행 중인 회차에 말하는 중 쓰기', setDoc(doc(anon('S1'), W2 + '/live/now'), { text:'가짜', t: serverTimestamp() }));
+await no('진행 중이 아닌 회차(끝남)에 교수님 말하는 중 쓰기', setDoc(doc(db('P'), W1 + '/live/now'), { text:'지난주 창', t: serverTimestamp() }));
+await no('진행 중이 아닌 회차(끝남)에 학생 접속 표시', setDoc(doc(anon('S1'), W1 + '/languages/en'), { u:{ S1: serverTimestamp() } }, { merge:true }));
+await no('진행 중이 아닌 회차(끝남) 말하는 중 읽기', getDoc(doc(anon('S1'), W1 + '/live/now')));
+await ok('끝난 회차는 3일 동안 자막만 다시 보기(B-17 그대로)', getDocs(query(collection(anon('S1'), W1 + '/segments'), orderBy('t'))));
+await seed(W0, { ...srvCls, course:'48291357', round:1, status:'paused', updatedAt: new Date(Date.now() - 13 * 3600e3) });   // 끝나지 않았어도 진행 중이 아님
+await no('12시간 넘게 멈춘 회차에 교수님 말하는 중 쓰기', setDoc(doc(db('P'), W0 + '/live/now'), { text:'x', t: serverTimestamp() }));
+await no('12시간 넘게 멈춘 회차에 학생 접속 표시', setDoc(doc(anon('S1'), W0 + '/languages/en'), { u:{ S1: serverTimestamp() } }, { merge:true }));
+await ok('멈춘 회차를 교수님이 다시 시작하면 말하는 중 쓰기', updateDoc(doc(db('P'), W0), { status:'live', updatedAt: serverTimestamp() })
+  .then(() => setDoc(doc(db('P'), W0 + '/live/now'), { text:'다시', t: serverTimestamp() })));
+await no('끝난 1회용 수업에 교수님 말하는 중 쓰기(같은 규칙)', setDoc(doc(db('P'), C + '/live/now'), { text:'x', t: serverTimestamp() }));
+// 새 회차를 만들기 전에 교수님 화면이 진행 중인 지난 회차를 끝낸다 — [종료]와 같은 모양(끝난 시각은 서버 시각)
+await ok('교수님이 진행 중인 회차 끝내기(새 회차 시작 전)', updateDoc(doc(db('P'), W2), { status:'ended', endedAt: serverTimestamp(), updatedAt: serverTimestamp(), ownerName: deleteField() }));
+await no('끝낸 회차에 말하는 중 쓰기', setDoc(doc(db('P'), W2 + '/live/now'), { text:'x', t: serverTimestamp() }));
+await no('끝낸 회차에 학생 접속 표시', setDoc(doc(anon('S2'), W2 + '/languages/en'), { u:{ S2: serverTimestamp() } }, { merge:true }));
+await ok('교수님이 과목 지우기', deleteDoc(doc(db('P'), K)));
+await ok("지운 과목은 '없음'으로 읽힘(학생 화면 '찾을 수 없어요')", getDoc(doc(anon('S1'), K)).then(s => { if (s.exists()) throw new Error('still there'); }));
 console.log('== 감사 지적 보완 (방·메시지·만두 ID)');
 await ok('사진 메시지(만두 업로드 주소)', addDoc(collection(db('A'), dm + '/messages'), { text:'', imageUrl:'https://res.cloudinary.com/dei44zkfy/image/upload/v1/x.jpg', uid:'A', displayName:'Alice', createdAt: serverTimestamp() }));
 await no('남의 서버 사진 주소(IP 수집)', addDoc(collection(db('A'), dm + '/messages'), { text:'', imageUrl:'https://evil.example/track.gif', uid:'A', displayName:'Alice', createdAt: serverTimestamp() }));
