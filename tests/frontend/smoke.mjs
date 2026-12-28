@@ -221,6 +221,7 @@ await Promise.all((ONLY === 'class' ? [] : BOOT_CASES).map(async c => {
 // 흐름마다 보여야 할 화면이 뜨는지, 그리고 스크립트 오류·콘솔 오류·화면 코드의 오류 알림(classReport → /api/errors/report)·
 // 모르는 바깥 주소 요청·못 불러온 파일이 하나도 없는지 본다. 인터넷이 필요 없어 늘 같은 결과가 나온다.
 // 마이크(음성 인식)가 필요한 [시작] 뒤 송출과 번역은 보지 않는다(서버 시험 mandu-server tests/test_class.py 가 본다).
+// 두 창 동시 송출 막기(B-16)만 가짜 마이크(켜짐·꺼짐 기록)로 [시작]을 누른다 — 말은 하지 않는다.
 const FAKE_FB = fs.readFileSync(path.join(ROOT, 'tests/frontend/fake-firebase.js'), 'utf8');
 const FAKE_QR = 'window.QRCode = function (el) { el.appendChild(document.createElement("canvas")); }; QRCode.CorrectLevel = {L: 1, M: 0, Q: 3, H: 2};';
 const T0 = Date.now();
@@ -353,6 +354,7 @@ const CLASS_CASES = [
       expect(cls.status === 'paused' && !('ownerName' in cls), `수업 문서: 상태 ${cls.status} · 교수님 이름 ${'ownerName' in cls ? '남음' : '없음'} (기대: paused · 없음)`);
       const on = p => page.evaluate(x => window.__FAKE_FB_LISTENING(x), p);
       expect(await on('classes/123456/languages') === 1 && await on('classes/123456/stats/usage') === 1, '학생 수·사용량을 받지 않음');
+      expect(await on('classes/123456') === 1, '수업 상태(다른 창의 송출·종료)를 받지 않음');
       // [종료] → 마지막 문장 번역을 기다린 뒤(10초 + 5초) 학생 수·사용량 받기를 끊는다 (감사 CQ-03)
       await page.click('#btnEnd');
       // 종료 처리를 끝까지 마칠 때까지(수업 상태 저장 → 이어서 하기 기록 지우기 → 15초 뒤 끊기 예약) 기다린 뒤 시간을 감는다
@@ -363,6 +365,99 @@ const CLASS_CASES = [
       await page.waitForFunction(() => /더 세지 않아요/.test(document.getElementById('viewers').textContent), null, { timeout: 8000 })
         .catch(() => { throw new Error('수업을 끝내고 15초가 지나도 학생 수 받기를 끊지 않음'); });
       expect(await on('classes/123456/languages') === 0 && await on('classes/123456/stats/usage') === 0, '수업을 끝냈는데 학생 수·사용량을 계속 받음');
+      expect(await on('classes/123456') === 0, '수업을 끝냈는데 수업 상태를 계속 받음');
+    } },
+  // 다른 컴퓨터에서 이어서 하기 + 두 창 동시 송출 막기 (감사 UX-05, B-16) — 이 브라우저에는 이어서 하기 기록이 없다(강의실 PC에서 시작한 수업을
+  // 연구실 노트북에서 여는 경우). 마이크는 가짜 음성 인식(켜짐·꺼짐만 기록), '다른 창'은 가짜 Firebase 의 수업 문서를 바꿔 넣어 흉내 낸다.
+  { name: '만두 클래스 교수님: 다른 컴퓨터에서 [이어서 하기] → 다른 창이 송출 중이면 안내만 → [다시 시작] → 다른 창이 [시작]하면 이 창은 일시정지 → 다른 창이 [종료]하면 이 창도 종료', path: '/class/teacher.html',
+    init: () => {
+      window.SpeechRecognition = class {
+        start() { window.__micOn = true; setTimeout(() => this.onstart && this.onstart(), 10); }
+        stop() { window.__micOn = false; setTimeout(() => this.onend && this.onend(), 10); }
+        abort() { window.__micOn = false; setTimeout(() => this.onend && this.onend(), 10); }
+      };
+    },
+    async run(page) {
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      await waitView(page, 'resumeBox');
+      // 끝나지 않은 내 수업만 보인다 — 끝난 내 수업(111111)·남의 수업(654321·333333)은 없다
+      const btns = await page.locator('#resumeBox button').allTextContents();
+      expect(btns.length === 1 && /123456/.test(btns[0]) && /경영학원론/.test(btns[0]), `[이어서 하기] 버튼 ${JSON.stringify(btns)} (기대: 내 진행 중 수업 123456 하나)`);
+      const A = '0123456789abcdef', B = 'fedcba9876543210';   // 다른 창들의 번호
+      const otherWin = patch => page.evaluate(d => window.__FAKE_FB_SERVER_WRITE('classes/123456', d), { ...CLASS_DOCS['classes/123456'], ...patch, updatedAt: { __ts: Date.now() } });
+      const cls = () => page.evaluate(async () => (await db.collection('classes').doc('123456').get()).data());
+      const updates = () => page.evaluate(() => window.__FAKE_FB_WRITES.filter(([k, p]) => k === 'update' && p === 'classes/123456').length);
+      const warn = async () => (await page.isVisible('#micWarn')) ? await page.textContent('#micWarn') : '';
+      const red = async () => ((await page.getAttribute('#micWarn', 'class')) || '').includes('bad');
+      const banner = () => page.textContent('#bannerText');
+      const waitBanner = (t, why) => page.waitForFunction(x => document.getElementById('bannerText').textContent === x, t, { timeout: 8000 })
+        .catch(async () => { throw new Error(`${why} (배너 "${await banner()}", 안내 "${await warn()}")`); });
+      // ① 다른 창(강의실 PC)이 송출 중인 수업을 연다 → 안내만, 그 창의 송출(수업 상태)은 건드리지 않는다
+      await otherWin({ status: 'live', castTab: A });
+      await page.click('#btnResume');
+      await waitView(page, 'vRoom');
+      await page.waitForFunction(() => /송출 중일 수 있어요/.test(document.getElementById('micWarn').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`다른 창이 송출 중인 수업을 열었는데 안내가 없음 ("${await warn()}")`); });
+      expect(!(await red()) && await banner() === '⏸ 일시정지', `안내 색(빨강 ${await red()}) · 배너 "${await banner()}" (기대: 보통 안내 · ⏸ 일시정지)`);
+      await page.waitForTimeout(300);
+      const c0 = await cls();
+      expect(c0.status === 'live' && c0.castTab === A && await updates() === 0, `다른 창이 송출 중인데 수업 상태를 바꿈 (${c0.status} · 고친 횟수 ${await updates()})`);
+      // ② 여기서 [다시 시작] → 이 창 번호를 적고 송출, 안내는 지운다
+      await page.click('#btnStart');
+      await page.waitForFunction(() => window.__micOn === true, null, { timeout: 8000 }).catch(() => { throw new Error('[다시 시작]을 눌렀는데 마이크가 켜지지 않음'); });
+      const c1 = await cls(), mine = c1.castTab;
+      expect(c1.status === 'live' && /^[0-9a-f]{16}$/.test(mine || '') && mine !== A, `[다시 시작] 뒤 수업 문서 ${JSON.stringify({ status: c1.status, castTab: mine })} (기대: live · 이 창 번호 16자리)`);
+      expect(await warn() === '' && await banner() === '🔴 송출 중', `[다시 시작] 뒤 배너 "${await banner()}" · 안내 "${await warn()}"`);
+      // ③ 다른 창(복제한 탭 등)이 이 수업을 열어 일시정지로 바꿈 → 이 창도 멈춘다(학생 화면은 '일시정지'인데 자막이 계속 나가지 않게)
+      await otherWin({ status: 'paused', castTab: mine });
+      await waitBanner('⏸ 일시정지', '수업이 다른 창에서 일시정지됐는데 이 창은 계속 송출');
+      expect(/이 창도 멈췄어요/.test(await warn()) && await red() && await page.evaluate(() => window.__micOn) === false, `안내 "${await warn()}" · 마이크 ${await page.evaluate(() => window.__micOn)}`);
+      await page.click('#btnStart');
+      await page.waitForFunction(() => window.__micOn === true && document.getElementById('bannerText').textContent === '🔴 송출 중', null, { timeout: 8000 })
+        .catch(async () => { throw new Error(`[다시 시작]을 눌렀는데 송출하지 않음 (배너 "${await banner()}", 안내 "${await warn()}")`); });
+      expect(await warn() === '', `다시 송출하는데 안내 "${await warn()}" 가 남음`);
+      // ④ 다른 창이 [시작] → 이 창은 마이크를 끄고 일시정지 + 빨간 안내(탭 제목 ⚠). 수업 상태는 그 창 것이라 고치지 않는다
+      const n1 = await updates();
+      await otherWin({ status: 'live', castTab: B });
+      await waitBanner('⏸ 일시정지', '다른 창이 [시작]했는데 이 창이 일시정지하지 않음(같은 말이 두 번 올라감)');
+      expect(/송출을 시작해서 이 창은 일시정지/.test(await warn()) && await red(), `안내 "${await warn()}" (기대: 빨간 '다른 창에서 송출을 시작' 안내)`);
+      expect(await page.evaluate(() => window.__micOn) === false, '일시정지했는데 마이크가 켜져 있음');
+      expect(await page.evaluate(() => document.title.startsWith('⚠')), '탭 제목에 ⚠ 가 없음(발표 화면을 보고 있으면 모름)');
+      expect(!(await page.isDisabled('#btnStart')) && await page.textContent('#btnStart') === '▶ 다시 시작', '이 창에서 [다시 시작]을 누를 수 없음');
+      await page.waitForTimeout(300);
+      const c2 = await cls();
+      expect(await updates() === n1 && c2.status === 'live' && c2.castTab === B, `이 창이 수업 상태를 바꿈 (${c2.status} · ${c2.castTab} · 고친 횟수 ${n1} → ${await updates()})`);
+      // ⑤ 그 창이 일시정지해도 이 창이 멈춘 까닭(안내)은 남는다
+      await otherWin({ status: 'paused', castTab: B });
+      await page.waitForTimeout(300);
+      expect(/이 창은 일시정지/.test(await warn()), '다른 창이 일시정지하자 이 창이 멈춘 까닭(안내)이 사라짐');
+      // ⑥ 그 창이 [종료] → 이 창도 종료 · 이 브라우저의 이어서 하기 기록을 지운다
+      await otherWin({ status: 'ended', castTab: B });
+      await waitBanner('수업 종료', '다른 창이 [종료]했는데 이 창은 끝나지 않음');
+      expect(/종료했어요/.test(await warn()) && await page.evaluate(() => localStorage.getItem('mandu_class_last')) === null, `종료 뒤 안내 "${await warn()}" · 이어서 하기 기록 ${await page.evaluate(() => localStorage.getItem('mandu_class_last'))}`);
+      expect(await updates() === n1, '다른 창이 종료한 수업을 이 창이 또 고침');
+    } },
+  // 이어서 하기 목록(감사 UX-05 ①, B-16): 끝나지 않은 내 수업이 여러 개면 이 브라우저의 마지막 수업이 맨 위, 나머지는 최근 순
+  { name: '만두 클래스 교수님: 끝나지 않은 내 수업이 여러 개 → [이어서 하기] 버튼 여러 개(이 브라우저의 마지막 수업이 맨 위)', path: '/class/teacher.html',
+    init: () => localStorage.setItem('mandu_class_last', '123456'),
+    async run(page) {
+      await page.evaluate(now => {
+        window.__FAKE_FB_SERVER_WRITE('classes/777777', { owner: 'teacher-prof', title: '<b>다른</b> 수업', status: 'ready', createdAt: { __ts: now - 7200e3 }, updatedAt: { __ts: now - 10e3 } });
+        window.__FAKE_FB_SERVER_WRITE('classes/888888', { owner: 'teacher-prof', title: '', status: 'paused', createdAt: { __ts: now - 9000e3 }, updatedAt: { __ts: now - 900e3 } });
+      }, Date.now());
+      await waitView(page, 'vLogin');
+      await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+      await waitView(page, 'resumeBox');
+      const btns = await page.locator('#resumeBox button').allTextContents();
+      const codes = btns.map(t => (t.match(/\d{6}/) || [''])[0]);
+      expect(codes.join(',') === '123456,777777,888888', `[이어서 하기] 순서 ${JSON.stringify(btns)} (기대: 123456(이 브라우저) → 777777 → 888888)`);
+      expect(btns[1].includes('<b>다른</b> 수업') && await page.locator('#resumeBox b').count() === 0, '수업 이름을 글자 그대로 넣지 않음(HTML 로 들어감)');
+      // 버튼마다 지금 상태(감사 UX-05 ① '제목·코드·상태') — 송출 중이면 다른 창이 지금 송출하고 있을 수 있다
+      expect(/송출 중/.test(btns[0]) && /시작 안 함/.test(btns[1]) && /일시정지/.test(btns[2]), `[이어서 하기] 상태 ${JSON.stringify(btns)} (기대: 송출 중 · 시작 안 함 · 일시정지)`);
+      await page.locator('#resumeMore button').nth(1).click();
+      await waitView(page, 'vRoom');
+      expect(await page.textContent('#codeText') === '888888' && await page.evaluate(() => localStorage.getItem('mandu_class_last')) === '888888', '고른 수업이 열리지 않음');
     } },
   { name: '만두 클래스 학생: 코드 입력 → 언어 고르기', path: '/class/student.html', locale: 'en-US',
     async run(page) {

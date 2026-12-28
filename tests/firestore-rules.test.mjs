@@ -163,6 +163,21 @@ await ok('서버가 만든 수업: 학생 자막 저장 끄기', updateDoc(doc(d
 await no('서버가 만든 수업에 교수님 이름 넣기', updateDoc(doc(db('P'), S), { ownerName:'김교수' }));
 await no('다른 가입자가 서버가 만든 수업 시작', updateDoc(doc(db('A'), S), { status:'live', updatedAt: serverTimestamp() }));
 await no('학생이 서버가 만든 수업 시작', updateDoc(doc(anon('S1'), S), { status:'live', updatedAt: serverTimestamp() }));
+// 두 창 동시 송출 막기(감사 UX-05 ②, B-16): [시작]할 때 그 창 번호(castTab, 16자리)를 함께 적는다 — 먼저 창은 번호가 바뀐 것을 보고 멈춘다.
+// 교수님만, 번호 모양(0-9a-f 16자리)만 — 학생·다른 가입자가 번호를 바꿔 교수님 화면을 멈추게 하거나, 긴 글·다른 값을 넣지 못한다
+const T = 'classes/482919';
+await seed(T, srvCls);
+await ok('교수님이 [시작]하며 창 번호 적기', updateDoc(doc(db('P'), T), { status:'live', castTab:'0123456789abcdef', updatedAt: serverTimestamp(), ownerName: deleteField() }));
+await ok('다른 창(같은 교수님)이 [시작]하며 창 번호 바꾸기', updateDoc(doc(db('P'), T), { status:'live', castTab:'fedcba9876543210', updatedAt: serverTimestamp(), ownerName: deleteField() }));
+await ok('창 번호가 있는 수업 일시정지·저장 허용 바꾸기(번호는 그대로)', updateDoc(doc(db('P'), T), { status:'paused', allowSave:false, updatedAt: serverTimestamp(), ownerName: deleteField() }));
+await no('학생이 창 번호 바꾸기(교수님 화면 멈추게 하기)', updateDoc(doc(anon('S1'), T), { castTab:'1111111111111111' }));
+await no('다른 가입자가 창 번호 바꾸기', updateDoc(doc(db('A'), T), { castTab:'1111111111111111' }));
+await no('창 번호에 글자가 아닌 값', updateDoc(doc(db('P'), T), { status:'live', castTab: 12345, updatedAt: serverTimestamp() }));
+await no('창 번호가 너무 김(번호 대신 긴 글)', updateDoc(doc(db('P'), T), { status:'live', castTab:'0123456789abcdef0', updatedAt: serverTimestamp() }));
+await no('창 번호가 짧음', updateDoc(doc(db('P'), T), { status:'live', castTab:'0123', updatedAt: serverTimestamp() }));
+await no('창 번호에 다른 글자(대문자·공백·링크)', updateDoc(doc(db('P'), T), { status:'live', castTab:'https://a.b/cdef', updatedAt: serverTimestamp() }));
+await no('창 번호 옆에 다른 칸 넣기', updateDoc(doc(db('P'), T), { status:'live', castTab:'0123456789abcdef', castBy:'노트북', updatedAt: serverTimestamp() }));
+await ok('교수님이 창 번호가 있는 수업 종료', updateDoc(doc(db('P'), T), { status:'ended', updatedAt: serverTimestamp(), ownerName: deleteField() }));
 // 자막 보관 7일(감사 PV-02, B-9): 서버가 마지막 변경 시각(updatedAt)부터 7일 뒤 지운다 →
 // 시각은 서버 시각만, 지울 날짜(expireAt)는 반드시 넣고, 나중에 시각·지울 날짜를 꾸며 자동 삭제를 피하지 못한다
 // (만들 때의 시각·지울 날짜는 서버가 넣는다 — 화면에서 직접 만들기는 위에서 막힘)
