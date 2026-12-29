@@ -1376,6 +1376,17 @@ const speakTo = async (page, side, text) => { await page.click('#mic' + side); a
 const talkSees = page => page.evaluate(() => ['A', 'B'].map(s => [...document.querySelectorAll(`#log${s} .msg`)].map(e => [...e.children].map(x => x.textContent).filter(Boolean).join(' / ')).join(' | ')).join(' ‖ '));
 const talkToast = page => page.evaluate(() => { const t = document.getElementById('toast'); return t.classList.contains('hidden') ? '' : t.textContent; });
 const trCalls = srv => srv.calls.filter(x => x.startsWith('/api/translate ')).length;
+const screenTo = (page, v) => page.evaluate(v => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v);   // 휴대폰 화면 끄기('hidden')·켜기('visible')
+// 아무도 말하지 않고 min 분이 지나감 → 그동안 서버를 부른 때(몇 분째인지 — 인터넷이 끊겨 닿지 못한 것은 뺀다). 진짜 무료 서버처럼 15분 동안 부르지 않으면 잠든다. each(분): 그 1분 전에 할 일
+async function quietFor(page, srv, min, each = () => {}) {
+  const at = [], all = () => srv.calls.length + srv.refused.length;
+  for (let m = 1, last = 0; m <= min; m++) {
+    each(m); const n = all();
+    await page.clock.runFor(60000); await page.waitForTimeout(20);
+    if (all() > n && !srv.down) at.push(last = m); else if (m - last >= 15) srv.nap = 'refuse';
+  }
+  return at;
+}
 const NAP_EN = 'Getting the translation ready. The first time takes about a minute';
 const TALK_CASES = [
   { ...TALK, name: '마주보기 통역: 말하면 상대 쪽에 번역이 보이고 읽어 줌 · 번갈아 말하기 · 연 사람 세기',
@@ -1392,10 +1403,33 @@ const TALK_CASES = [
       await page.waitForTimeout(4500);
       expect(counted(srv).includes('talk_open:1'), `보낸 횟수 "${counted(srv)}" (기대: 화면을 연 사람 talk_open)`);
     } },
-  { ...TALK, name: '마주보기 통역: 켜 둔 채 쉬는 동안 잠든 서버가 거절해도 → 두 사람 말로 이유를 알리고, 깨어나면 저절로 번역·차례로 읽어 줌', clock: true,
+  { ...TALK, name: '마주보기 통역: 켜 둔 채 한 시간을 쉬어도(그사이 인터넷이 6분 끊겨도) 서버가 잠들지 않음 → 다음 손님의 첫마디가 바로 번역됨', clock: true,
+    async run(page, srv) {
+      await openTalk(page); await pass(page, 2);
+      const at = await quietFor(page, srv, 60, m => { srv.down = m >= 15 && m <= 20; });
+      expect(!srv.nap, `쉬는 동안 서버가 잠듦 — 서버를 부른 때(분): ${at.join() || '없음'}`);
+      expect(at.length <= 7, `한 시간 동안 서버를 ${at.length}번 부름 (기대: 7번 이하 — 8~9분에 한 번): ${at}`);
+      srv.calls.length = 0; await speakTo(page, 'A', '몇 분이세요?'); await page.waitForTimeout(500);
+      same2(await talkSees(page), '몇 분이세요? / [en] 몇 분이세요? ‖ [en] 몇 분이세요? / 몇 분이세요?', '한 시간 쉰 뒤 말하고 0.5초 뒤 화면');
+      for (let i = 0; i < 5; i++) { await quietFor(page, srv, 4); await speakTo(page, 'B', 'Yes'); await page.waitForTimeout(200); }
+      expect(trCalls(srv) === 6 && !srv.calls.some(x => x.startsWith('/api/ping')), `20분 동안 이야기하는데 번역 ${trCalls(srv)}번 말고도 서버를 따로 부름: ${srv.calls.map(x => x.split(' ')[0])}`);
+      expect(!/wait_m_slow|wake_/.test(counted(srv)), `기다린 사람이 없는데 셈: "${counted(srv)}"`);
+    } },
+  { ...TALK, name: '마주보기 통역: 아무도 안 쓰는 화면(로그인 전·화면 꺼짐·6시간 동안 만지지 않음)은 서버를 깨워 두지 않음 · 다시 만지면 또 깨워 둠', clock: true,
+    async run(page, srv) {
+      const none = async why => { await page.waitForTimeout(500); const at = await quietFor(page, srv, 20); expect(!at.length, `${why} 서버를 부름(분): ${at}`); srv.wake(); };
+      await page.waitForSelector('#gate:not(.hidden)', { timeout: 8000 }); await none('로그인 전인데');
+      await openTalk(page); await screenTo(page, 'hidden'); await none('화면이 꺼져 있는데');
+      await screenTo(page, 'visible'); await page.clock.fastForward((5 * 60 + 50) * 60000);
+      const late = await quietFor(page, srv, 30); srv.wake();
+      expect(late.length && Math.max(...late) <= 14, `만진 지 5시간 50분부터 30분 동안 서버를 부른 때(분): ${late.join() || '없음'} (기대: 6시간이 되는 10분째까지만)`);
+      await page.click('#btnSound'); const again = await quietFor(page, srv, 20);
+      expect(!srv.nap && again.length >= 2, `다시 만진 뒤 20분 동안 서버를 부른 때(분): ${again.join() || '없음'} (기대: 만진 때와 그 뒤 8~9분마다)`);
+    } },
+  { ...TALK, name: '마주보기 통역: 화면이 꺼진 동안 잠든 서버가 거절해도 → 두 사람 말로 이유를 알리고, 깨어나면 저절로 번역·차례로 읽어 줌', clock: true,
     async run(page, srv) {
       await openTalk(page); await pass(page, 6);
-      await page.clock.fastForward(30 * 60000); srv.nap = 'refuse'; srv.calls.length = 0;   // 테이블에 켜 둔 채 30분 → 다음 손님
+      await screenTo(page, 'hidden'); await page.clock.fastForward(30 * 60000); srv.nap = 'refuse'; srv.calls.length = 0; await screenTo(page, 'visible');   // 화면이 꺼진 채 30분 → 다시 켜고 다음 손님
       await speakTo(page, 'A', '몇 분이세요?');
       await pass(page, 4); same2(await talkSees(page), '몇 분이세요? / 번역 중… ‖ Translating…', '4초 뒤 화면');
       expect(!(await talkToast(page)), `기다리는 중인데 알림창 "${await talkToast(page)}"`);
