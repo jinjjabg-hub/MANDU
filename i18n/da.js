@@ -793,6 +793,7 @@ I18N_PACK("da",{
 "대화가 저장되고, 답장 알림을 받고, 앱에서 이어서 볼 수 있어요.":"Chatten gemmes, du får svarnotifikationer, og du kan fortsætte i appen.",
 "마주보기 통역":"Ansigt-til-ansigt-tolk",
 "폰 하나를 테이블에 놓고 말로 대화해요. 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱·QR이 필요 없고, 번역은 내 한도에서 차감돼요.":"Læg én telefon på bordet og tal sammen. Hver person trykker på sin mikrofon og taler; det vises og læses højt på den andens sprog. Kunden behøver ingen app eller QR, og oversættelser trækkes fra din kvote.",
+"영업을 시작할 때 켜 두면 손님이 와도 바로 번역돼요.":"Åbn den, når du åbner butikken, og lad den stå åben, så oversættes der med det samme, når en kunde kommer.",
 "통역 화면 열기":"Åbn tolk",
 "듣는 중 · 보내기를 눌러 보내요":"Lytter · tryk send for at sende",
 "자동 보내기":"Auto-send",

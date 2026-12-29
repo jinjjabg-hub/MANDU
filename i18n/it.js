@@ -793,6 +793,7 @@ I18N_PACK("it",{
 "대화가 저장되고, 답장 알림을 받고, 앱에서 이어서 볼 수 있어요.":"La chat viene salvata, ricevi le notifiche di risposta e puoi continuare nell'app.",
 "마주보기 통역":"Interprete faccia a faccia",
 "폰 하나를 테이블에 놓고 말로 대화해요. 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱·QR이 필요 없고, 번역은 내 한도에서 차감돼요.":"Metti un telefono sul tavolo e parlate. Ognuno tocca il proprio microfono e parla; viene mostrato e letto ad alta voce nella lingua dell'altro. Il cliente non ha bisogno di app né di QR e le traduzioni usano la tua quota.",
+"영업을 시작할 때 켜 두면 손님이 와도 바로 번역돼요.":"Aprilo quando inizi la giornata e lascialo aperto: quando arriva un cliente la traduzione è immediata.",
 "통역 화면 열기":"Apri interprete",
 "듣는 중 · 보내기를 눌러 보내요":"In ascolto · tocca invia per inviare",
 "자동 보내기":"Invio automatico",

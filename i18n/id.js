@@ -793,6 +793,7 @@ I18N_PACK("id",{
 "대화가 저장되고, 답장 알림을 받고, 앱에서 이어서 볼 수 있어요.":"Obrolan tersimpan, Anda menerima notifikasi balasan, dan bisa melanjutkan di aplikasi.",
 "마주보기 통역":"Penerjemah tatap muka",
 "폰 하나를 테이블에 놓고 말로 대화해요. 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱·QR이 필요 없고, 번역은 내 한도에서 차감돼요.":"Letakkan satu ponsel di meja lalu bicara. Masing-masing mengetuk mikrofon di sisinya dan berbicara; hasilnya ditampilkan dan dibacakan dalam bahasa lawan bicara. Pelanggan tidak perlu aplikasi atau QR, dan terjemahan memakai kuota Anda.",
+"영업을 시작할 때 켜 두면 손님이 와도 바로 번역돼요.":"Buka saat toko mulai beroperasi dan biarkan tetap terbuka, agar terjemahan langsung muncul saat pelanggan datang.",
 "통역 화면 열기":"Buka penerjemah",
 "듣는 중 · 보내기를 눌러 보내요":"Mendengarkan · ketuk kirim untuk mengirim",
 "자동 보내기":"Kirim otomatis",
