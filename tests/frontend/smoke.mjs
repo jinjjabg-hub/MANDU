@@ -7,7 +7,8 @@
 //           작은 휴대폰에서 첫 화면들의 단추를 손가락·키보드로 다 누를 수 있는지(PHONE_CASES, 감사 UX-01),
 //           서버가 잠들어 있을 때 다시 깨우고 이유를 알리는지(NAP_CASES), 운영자 번역 평가표 만들기·점수 계산(ADMIN_CASES, 감사 B-18)은 가짜 Firebase(fake-firebase.js)로 본다.
 // 마주보기 통역(talk/): 가짜 Firebase·가짜 마이크로 말하기 → 번역 → 읽어 주기, 서버가 잠들어 있을 때, 인터넷이 끊겼을 때(TALK_CASES).
-// 만두 클래스(class/): 진짜 Firebase·서버 대신 가짜(fake-firebase.js)를 넣어 로그인 뒤 화면까지 본다 — 맨 아래.
+// 만두 클래스(class/): 진짜 Firebase·서버 대신 가짜(fake-firebase.js)를 넣어 로그인 뒤 화면까지 본다(CLASS_CASES).
+//           서버가 잠들어 있을 때 수업이 저절로 만들어지는지, 한국어가 먼저 나가고 번역이 나중에 더해지는지는 CLASS_NAP_CASES.
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -252,8 +253,8 @@ if (only('app')) {
 // 교수님 화면(class/teacher.html)·학생 화면(class/student.html)을 가짜 Firebase(fake-firebase.js)와 가짜 서버 답으로 띄워
 // 흐름마다 보여야 할 화면이 뜨는지, 그리고 스크립트 오류·콘솔 오류·화면 코드의 오류 알림(classReport → /api/errors/report)·
 // 모르는 바깥 주소 요청·못 불러온 파일이 하나도 없는지 본다. 인터넷이 필요 없어 늘 같은 결과가 나온다.
-// 마이크(음성 인식)가 필요한 [시작] 뒤 송출과 번역은 보지 않는다(서버 시험 mandu-server tests/test_class.py 가 본다).
-// 두 창 동시 송출 막기(B-16)만 가짜 마이크(켜짐·꺼짐 기록)로 [시작]을 누른다 — 말은 하지 않는다.
+// 두 창 동시 송출 막기(B-16)는 가짜 마이크(켜짐·꺼짐 기록)로 [시작]만 누르고, 말하고 번역하는 것은 CLASS_NAP_CASES 가 본다
+// (번역 내용은 서버 시험 mandu-server tests/test_class.py 가 본다).
 const FAKE_FB = fs.readFileSync(path.join(ROOT, 'tests/frontend/fake-firebase.js'), 'utf8');
 const FAKE_QR = 'window.QRCode = function (el) { el.appendChild(document.createElement("canvas")); }; QRCode.CorrectLevel = {L: 1, M: 0, Q: 3, H: 2};';
 const T0 = Date.now();
@@ -662,6 +663,7 @@ const CLASS_CASES = [
       await page.waitForFunction(() => /Translating/.test(document.getElementById('btnCu').textContent), null, { timeout: 8000 })
         .catch(() => { throw new Error('누른 뒤 "번역하는 중" 표시가 없음'); });
       expect(await page.isDisabled('#btnCu'), '번역하는 동안 버튼을 또 누를 수 있음');
+      for (let i = 0; i < 60 && !srv.catchups.length; i++) await page.waitForTimeout(50);   // 서버가 깨어 있는지 먼저 물어본 뒤 부탁한다(common.js serverReady)
       expect(srv.catchups.length === 1, `서버에 보충 번역 요청 ${srv.catchups.length}번 (기대: 1번)`);
       const [rq] = srv.catchups;
       expect(rq.body.room === '333333' && rq.body.lang === 'en' && /^Bearer \S/.test(rq.auth), `보낸 요청 ${JSON.stringify(rq)}`);
@@ -1461,11 +1463,12 @@ const talkToast = page => page.evaluate(() => { const t = document.getElementByI
 const trCalls = srv => srv.calls.filter(x => x.startsWith('/api/translate ')).length;
 const screenTo = (page, v) => page.evaluate(v => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v);   // 휴대폰 화면 끄기('hidden')·켜기('visible')
 // 아무도 말하지 않고 min 분이 지나감 → 그동안 서버를 부른 때(몇 분째인지 — 인터넷이 끊겨 닿지 못한 것은 뺀다). 진짜 무료 서버처럼 15분 동안 부르지 않으면 잠든다. each(분): 그 1분 전에 할 일
-async function quietFor(page, srv, min, each = () => {}) {
+// behind: 다른 창에 가려진 탭 — 크롬이 타이머를 1분에 한 번만 돌린다(1분씩 건너뛰어 검사도 빠르다)
+async function quietFor(page, srv, min, each = () => {}, behind = false) {
   const at = [], all = () => srv.calls.length + srv.refused.length;
   for (let m = 1, last = 0; m <= min; m++) {
     each(m); const n = all();
-    await page.clock.runFor(60000); await page.waitForTimeout(20);
+    await (behind ? page.clock.fastForward(60000) : page.clock.runFor(60000)); await page.waitForTimeout(20);
     if (all() > n && !srv.down) at.push(last = m); else if (m - last >= 15) srv.nap = 'refuse';
   }
   return at;
@@ -1580,15 +1583,142 @@ const TALK_CASES = [
     } },
 ];
 
+// ── 만두 클래스: 잠든 서버 (class/common.js 깨우기 · class/teacher-send.js 문장 보내기) ──────────────
+// 교수님은 가짜 마이크로 한 문장씩 말한다. 말한 문장은 1~2초 뒤 화면이 서버에 번역을 부탁한다.
+const PROF = { path: '/class/teacher.html', clock: true, allowConsole: NAP_LOG,
+  init: () => { window.SpeechRecognition = class { constructor() { window.__mic = this; } start() { setTimeout(() => this.onstart && this.onstart(), 10); } stop() { setTimeout(() => this.onend && this.onend(), 10); } abort() {} }; } };
+async function profIn(page) {
+  await waitView(page, 'vLogin');
+  await page.fill('#email', 'prof@example.ac.kr'); await page.fill('#pw', 'test-password'); await page.click('#btnEmail');
+  await waitView(page, 'vHome');
+}
+async function profRoom(page) { await profIn(page); await waitView(page, 'resumeBox'); await page.click('#btnResume'); await waitView(page, 'vRoom'); }   // 진행 중인 수업 123456
+const profSays = (page, t) => page.evaluate(t => { const r = [{ transcript: t }]; r.isFinal = true; __mic.onresult({ resultIndex: 0, results: [r] }); }, t);
+// 말한 문장이 학생에게 어떻게 가 있나 — '한국어 → 번역'. 번역이 아직이면 (곧) = 곧 더해진다고 적음(err 2), (실패) = 번역하지 못함(err 1)
+const subsNow = page => page.evaluate(async () => (await db.collection('classes').doc('123456').collection('segments').get()).docs.filter(x => /^\d{13}$/.test(x.id)).map(x => x.data())
+  .sort((a, b) => a.t - b.t).map(d => `${d.ko} → ${(d.tr || {}).en || (d.err === 2 ? '(곧)' : '(실패)')}`).join(' | '));
+const lineMarks = page => page.$$eval('#lines .st', e => [...new Set(e.map(x => x.textContent))].join(' | '));
+const napNote = async page => (await page.isVisible('#napNote')) ? page.textContent('#napNote') : '';
+const onlyPings = srv => { const other = srv.refused.filter(x => x !== '/api/ping'); expect(!other.length && srv.refused.length <= 9, `자는 서버를 부른 것: 깨우기 ${srv.refused.length - other.length}번 · 다른 요청 ${other.join() || '없음'} (기대: 깨우기만 9번 이하 — 몰리면 더 거절한다)`); };
+const CLASS_NAP_CASES = [
+  { ...PROF, name: '만두 클래스 교수님: 잠든 서버가 거절할 때 [수업 만들기] → 인터넷 탓을 하지 않고 기다리는 까닭을 알림 → 깨어나면 저절로 수업 하나만 만듦', nap: 'refuse',
+    async run(page, srv) {
+      const msg = () => page.textContent('#createMsg');
+      await profIn(page); await page.click('#btnCreate');
+      await pass(page, 8); expect(/기다리는 중/.test(await msg()) && /저절로 만들어져요/.test(await msg()), `8초 뒤 안내 "${await msg()}" (기대: 기다리면 저절로 만들어진다는 말)`);
+      await pass(page, 50); expect(/기다리는 중/.test(await msg()) && await page.isVisible('#vHome') && await page.isDisabled('#btnCreate'), `서버를 깨우는 중인데 1분 뒤 안내 "${await msg()}"`);
+      onlyPings(srv);
+      srv.wake(); await pass(page, 34); await waitView(page, 'vRoom'); await pass(page, 60);
+      expect(srv.creates.length === 1 && await page.textContent('#codeText') === NEW_CODE, `만든 수업 ${srv.creates.length}개 (기대: 1개)`);
+      const got = counted(srv);
+      expect(/wait_m_all:1/.test(got) && /wait_m_slow:1/.test(got) && /wait_m_long:1/.test(got) && /wake_refused:1/.test(got) && !/fail/.test(got), `운영자 화면으로 보낸 횟수 "${got}"`);
+    } },
+  { ...PROF, name: '만두 클래스 교수님: 서버가 끝내 안 깨어나면 → 2분 안에 서버 때문이라고 알림 → 깨어난 뒤 다시 누르면 만들어짐', nap: 'refuse', allowReports: /수업 만들기/,
+    async run(page, srv) {
+      await profIn(page); await page.click('#btnCreate'); await pass(page, 125);
+      const msg = await page.textContent('#createMsg');
+      expect(/서버가 아직 답하지 않아요/.test(msg) && !/인터넷/.test(msg) && !(await page.isDisabled('#btnCreate')), `2분 뒤 안내 "${msg}" (기대: 인터넷이 아니라 서버 이야기 · 다시 누를 수 있음)`);
+      srv.wake(); await page.click('#btnCreate'); await pass(page, 34); await waitView(page, 'vRoom');
+      expect(srv.creates.length === 1, `만든 수업 ${srv.creates.length}개 (기대: 1개)`);
+    } },
+  { ...PROF, name: '만두 클래스 교수님: 인터넷이 정말 끊겼을 때 [수업 만들기] → 서버 탓을 하지 않고 인터넷을 확인하라고 알림 → 이어진 뒤 다시 누르면 만들어짐', allowReports: /수업 만들기/,
+    async run(page, srv) {
+      await profIn(page); await pass(page, 3); srv.down = true;
+      await page.click('#btnCreate'); await pass(page, 4);
+      expect(/인터넷 연결을 확인/.test(await page.textContent('#createMsg')), `안내 "${await page.textContent('#createMsg')}"`);
+      srv.down = false; await page.click('#btnCreate'); await pass(page, 4); await waitView(page, 'vRoom');
+      expect(srv.creates.length === 1, `만든 수업 ${srv.creates.length}개 (기대: 1개)`);
+    } },
+  { ...PROF, name: '만두 클래스 교수님: 1회차가 진행 중인데 [▶ 2회차 시작], 서버가 자고 있으면 → 깨어날 때까지 1회차를 끝내지 않음(학생이 갈 곳 없이 남지 않게)', nap: 'refuse', clockAt: COURSE_FROM + 7 * 864e5,
+    async run(page, srv) {
+      page.on('dialog', d => d.accept());
+      await page.evaluate(() => {
+        const t = Date.now(), at = { __ts: t - 3600e3 }, own = { owner: 'teacher-prof', title: '자료구조', round: 1, createdAt: at };
+        window.__FAKE_FB_SERVER_WRITE('courses/24242424', { ...own, current: '561101', updatedAt: at, recent: [{ code: '561101', round: 1, at }] });
+        window.__FAKE_FB_SERVER_WRITE('classes/561101', { ...own, course: '24242424', status: 'live', updatedAt: { __ts: t - 60e3 } });
+      });
+      const first = () => page.evaluate(async () => (await db.collection('classes').doc('561101').get()).data().status);
+      await profIn(page); await waitView(page, 'courseList');
+      await page.locator('#courseList button', { hasText: '2회차 시작' }).click(); await pass(page, 30);
+      expect(await first() === 'live' && await page.isVisible('#vHome'), `서버를 기다리는 동안 1회차 상태 "${await first()}" (기대: live 그대로)`);
+      onlyPings(srv);
+      srv.wake(); await pass(page, 34); await waitView(page, 'vRoom');
+      expect(await first() === 'ended' && srv.creates.length === 1 && /2회차/.test(await page.textContent('#classTitle')), `깨어난 뒤 1회차 "${await first()}" · 만든 회차 ${srv.creates.length}개 · 화면 "${await page.textContent('#classTitle')}"`);
+    } },
+  { ...PROF, name: '만두 클래스 교수님: 서버가 자는 동안 말하면 → 한국어 자막은 바로 나가고 까닭을 알림 → 깨어나면 그 문장들에 번역을 더함(문장마다 한 번만)', nap: 'refuse',
+    async run(page, srv) {
+      const say = ['오늘은 수요와 공급을 배웁니다', '가격이 오르면 수요는 줄어듭니다', '교과서 삼십 쪽을 펴 주세요'], soon = n => say.slice(0, n).map(x => x + ' → (곧)').join(' | ');
+      await profRoom(page); await page.click('#btnStart'); await pass(page, 1);
+      await profSays(page, say[0]); await pass(page, 5); same2(await subsNow(page), soon(1), '말하고 5초 뒤 학생에게 간 자막');
+      expect(/한국어 먼저 보냄/.test(await lineMarks(page)), `문장 줄 표시 "${await lineMarks(page)}"`);
+      await pass(page, 3); expect(/깨우는 중/.test(await napNote(page)) && /그대로 수업하셔도/.test(await napNote(page)), `9초 뒤 안내 "${await napNote(page)}" (기대: 깨우는 중이고 그대로 수업해도 된다는 말)`);
+      for (const x of say.slice(1)) { await profSays(page, x); await pass(page, 3); await pass(page, 12); }
+      same2(await subsNow(page), soon(3), '자는 동안 말한 세 문장'); onlyPings(srv);
+      srv.wake(); await pass(page, 34);
+      same2(await subsNow(page), say.map(x => `${x} → [en] ${x}`).join(' | '), '서버가 깨어난 뒤 자막');
+      same2(await lineMarks(page), '✓ English', '문장 줄 표시'); same2(await napNote(page), '', '깨어난 뒤 안내');
+      await profSays(page, '그래프를 같이 보겠습니다'); await pass(page, 3);
+      expect((await subsNow(page)).endsWith('그래프를 같이 보겠습니다 → [en] 그래프를 같이 보겠습니다'), `깨어난 뒤 말한 문장이 3초 안에 번역되지 않음: "${await subsNow(page)}"`);
+      expect(srv.trs.length === 4 && new Set(srv.trs.map(x => x.id)).size === 4, `번역을 부탁한 횟수 ${srv.trs.length}번 (기대: 문장마다 한 번, 4번 — 더 보내면 교수님 하루 한도에서 두 번 빠짐)`);
+      same2(srv.trs.slice(1, 3).map(x => x.context.join('·')).join(' / '), `${say[0]} / ${say[0]}·${say[1]}`, '함께 보낸 앞 문장(번역 문맥)');
+    } },
+  { ...PROF, name: '만두 클래스 교수님: 번역이 10초 넘게 걸리면 → 한국어 먼저 · 서버가 늦게라도 마친 번역은 다시 부탁하지 않음', gate: true, allowReports: /TIMEOUT 10초/,
+    async run(page, srv) {
+      await profRoom(page); await page.click('#btnStart'); await pass(page, 1);
+      await profSays(page, '균형 가격을 구해 봅시다'); await pass(page, 13); same2(await subsNow(page), '균형 가격을 구해 봅시다 → (곧)', '13초 뒤 자막');
+      srv.release(); await pass(page, 25);
+      same2(await subsNow(page), '균형 가격을 구해 봅시다 → [en] 균형 가격을 구해 봅시다', '서버가 늦게 마친 뒤 자막'); same2(await lineMarks(page), '✓ English', '문장 줄 표시');
+      expect(srv.trs.length === 1, `번역을 부탁한 횟수 ${srv.trs.length}번 (기대: 1번)`);
+    } },
+  { ...PROF, name: '만두 클래스 교수님: 수업 화면을 발표 자료 뒤에 켜 둔 채 한 시간을 쉬어도(그사이 인터넷이 6분 끊겨도) 서버가 잠들지 않음 → 다음 문장이 바로 번역됨 · 6시간 동안 만지지 않은 화면과 끝난 수업은 깨워 두지 않음',
+    async run(page, srv) {
+      page.on('dialog', d => d.accept());
+      await profRoom(page); await pass(page, 2);
+      const at = await quietFor(page, srv, 60, m => { srv.down = m >= 15 && m <= 20; }, true);
+      expect(!srv.nap && at.length <= 8, `쉬는 동안 서버를 부른 때(분): ${at.join() || '없음'}${srv.nap ? ' → 서버가 잠듦' : ''} (기대: 8~9분에 한 번, 잠들지 않음)`);
+      await page.click('#btnStart'); await pass(page, 1); await profSays(page, '쉬는 시간이 끝났습니다'); await pass(page, 3);
+      same2(await subsNow(page), '쉬는 시간이 끝났습니다 → [en] 쉬는 시간이 끝났습니다', '한 시간 쉰 뒤 말하고 3초 뒤 자막');
+      await page.click('#btnPause'); await page.clock.fastForward((5 * 60 + 50) * 60000);
+      const late = await quietFor(page, srv, 30, undefined, true); srv.wake();
+      expect(late.length && Math.max(...late) <= 14, `만진 지 5시간 50분부터 30분 동안 서버를 부른 때(분): ${late.join() || '없음'} (기대: 6시간이 되는 10분째까지만)`);
+      await page.click('#btnEnd'); await pass(page, 40);
+      const end = await quietFor(page, srv, 20, undefined, true); expect(!end.length, `수업이 끝났는데 서버를 부름(분): ${end}`);
+    } },
+  { name: '만두 클래스 학생: 번역이 늦는 문장 → 실패가 아니라 "번역하는 중"과 까닭을 보여 줌 → 번역이 오면 바뀜 · 3분이 지나도 안 오면 번역 실패', path: '/class/student.html?room=123456', locale: 'en-US', clock: true,
+    async run(page) {
+      const prof = (id, d) => page.evaluate(([x, y]) => window.__FAKE_FB_SERVER_WRITE('classes/123456/segments/' + x, { t: Date.now(), ...y }), [id, d]);
+      const last = n => page.$$eval('#list .seg .tr', (e, n) => e.slice(-n).map(x => x.textContent).join(' | '), n);
+      const banner = async () => (await page.isVisible('#napBanner')) ? page.textContent('#napBanner') : '';
+      await waitView(page, 'vLang'); await page.locator('#langs button', { hasText: 'English' }).click(); await waitView(page, 'vSubs');
+      await prof('k1', { ko: '첫째 문장', err: 2 }); await pass(page, 1); same2(await last(1), '첫째 문장⏳ Translating…', '한국어만 먼저 온 문장'); same2(await banner(), '', '한 문장만 늦을 때 띠');
+      await prof('k2', { ko: '둘째 문장', err: 2 }); await prof('k3', { ko: '셋째 문장', err: 2 }); await pass(page, 1); same2(await banner(), '⏳ ' + NAP_EN, '세 문장이 늦을 때 띠');
+      expect(await page.isHidden('#cuBar'), '곧 번역이 올 문장인데 [앞부분 번역하기]를 눌러 달라고 함');
+      for (const [k, en] of [['k1', 'First'], ['k2', 'Second']]) await prof(k, { ko: '문장', err: 2, engine: 'ai', tr: { en } });
+      await pass(page, 1); same2(await last(3), 'First | Second | 셋째 문장⏳ Translating…', '두 문장의 번역이 온 뒤'); same2(await banner(), '', '한 문장만 남았을 때 띠');
+      await page.clock.runFor(215e3); expect(/^셋째 문장⚠ /.test(await last(1)), `3분 35초 뒤에도 번역이 안 온 문장 "${await last(1)}" (기대: ⚠ 번역 실패)`);
+    } },
+  { name: '만두 클래스 학생: 서버가 자고 있을 때 [앞부분 번역하기] → 까닭을 알리고, 깨어나면 다시 누르지 않아도 번역함', path: '/class/student.html?room=333333', locale: 'en-US', clock: true, nap: 'refuse', allowConsole: NAP_LOG,
+    async run(page, srv) {
+      await waitView(page, 'vLang'); await page.locator('#langs button', { hasText: 'English' }).click();
+      await page.waitForSelector('#cuBar:not(.hidden)', { timeout: 8000 }); await page.click('#btnCu');
+      await pass(page, 4); same2(await page.textContent('#cuMsg'), '', '4초 뒤 안내');
+      await pass(page, 4); same2(`${await page.textContent('#btnCu')} · ${await page.textContent('#cuMsg')}`, `⏳ Translating… · ⏳ ${NAP_EN}`, '8초 뒤 단추와 안내');
+      await pass(page, 30); onlyPings(srv);
+      srv.wake(); await pass(page, 34);
+      await page.waitForSelector('#cuBar.hidden', { state: 'attached', timeout: 8000 }).catch(async () => { throw new Error(`서버가 깨어났는데 번역이 채워지지 않음 — "${await page.textContent('#cuMsg')}"`); });
+      expect(srv.catchups.length === 1, `보충 번역을 부탁한 횟수 ${srv.catchups.length}번 (기대: 1번 — 학생 1명당 1분에 1번)`);
+    } },
+];
+
 function same2(got, want, what) { expect(got === want, `${what} "${got}" (기대: "${want}")`); }
 
-for (const c of [...(only('app') ? [...MSG_CASES, ...GUEST_CASES, ...NAP_CASES, ...PHONE_CASES, ...ADMIN_CASES] : []), ...(only('talk') ? TALK_CASES : []), ...(only('class') ? CLASS_CASES : [])]) {
+for (const c of [...(only('app') ? [...MSG_CASES, ...GUEST_CASES, ...NAP_CASES, ...PHONE_CASES, ...ADMIN_CASES] : []), ...(only('talk') ? TALK_CASES : []), ...(only('class') ? [...CLASS_CASES, ...CLASS_NAP_CASES] : [])]) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block', ...c.device });
   const page = await ctx.newPage();
   const errs = [], missing = [], strange = [], reports = [];
   // 가짜 서버가 받은 수업 만들기 요청 · 늦게 답하기(gate: 검사가 release() 할 때까지 답을 미룬다)
   // nap: 잠든 서버(NAP_CASES) — 자는 동안 온 요청은 calls 가 아니라 refused 에 남는다
-  const srv = { creates: [], courses: [], catchups: [], reports, calls: [], release: () => {}, nap: c.nap || '', refused: [], wake: () => {} };
+  const srv = { creates: [], courses: [], catchups: [], trs: [], reports, calls: [], release: () => {}, nap: c.nap || '', refused: [], wake: () => {} };
   const awake = new Promise(r => { srv.wake = () => { srv.nap = ''; r(); }; });
   const gate = c.gate ? new Promise(r => { srv.release = r; }) : null;
   page.on('pageerror', e => errs.push('스크립트 오류: ' + e.message));
@@ -1616,6 +1746,7 @@ for (const c of [...(only('app') ? [...MSG_CASES, ...GUEST_CASES, ...NAP_CASES, 
       srv.calls.push(u.pathname + ' ' + (route.request().postData() || ''));
       const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
       if (u.pathname === '/api/errors/report') reports.push((route.request().postData() || '').slice(0, 300));
+      if (srv.down) return route.abort();
       // 수업 만들기(감사 SC-02): 진짜 서버처럼 수업 문서를 넣고 코드를 답한다 — 케이스의 createReply 가 있으면 그 답(거절·오류)
       if (u.pathname === '/api/class/create' && route.request().method() === 'POST') {
         const rq = route.request(), body = JSON.parse(rq.postData() || '{}');
@@ -1657,6 +1788,18 @@ for (const c of [...(only('app') ? [...MSG_CASES, ...GUEST_CASES, ...NAP_CASES, 
           [NEW_COURSE, (body.title || '').slice(0, 60)]);
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: NEW_COURSE }), headers: CORS });
       }
+      // 자막 번역: 진짜 서버처럼 번역을 자막 문서에 더한다(먼저 적힌 칸은 그대로 두고 덧쓴다 · engine 은 서버만 쓰는 칸)
+      if (u.pathname === '/api/class/translate') {
+        const body = JSON.parse(route.request().postData() || '{}'), tr = { en: `[en] ${body.text}` };
+        srv.trs.push(body);
+        if (gate) await gate;
+        await page.evaluate(async ([b, tr]) => {
+          const p = `classes/${b.room}/segments/${b.id}`, old = (await db.doc(p).get()).data() || {};
+          window.__FAKE_FB_SERVER_WRITE(p, { ...old, ko: b.text, t: Number(b.id), tr, engine: 'ai' });
+        }, [body, tr]);
+        return route.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify({ tr, targets: ['en'], engine: 'ai', capped: false, missing: [] }) })
+          .catch(() => {});   // 화면이 10초를 넘겨 기다리다 그만둔 요청
+      }
       // 보충 번역(감사 UX-02, B-15): 진짜 서버처럼 그 언어 번역이 없는 문장에 번역을 더한다 — 케이스의 catchupReply 가 있으면 그 답
       if (u.pathname === '/api/class/catchup' && route.request().method() === 'POST') {
         const rq = route.request(), body = JSON.parse(rq.postData() || '{}');
@@ -1672,10 +1815,9 @@ for (const c of [...(only('app') ? [...MSG_CASES, ...GUEST_CASES, ...NAP_CASES, 
         return route.fulfill({ status: 200, contentType: 'application/json', headers: CORS,
           body: JSON.stringify({ translated: todo.length, missing: 0, more: false, capped: false, busy: false }) });
       }
-      if (srv.down) return route.abort();
       const r = c.reply && c.reply(u.pathname, route.request().postData());
       if (r) return route.fulfill({ status: r.status, contentType: 'application/json', body: JSON.stringify(r.body), headers: CORS });
-      const ok = c.app || ['/api/ping', '/api/class/can-teach', '/api/errors/report', '/api/class/create', '/api/class/catchup'].includes(u.pathname);
+      const ok = c.app || ['/api/ping', '/api/class/can-teach', '/api/errors/report', '/api/class/create', '/api/class/catchup', '/api/funnel/event'].includes(u.pathname);
       if (!ok) strange.push(u.pathname);
       return route.fulfill({ status: ok ? 200 : 404, contentType: 'application/json', body: JSON.stringify({ ok }),
         headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } });

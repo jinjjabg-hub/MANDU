@@ -18,6 +18,7 @@
 //     같은 이름을 두 파일에서 만든 곳(화면 코드 전체가 멈춘다), 사람이 쓴 값(수업 이름·자막 등)을 innerHTML 로 넣는 곳 (감사 CQ-02·AR-01)
 // 13) 필수 라이브러리(lib/: Firebase·QR)가 받은 그대로인지, 화면마다 같은 Firebase 버전을 쓰는지, 앱이 뜨는 데 필요한 파일을 바깥 서버에서 받지 않는지 (감사 ST-02)
 // 14) 첫 화면들(언어 고르기~손님)에 키보드로 갈 수 없는 가짜 단추(글자에 onclick 만 붙인 것)가 없는지 (감사 UX-01)
+// 15) 잠든 서버를 깨우는 시간이 메신저(js/server-wake.js)·마주보기 통역(talk/)·만두 클래스(class/)에서 같은지 (감사 ST-02)
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -607,6 +608,24 @@ for (const f of fs.readdirSync(path.join(ROOT, 'class')).filter(f => f.endsWith(
     const page = read(f);
     if (/<meta name="robots" content="noindex/.test(page)) bad(K, `sitemap.xml 에 있는 ${f} 가 noindex(검색 제외)예요`);
     if (!page.includes(`<link rel="canonical" href="${m[1]}"`)) bad(K, `${f} 의 대표 주소(canonical)가 sitemap.xml 의 ${m[1]} 과 달라요`);
+  }
+}
+
+// 15) 잠든 서버를 깨우는 시간 (감사 ST-02) — 메신저·마주보기 통역·만두 클래스는 서로 파일을 불러오지 않아 같은 값을 따로 적어 둔다.
+// 한 곳만 바뀌면 그 화면만 자는 서버를 몰아서 부르거나(더 거절당한다) 너무 일찍 포기한다
+{
+  const val = (f, name) => {
+    const x = (fs.readFileSync(path.join(ROOT, f), 'utf8').match(new RegExp(`\\b${name}\\s*=\\s*(\\[[^\\]]*\\]|[\\d.e* ]+)`)) || [])[1];
+    return !x ? '못 찾음' : x[0] === '[' ? JSON.parse(x).join() : String(x.split('*').reduce((a, b) => a * Number(b), 1));
+  };
+  for (const [what, ...at] of [
+    ['다시 깨우는 간격', ['js/server-wake.js', 'WAKE_WAITS'], ['talk/index.html', 'WAKE_WAITS'], ['class/common.js', 'WAKE_WAITS']],
+    ['잠들었을 수 있다고 보는 시간', ['js/server-wake.js', 'SERVER_NAP_MS'], ['talk/index.html', 'NAP_MS'], ['class/common.js', 'NAP_MS']],
+    ['켜 둔 화면이 서버를 부르는 간격', ['talk/index.html', 'KEEP_MS'], ['class/teacher-send.js', 'KEEP_MS']],
+    ['만지지 않아도 깨워 두는 시간', ['talk/index.html', 'LEFT_ON_MS'], ['class/teacher-send.js', 'LEFT_ON_MS']],
+  ]) {
+    const got = at.map(([f, name]) => [f, val(f, name)]);
+    if (got.some(x => x[1] === '못 찾음' || x[1] !== got[0][1])) bad('잠든 서버', `${what}이 화면마다 달라요: ${got.map(x => x.join(' ')).join(' · ')}`);
   }
 }
 
