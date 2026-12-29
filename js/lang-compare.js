@@ -5,6 +5,7 @@
 //    언어마다 A·B를 반반 무작위로 섞은 학생용 엑셀(어느 쪽인지 안 보임) + 운영자용 정답표. 정답표는 이 기기에도 3세트까지 기억한다.
 // ② 점수 계산: 학생이 돌려준 파일(엑셀·CSV)과 정답표 → 언어별 평균·판단 → Render 에 넣을 GOOGLE_ONLY_LANGS 값 제안
 // ③ 메신저 문장으로 빠르게 보기: 예전 비교(/api/admin/compare-langs — 메신저 지시문, 한국어로 되돌린 글)
+// ⑤ 바꾼 뒤 신고 지켜보기: [언어별 신고 보기] → 운영자 화면 '번역 신고'(js/tr-reports.js — 번역 1,000번당 신고, 최근과 그 전 비교)
 // 운영자만 보는 화면이라 문구는 한국어만(다른 운영자 화면처럼). 번역 글·파일 이름은 _esc 나 textContent 로 넣는다. 엑셀 만들기·읽기는 js/xlsx-lite.js
 const LC_SETS_KEY='mandu_langcmp_sets';   // 이 기기에서 만든 정답표(최근 3세트): [{id, at, model, langs, n, rows:[{id, lang, a:'ai'|'google'}]}]
 const LC_MIN=30;          // 언어마다 이만큼 평가가 모여야 판단한다
@@ -92,7 +93,7 @@ function _lcPaint(body){
   body.innerHTML='<div style="'+box+'"><b>왜:</b> 구글로만 번역하는 언어를 AI로 바꾸면 수업 번역비가 줄어요(90분 강의 한 번에 언어마다 약 760원, 추정). '+
     '바꾸기 전에 그 언어를 쓰는 원어민 학생이 어느 쪽인지 모르게 점수를 매겨 확인해요.<br>'+
     '<b>순서:</b> ① 평가표 만들기 → ② 언어별 파일을 그 언어를 쓰는 학생에게 보내기(언어마다 1명 이상) → ③ 점수를 적어 돌려받은 파일을 ‘점수 계산’에 올리기 → '+
-    '④ ‘AI로 바꿔도 돼요’인 언어만 Render 의 GOOGLE_ONLY_LANGS 에서 빼기 → ⑤ 2주 동안 그 언어의 ‘번역이 이상해요’ 신고가 늘지 않는지 보기<br>'+
+    '④ ‘AI로 바꿔도 돼요’인 언어만 Render 의 GOOGLE_ONLY_LANGS 에서 빼기 → ⑤ 2주 동안 그 언어의 ‘번역이 이상해요’ 신고가 늘지 않는지 보기 <button type="button" class="txt-btn" id="lc-reports" onclick="openTrReports(14)">언어별 신고 보기</button><br>'+
     '<span style="color:var(--outline);">지금 구글로만 번역하는 언어: '+_esc(now.map(_lcName).join(', ')||'없음')+' · AI 모델: '+_esc(d.model||'')+'</span></div>'+
     '<div style="'+h+'">① 평가표 만들기</div>'+
     '<div>평가할 언어 (최대 '+LC_MAX_LANGS+'개 — 처음에는 지금 구글로만 번역하는 언어)</div>'+
@@ -336,6 +337,8 @@ function _lcShowScore(out,agg,notes){
     const cp=document.createElement('button');cp.type='button';cp.style.cssText=LC_SUB;cp.textContent='값 복사';
     cp.onclick=function(){_copyText(val,'복사했어요');};next.appendChild(cp);
     p('주의: 이 값은 메신저 번역에도 함께 적용돼요. 바꾼 뒤 2주 동안 그 언어의 ‘번역이 이상해요’ 신고가 늘지 않는지 보고, 그 언어 수업의 원가(번역 차감 시뮬레이션 → 만두 클래스 수업별 원가)에서 구글 글자가 0에 가까워졌는지 확인하세요.','color:var(--outline);margin-top:8px;');
+    const rp=document.createElement('button');rp.type='button';rp.style.cssText=LC_SUB;rp.textContent='언어별 신고 보기';
+    rp.onclick=function(){openTrReports(14);};next.appendChild(rp);   // 운영자 화면 '번역 신고'(js/tr-reports.js)
   }
   next.appendChild(_lcFileRow('결과표',_xlsxBlob({name:'Result',widths:[16,8,6,9,9,8,10,10,10,40],
     head:['언어','평가 수','파일','구글 평균','AI 평균','차이','AI가 같거나 나음','구글 2점 이하','AI 2점 이하','판단'],rows:table,
