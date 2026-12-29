@@ -268,8 +268,21 @@ async function wakeLoop() {
   }
 }
 const wakeIfIdle = () => { if (mayNap()) wake(); };
-document.addEventListener('pointerdown', wakeIfIdle);   // 누가 화면을 만졌다 = 곧 말한다 → 말하는 동안 미리 깨운다
+let usedAt = Date.now();                                // 누가 이 화면을 마지막으로 만지거나 켠 때
+const used = () => { usedAt = Date.now(); wakeIfIdle(); };
+document.addEventListener('pointerdown', used);         // 누가 화면을 만졌다 = 곧 말한다 → 말하는 동안 미리 깨운다
 window.addEventListener('online', wakeIfIdle);
+
+// ── 이 화면을 켜 둔 동안 서버가 잠들지 않게 ──
+// 왜: 한 번 잠들면 깨우는 데 1분쯤 걸리고 거절당하기도 한다 → 잠들기 전에 가끔 불러서, 테이블에 켜 둔 채 쉬었다가 맞는 손님도 첫마디부터 바로 번역되게.
+// 1분마다 보고, 서버가 답한 지 8분이 지났으면 한 번 부른다(번역을 주고받는 동안에는 그 답이 있어 부르지 않는다). 못 닿으면 1분 뒤 다시 → 잠드는 15분 전에 여러 번 기회가 있다.
+// 깨어 있는 시간은 Render 무료 시간(계정 전체에 한 달 750시간, 다 쓰면 다음 달까지 서버가 멈춘다)에서 빠진다. 서버 하나는 한 달 내내 깨어 있어도 744시간이라 넘지 않지만,
+// 아무도 안 쓰는 화면이 쓰지 않도록 로그인해서 보고 있는 화면만, 마지막으로 만진 지 6시간까지만 부른다(영업이 끝나고 켜 둔 화면. 다시 만지면 또 부른다)
+const KEEP_MS = 8 * 60000, LEFT_ON_MS = 6 * 60 * 60000;
+setInterval(() => {
+  const inUse = lastToken && $('gate').classList.contains('hidden') && document.visibilityState === 'visible' && Date.now() - usedAt < LEFT_ON_MS;
+  if (inUse && !waking && Date.now() - okAt > KEEP_MS) ping('cors').then(ok => { if (ok) serverAnswered(); });
+}, 60000);
 
 // ── 화면 그리기 ──
 function paintSide(s) {
@@ -523,7 +536,7 @@ $('btnExit').onclick = () => { flushStats(); location.href = '../'; };
 
 // 화면이 켜진 채로 있게 (테이블에 놓고 쓰므로) — 지원하는 폰만
 async function keepAwake() { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); wakeIfIdle(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); used(); } });
 keepAwake();
 wake();   // 서버 미리 깨우기 (첫 번역이 늦지 않게)
 paintAll();
