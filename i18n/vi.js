@@ -793,6 +793,7 @@ I18N_PACK("vi",{
 "대화가 저장되고, 답장 알림을 받고, 앱에서 이어서 볼 수 있어요.":"Cuộc trò chuyện được lưu, bạn nhận thông báo khi có trả lời và có thể xem tiếp trong ứng dụng.",
 "마주보기 통역":"Phiên dịch trực tiếp",
 "폰 하나를 테이블에 놓고 말로 대화해요. 서로 자기 쪽 마이크를 누르고 말하면 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱·QR이 필요 없고, 번역은 내 한도에서 차감돼요.":"Đặt một điện thoại lên bàn và nói chuyện. Mỗi người nhấn micro phía mình và nói, nội dung sẽ được dịch sang ngôn ngữ của người kia, hiển thị và đọc to. Khách không cần ứng dụng hay QR, bản dịch được trừ vào hạn mức của bạn.",
+"영업을 시작할 때 켜 두면 손님이 와도 바로 번역돼요.":"Mở khi bắt đầu bán hàng và cứ để đó, khách đến là dịch được ngay.",
 "통역 화면 열기":"Mở màn hình phiên dịch",
 "듣는 중 · 보내기를 눌러 보내요":"Đang nghe · nhấn gửi để gửi",
 "자동 보내기":"Tự động gửi",

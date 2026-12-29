@@ -2973,6 +2973,25 @@ const L_T_TALK={
 "ru": "Положите один телефон на стол и говорите. Каждый нажимает свой микрофон и говорит — перевод на язык собеседника показывается и озвучивается. Клиенту не нужны приложение и QR, перевод списывается с вашего лимита.",
 "tr": "Tek bir telefonu masaya koyun ve konuşun. Herkes kendi tarafındaki mikrofona dokunup konuşur; karşı tarafın dilinde gösterilir ve sesli okunur. Müşterinin uygulamaya veya QR'a ihtiyacı yoktur, çeviriler kotanızdan düşülür."
 },
+"영업을 시작할 때 켜 두면 손님이 와도 바로 번역돼요.": {
+"ja": "営業を始めるときに開いてそのままにしておくと、お客様が来たらすぐに翻訳できます。",
+"zh": "开始营业时打开并保持开启，顾客一来就能马上翻译。",
+"zh-TW": "開始營業時打開並保持開啟，顧客一來就能馬上翻譯。",
+"es": "Ábrelo al empezar la jornada y déjalo abierto: cuando llegue un cliente, la traducción será inmediata.",
+"fr": "Ouvrez-le en début de journée et laissez-le ouvert : la traduction est immédiate dès qu'un client arrive.",
+"de": "Öffnen Sie ihn zu Geschäftsbeginn und lassen Sie ihn offen, dann wird sofort übersetzt, wenn Kunden kommen.",
+"vi": "Mở khi bắt đầu bán hàng và cứ để đó, khách đến là dịch được ngay.",
+"th": "เปิดทิ้งไว้ตั้งแต่เริ่มเปิดร้าน ลูกค้ามาเมื่อไรก็แปลได้ทันที",
+"mn": "Ажлаа эхлэхдээ нээгээд орхивол үйлчлүүлэгч ирэхэд шууд орчуулна.",
+"hi": "दुकान खोलते समय इसे खोलकर चालू छोड़ दें, ग्राहक आते ही तुरंत अनुवाद होगा।",
+"pt": "Abra ao começar o expediente e deixe aberto: quando um cliente chegar, a tradução será imediata.",
+"ar": "افتحه عند بدء العمل واتركه مفتوحاً، فتبدأ الترجمة فوراً عند وصول العميل.",
+"id": "Buka saat toko mulai beroperasi dan biarkan tetap terbuka, agar terjemahan langsung muncul saat pelanggan datang.",
+"it": "Aprilo quando inizi la giornata e lascialo aperto: quando arriva un cliente la traduzione è immediata.",
+"da": "Åbn den, når du åbner butikken, og lad den stå åben, så oversættes der med det samme, når en kunde kommer.",
+"ru": "Откройте его в начале рабочего дня и не закрывайте: когда придёт клиент, перевод появится сразу.",
+"tr": "İş gününe başlarken açın ve açık bırakın; müşteri geldiğinde çeviri hemen başlar."
+},
 "통역 화면 열기": {
 "ja": "通訳画面を開く",
 "zh": "打开口译界面",
