@@ -5,7 +5,7 @@
 //           앱이 못 뜰 때의 복구 화면은 파일을 일부러 끊어 보고(BOOT_CASES, 감사 ST-02),
 //           로그인한 뒤 메시지 보내기(MSG_CASES, 감사 ST-01·PF-01)와 손님 링크로 못 들어갈 때(GUEST_CASES, 감사 ST-03),
 //           작은 휴대폰에서 첫 화면들의 단추를 손가락·키보드로 다 누를 수 있는지(PHONE_CASES, 감사 UX-01),
-//           서버가 잠들어 있을 때 다시 깨우고 이유를 알리는지(NAP_CASES)는 가짜 Firebase(fake-firebase.js)로 본다.
+//           서버가 잠들어 있을 때 다시 깨우고 이유를 알리는지(NAP_CASES), 운영자 번역 평가표 만들기·점수 계산(ADMIN_CASES, 감사 B-18)은 가짜 Firebase(fake-firebase.js)로 본다.
 // 마주보기 통역(talk/): 가짜 Firebase·가짜 마이크로 말하기 → 번역 → 읽어 주기, 서버가 잠들어 있을 때, 인터넷이 끊겼을 때(TALK_CASES).
 // 만두 클래스(class/): 진짜 Firebase·서버 대신 가짜(fake-firebase.js)를 넣어 로그인 뒤 화면까지 본다 — 맨 아래.
 import http from 'http';
@@ -1084,6 +1084,117 @@ const guestSees = async (page, name) => {   // 손님 첫 화면의 이름 자�
 };
 const same = (got, want) => expect(JSON.stringify(got) === JSON.stringify(want), `손님 화면 ${JSON.stringify(got)} (기대: ${JSON.stringify(want)})`);
 const NET_FAIL = { notice: '인터넷 연결을 확인하고 다시 시도해 주세요', name: false, start: '다시 시도하기' };
+// 운영자 번역 평가(감사 PF-01, B-18): 가짜 서버가 수업 방식 번역을 흉내 낸다 — 구글 'G(언어) 문장', AI 'A(언어) 문장'.
+// 4번째 문장의 태국어 AI는 처음에만 비고(다시 받으면 채워짐), 8번째 문장의 몽골어 구글은 늘 비어 몽골어 평가표에서 빠져야 한다
+// 5번 문장은 엑셀 XML 특수 문자(& < > "), 6번 문장의 AI 번역은 두 줄 — 학생 엑셀·CSV에서 그대로 읽혀야 한다
+const LC_TEXTS = Array.from({ length: 32 }, (_, i) => i === 4 ? 'R&D 비율이 <30%>로 "두 배" 늘었어요' : `강의 문장 ${i + 1}번이에요`);
+const LC_CLASS_LANGS = ['ar', 'da', 'de', 'en', 'es', 'fr', 'hi', 'id', 'it', 'ja', 'km', 'mn', 'my', 'ne', 'pt', 'ru', 'si', 'ta', 'th', 'uz', 'vi', 'zh'];
+const lcState = { aiMiss: 0 };
+function lcReply(p, body) {
+  if (p === '/api/referral/me') return { status: 200, body: { isAdmin: true } };
+  if (p === '/api/admin/compare-langs') return { status: 200, body: { ok: true, model: 'm', googleOnlyNow: ['mn'], rows: [{ text: '안녕하세요', lang: 'mn', google: 'G-mn', ai: 'A-mn', googleBack: '안녕', aiBack: '안녕하세요' }] } };
+  if (p !== '/api/admin/class-compare') return null;
+  const q = JSON.parse(body || '{}'), rows = [];
+  for (const t of q.texts || []) for (const l of q.langs || []) {
+    const n = LC_TEXTS.indexOf(t) + 1;
+    rows.push({ text: t, lang: l, google: n === 8 && l === 'mn' ? '' : `G(${l}) ${t}`, ai: n === 4 && l === 'th' && !lcState.aiMiss++ ? '' : `A(${l}) ${t}` + (n === 6 ? '\n(둘째 줄)' : '') });
+  }
+  return { status: 200, body: { ok: true, model: 'claude-haiku-5-5', googleOnlyNow: ['hi', 'mn', 'th'], classLangs: LC_CLASS_LANGS, rows } };
+}
+const ADMIN_CASES = [
+  { name: '운영자 번역 평가: 평가표 만들기(10문장씩·앞 2문장 문맥·빈 번역 다시 받기) → 학생 엑셀에 엔진 이름 없음·A/B 반반 → 점수 파일(엑셀·CSV) + 정답표 → 언어별 판단·GOOGLE_ONLY_LANGS 값',
+    path: '/', app: true, reply: lcReply,
+    async run(page, srv) {
+      lcState.aiMiss = 0;
+      await loginApp(page);
+      await page.evaluate(() => switchTab('settings'));
+      await page.waitForSelector('#langcmp-admin-row', { state: 'visible', timeout: 8000 }).catch(() => { throw new Error('관리자인데 설정에 번역 평가 줄이 안 보임'); });
+      await page.click('#langcmp-admin-row');
+      await page.waitForSelector('#lc-langs input', { timeout: 8000 });
+      const checked = await page.$$eval('#lc-langs input:checked', xs => xs.map(x => x.value).join());
+      expect(checked === 'hi,mn,th', `처음 고른 언어 "${checked}" (기대: 지금 구글로만 번역하는 hi,mn,th)`);
+      expect((await page.$$('#lc-langs input')).length === 22, '수업 언어 22개가 모두 나오지 않음');
+      expect((await page.inputValue('#lc-lines')).split('\n').length === 50, '기본 강의 문장이 50개가 아님');
+      await page.uncheck('#lc-langs input[value="hi"]');
+      await page.fill('#lc-lines', LC_TEXTS.join('\n') + '\n\n  ' + LC_TEXTS[0]);   // 빈 줄·같은 문장은 한 번만
+      expect(/문장 32개 × 언어 2개/.test(await page.textContent('#lc-cost')), `예상 비용 줄: ${await page.textContent('#lc-cost')}`);
+      await page.click('#lc-make');
+      await page.waitForFunction(() => /평가표를 만들었어요/.test(document.getElementById('lc-made').textContent), null, { timeout: 15000 })
+        .catch(async () => { throw new Error('평가표가 만들어지지 않음: ' + await page.textContent('#lc-made')); });
+      // 처음(지금 값) + 10·10·10·2 문장(앞 묶음의 끝 2문장을 문맥으로) + 빈 번역만 그 문장·그 언어로 다시
+      const reqs = srv.calls.filter(x => x.startsWith('/api/admin/class-compare ')).map(x => x.slice(x.indexOf(' ') + 1));
+      const L = LC_TEXTS, two = ['mn', 'th'];
+      const want = [{}, { texts: L.slice(0, 10), langs: two, context: [] }, { texts: L.slice(10, 20), langs: two, context: L.slice(8, 10) },
+        { texts: L.slice(20, 30), langs: two, context: L.slice(18, 20) }, { texts: L.slice(30, 32), langs: two, context: L.slice(28, 30) },
+        { texts: [L[3]], langs: ['th'], context: L.slice(1, 3) }, { texts: [L[7]], langs: ['mn'], context: L.slice(5, 7) }].map(x => JSON.stringify(x));
+      expect(reqs.join('\n') === want.join('\n'), `서버에 보낸 요청이 다름:\n${reqs.join('\n')}\n(기대:\n${want.join('\n')})`);
+      const grab = async label => {
+        const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }),
+          page.locator('#lc-files-out > div', { hasText: label }).getByRole('button', { name: '받기' }).click()]);
+        return { name: dl.suggestedFilename(), bytes: [...fs.readFileSync(await dl.path())] };
+      };
+      const table = f => page.evaluate(async b => await _tableRows(new Blob([new Uint8Array(b)]), r => !!_lcHead(r)), f.bytes);
+      const mn = await grab('몽골어'), th = await grab('태국어'), key = await grab('정답표');
+      const set = (/^MANDU-rating-([A-Z2-9]{4})-mn-Mongolian\.xlsx$/.exec(mn.name) || [])[1];
+      expect(set && th.name === `MANDU-rating-${set}-th-Thai.xlsx` && key.name === `MANDU-answer-key-${set}-DO-NOT-SHARE.xlsx`, `파일 이름: ${mn.name} · ${th.name} · ${key.name}`);
+      const [mr, tr, kr] = [await table(mn), await table(th), await table(key)];
+      const data = rows => rows.slice(2).filter(r => r[0]);
+      expect(data(mr).map(r => r[0].slice(8)).join() === Array.from({ length: 32 }, (_, i) => String(i + 1).padStart(2, '0')).filter(n => n !== '08').join() && data(tr).length === 32,
+        `몽골어 ${data(mr).length}줄·태국어 ${data(tr).length}줄 (기대: 몽골어는 구글이 빈 8번을 뺀 31줄, 태국어는 다시 받은 4번 포함 32줄)`);
+      // 학생 파일에는 어느 쪽이 AI인지 드러나는 글이 없다(번역 칸 말고)
+      const words = [...mr.slice(0, 2).flat(), ...tr.slice(0, 2).flat(), ...data(mr).map(r => r[0] + r[1]), mn.name, th.name].join(' ');
+      expect(!/google|구글|claude|haiku|\bAI\b/i.test(words), '학생 파일에 번역 엔진 이름이 보임: ' + (/google|구글|claude|haiku|\bAI\b/i.exec(words) || [])[0]);
+      const aiA = data(mr).filter(r => r[2].startsWith('A(')).length;
+      expect(aiA === 15 || aiA === 16, `몽골어 31줄 중 AI가 A인 줄 ${aiA}개 (기대: 반반 15~16)`);
+      const kd = data(kr);
+      expect(kr[1].join() === 'ID,Lang,A,B,Korean,Google,AI' && kd.length === 63, `정답표 머리줄 "${kr[1]}"·${kd.length}줄 (기대: 31+32)`);
+      const keyOf = Object.fromEntries(kd.map(r => [r[0], r]));
+      const wrong = [...data(mr), ...data(tr)].filter(r => !keyOf[r[0]] || (keyOf[r[0]][2] === 'AI') !== r[2].startsWith('A(') || keyOf[r[0]][5] !== (r[2].startsWith('G(') ? r[2] : r[3]));
+      expect(!wrong.length, `정답표와 학생 파일이 맞지 않는 줄: ${wrong.map(r => r[0]).join()}`);
+      // 학생이 점수를 적어 돌려줌: 몽골어(엑셀) AI 5·구글 3 / 태국어(세미콜론 CSV, BOM 없음) AI 2·구글 4, 첫 줄은 비워 둠
+      const score = (rows, ai, g) => data(rows).map(r => [r[0], r[1], r[2], r[3], r[2].startsWith('A(') ? ai : g, r[3].startsWith('A(') ? ai : g, '']);
+      const mnFilled = await page.evaluate(async rows => Array.from(new Uint8Array(await _xlsxBlob({ name: 'Rate', widths: [14, 38, 42, 42, 11, 11, 24],
+        head: ['ID', 'Korean', 'Translation A', 'Translation B', 'Score A (1-5)', 'Score B (1-5)', 'Comment'], rows, note: '안내' }).arrayBuffer())), score(mr, 5, 3));
+      const thRows = score(tr, 2, 4); thRows[0][4] = thRows[0][5] = '';
+      const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+      const thCsv = ['안내;;;;;;', 'ID;한국어 원문 (Korean);번역 A (Translation A);번역 B (Translation B);A 점수 (Score A, 1-5);B 점수 (Score B, 1-5);메모', ...thRows.map(r => r.map(q).join(';'))].join('\r\n');
+      const upload = files => page.setInputFiles('#lc-files', files.map(f => ({ name: f[0], mimeType: f[0].endsWith('.csv') ? 'text/csv' : 'application/octet-stream', buffer: Buffer.from(f[1]) })));
+      const result = async () => { await page.waitForFunction(() => /언어|읽은 점수/.test(document.getElementById('lc-result').textContent), null, { timeout: 8000 }); return page.textContent('#lc-result'); };
+      const check = async (txt, how) => {
+        // 언어마다 한 덩어리: 언어 → 판단 → 평균·차이 → 평가 수(파일 수)
+        expect(/몽골어\(mn\)AI로 바꿔도 돼요구글 평균 3\.00 · AI 평균 5\.00 \(차이 \+2\.00\)평가 31개\(파일 1\)/.test(txt)
+          && /태국어\(th\)구글 유지구글 평균 4\.00 · AI 평균 2\.00 \(차이 -2\.00\)평가 31개\(파일 1\)/.test(txt), `${how}: 판단·평균이 다름 — ${txt.slice(0, 300)}`);
+        expect(txt.includes('hi,th') && /점수가 비었거나 1~5가 아닌 줄 1개/.test(txt), `${how}: GOOGLE_ONLY_LANGS 값(hi,th)이나 빈 점수 안내가 없음 — ${txt}`);
+      };
+      await upload([['mn-filled.xlsx', mnFilled], ['th-filled.csv', thCsv]]);
+      await check(await result(), '이 기기의 정답표');
+      // 다른 기기: 정답표 기억이 없으면 안내 → 정답표 파일을 함께 올리면 같은 결과
+      await page.evaluate(() => { localStorage.removeItem('mandu_langcmp_sets'); document.getElementById('lc-result').textContent = ''; });
+      await upload([['mn-filled.xlsx', mnFilled], ['th-filled.csv', thCsv]]);
+      const none = await result();
+      expect(/정답표가 없는 줄 63개/.test(none) && !/AI로 바꿔도 돼요/.test(none), `정답표가 없을 때: ${none.slice(0, 200)}`);
+      await page.evaluate(() => { document.getElementById('lc-result').textContent = ''; });
+      await upload([['mn-filled.xlsx', mnFilled], ['th-filled.csv', thCsv], [key.name, key.bytes]]);
+      await check(await result(), '정답표 파일과 함께');
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.locator('#lc-next > div', { hasText: '결과표' }).getByRole('button', { name: '받기' }).click()]);
+      const rr = await page.evaluate(async b => await _tableRows(new Blob([new Uint8Array(b)]), r => r.includes('판단')), [...fs.readFileSync(await dl.path())]);
+      expect(rr.some(r => r[0] === '몽골어(mn)' && r[9] === 'AI로 바꿔도 돼요'), '결과표 파일에 판단이 없음');
+      // 학생이 엑셀(LibreOffice — 엑셀처럼 압축·공유 글자)로 저장해 돌려준 견본 5문장 + 정답표 CSV → 30개가 안 돼 판단하지 않음
+      // (2번 줄은 학생이 원문 칸을 잘라내 그 칸이 파일에 없다 — 칸 위치(r)로 읽어야 점수가 밀리지 않는다)
+      const fx = fs.readFileSync(path.join(ROOT, 'tests/frontend/fixtures/rating-filled.xlsx'));
+      const fxKey = 'ID,Lang,A,B,Korean,Google,AI\n' + [1, 2, 3, 4, 5].map(i => `TST2-mn-0${i},mn,${i % 2 ? 'AI,Google' : 'Google,AI'},문장,g,a`).join('\n');
+      await page.evaluate(() => { document.getElementById('lc-result').textContent = ''; });
+      await upload([['rating-filled.xlsx', fx], ['key.csv', fxKey]]);
+      const few = await result();
+      expect(/몽골어\(mn\)평가가 더 필요해요 \(30개 이상\)구글 평균 3\.80 · AI 평균 4\.20 \(차이 \+0\.40\)평가 5개\(파일 1\)/.test(few) && /바꿀 언어가 없어요/.test(few), `견본 엑셀 5문장: ${few.slice(0, 300)}`);
+      // 예전 비교(메신저 문장)도 그대로
+      await page.click('#lc-quick');
+      await page.waitForFunction(() => /G-mn/.test(document.getElementById('lc-quick-out').textContent) && /안녕하세요/.test(document.getElementById('lc-quick-out').textContent), null, { timeout: 8000 })
+        .catch(() => { throw new Error('빠르게 보기(메신저 문장)가 안 나옴'); });
+      await page.click('#langcmp-admin .back-btn');
+      expect(!(await page.$('#langcmp-admin')), '뒤로 가기로 닫히지 않음');
+    } },
+];
 const GUEST_CASES = [
   { name: '손님 링크: 없는 가게 → 새 링크를 받으라는 안내(이름 칸·시작 단추 없음) · 회원이 열면 목록과 알림', path: '/?u=nosuchshop', app: true, allowReports: /손님 링크\] 없는 가게/,
     async run(page, srv) {
@@ -1354,7 +1465,7 @@ const TALK_CASES = [
 
 function same2(got, want, what) { expect(got === want, `${what} "${got}" (기대: "${want}")`); }
 
-for (const c of [...(only('app') ? [...MSG_CASES, ...GUEST_CASES, ...NAP_CASES, ...PHONE_CASES] : []), ...(only('talk') ? TALK_CASES : []), ...(only('class') ? CLASS_CASES : [])]) {
+for (const c of [...(only('app') ? [...MSG_CASES, ...GUEST_CASES, ...NAP_CASES, ...PHONE_CASES, ...ADMIN_CASES] : []), ...(only('talk') ? TALK_CASES : []), ...(only('class') ? CLASS_CASES : [])]) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: c.locale || 'ko-KR', serviceWorkers: 'block', ...c.device });
   const page = await ctx.newPage();
   const errs = [], missing = [], strange = [], reports = [];
