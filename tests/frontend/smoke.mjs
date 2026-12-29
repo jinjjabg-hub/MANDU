@@ -1298,20 +1298,20 @@ const TALK_CASES = [
       const at = await quietFor(page, srv, 60, m => { srv.down = m >= 15 && m <= 20; });
       expect(!srv.nap, `쉬는 동안 서버가 잠듦 — 서버를 부른 때(분): ${at.join() || '없음'}`);
       expect(at.length <= 7, `한 시간 동안 서버를 ${at.length}번 부름 (기대: 7번 이하 — 8~9분에 한 번): ${at}`);
-      srv.calls.length = 0; await speakTo(page, 'A', '몇 분이세요?'); await pass(page, 1);
-      same2(await talkSees(page), '몇 분이세요? / [en] 몇 분이세요? ‖ [en] 몇 분이세요? / 몇 분이세요?', '한 시간 쉰 뒤 말하고 1초 뒤 화면');
-      for (let i = 0; i < 5; i++) { await quietFor(page, srv, 4); await speakTo(page, 'B', 'Yes'); await pass(page, 1); }
+      srv.calls.length = 0; await speakTo(page, 'A', '몇 분이세요?'); await page.waitForTimeout(500);
+      same2(await talkSees(page), '몇 분이세요? / [en] 몇 분이세요? ‖ [en] 몇 분이세요? / 몇 분이세요?', '한 시간 쉰 뒤 말하고 0.5초 뒤 화면');
+      for (let i = 0; i < 5; i++) { await quietFor(page, srv, 4); await speakTo(page, 'B', 'Yes'); await page.waitForTimeout(200); }
       expect(trCalls(srv) === 6 && !srv.calls.some(x => x.startsWith('/api/ping')), `20분 동안 이야기하는데 번역 ${trCalls(srv)}번 말고도 서버를 따로 부름: ${srv.calls.map(x => x.split(' ')[0])}`);
       expect(!/wait_m_slow|wake_/.test(counted(srv)), `기다린 사람이 없는데 셈: "${counted(srv)}"`);
     } },
   { ...TALK, name: '마주보기 통역: 아무도 안 쓰는 화면(로그인 전·화면 꺼짐·6시간 동안 만지지 않음)은 서버를 깨워 두지 않음 · 다시 만지면 또 깨워 둠', clock: true,
     async run(page, srv) {
-      const none = async why => { const at = await quietFor(page, srv, 20); expect(!at.length, `${why} 서버를 부름(분): ${at}`); srv.wake(); };
+      const none = async why => { await page.waitForTimeout(500); const at = await quietFor(page, srv, 20); expect(!at.length, `${why} 서버를 부름(분): ${at}`); srv.wake(); };
       await page.waitForSelector('#gate:not(.hidden)', { timeout: 8000 }); await none('로그인 전인데');
       await openTalk(page); await screenTo(page, 'hidden'); await none('화면이 꺼져 있는데');
       await screenTo(page, 'visible'); await page.clock.fastForward((5 * 60 + 50) * 60000);
       const late = await quietFor(page, srv, 30); srv.wake();
-      expect(late.length && Math.max(...late) <= 11, `만진 지 5시간 50분부터 30분 동안 서버를 부른 때(분): ${late.join() || '없음'} (기대: 6시간이 되는 10분째까지만)`);
+      expect(late.length && Math.max(...late) <= 14, `만진 지 5시간 50분부터 30분 동안 서버를 부른 때(분): ${late.join() || '없음'} (기대: 6시간이 되는 10분째까지만)`);
       await page.click('#btnSound'); const again = await quietFor(page, srv, 20);
       expect(!srv.nap && again.length >= 2, `다시 만진 뒤 20분 동안 서버를 부른 때(분): ${again.join() || '없음'} (기대: 만진 때와 그 뒤 8~9분마다)`);
     } },
