@@ -1101,6 +1101,26 @@ function lcReply(p, body) {
   }
   return { status: 200, body: { ok: true, model: 'claude-haiku-5-5', googleOnlyNow: ['hi', 'mn', 'th'], classLangs: LC_CLASS_LANGS, rows } };
 }
+// 운영자 번역 신고(js/tr-reports.js): 가짜 서버가 /api/admin/translation-reports 를 흉내 낸다. 14일은 언어 3개(+신고 없는 2개), 7일은 기록 없음
+const trrState = { old: false };
+const trrP = (n, eng, why, fix, vol, rn) => ({ n, eng, why, fix, vol, rn });
+const TRR_NONE = trrP(0, { google: 0, ai: 0, dict: 0 }, {}, 0, { google: 0, ai: 0 }, { google: 0, ai: 0 });
+function trrReply(p, body) {
+  if (p !== '/api/admin/translation-reports') return null;
+  if (trrState.old) return { status: 404, body: { detail: 'Not Found' } };
+  const days = JSON.parse(body || '{}').days;
+  const base = { ok: true, days, recent: { from: '20261216', to: '20261229' }, previous: { from: '20261202', to: '20261215' }, googleOnlyNow: ['th'], truncated: false };
+  if (days === 7) return { status: 200, body: { ...base, recent: { from: '20261223', to: '20261229' }, previous: { from: '20261216', to: '20261222' }, countFrom: null, total: { recent: 0, previous: 0 }, langs: [] } };
+  return { status: 200, body: { ...base, countFrom: '20261205', total: { recent: 9, previous: 4 }, langs: [
+    { lang: 'mn', googleOnly: false, recent: trrP(6, { google: 0, ai: 6, dict: 0 }, { awkward: 2, wrong_meaning: 4 }, 1, { google: 0, ai: 2000 }, { google: 0, ai: 6 }),
+      previous: trrP(3, { google: 3, ai: 0, dict: 0 }, { awkward: 3 }, 0, { google: 2000, ai: 0 }, { google: 2, ai: 0 }) },
+    { lang: 'th', googleOnly: true, recent: trrP(2, { google: 1, ai: 0, dict: 1 }, { local: 1, other: 1 }, 0, { google: 500, ai: 0 }, { google: 1, ai: 0 }),
+      previous: trrP(1, { google: 1, ai: 0, dict: 0 }, { tone: 1 }, 0, { google: 450, ai: 0 }, { google: 1, ai: 0 }) },
+    { lang: '<img src=x onerror="window.__trrXss=1">', googleOnly: false, recent: trrP(1, { google: 1, ai: 0, dict: 0 }, { other: 1 }, 0, { google: 0, ai: 0 }, { google: 0, ai: 0 }), previous: TRR_NONE },
+    { lang: 'en', googleOnly: false, recent: { ...TRR_NONE, vol: { google: 10, ai: 1234 } }, previous: TRR_NONE },
+    { lang: 'zh-TW', googleOnly: false, recent: { ...TRR_NONE, vol: { google: 0, ai: 56 } }, previous: TRR_NONE },
+  ] } };
+}
 const ADMIN_CASES = [
   { name: '운영자 번역 평가: 평가표 만들기(10문장씩·앞 2문장 문맥·빈 번역 다시 받기) → 학생 엑셀에 엔진 이름 없음·A/B 반반 → 점수 파일(엑셀·CSV) + 정답표 → 언어별 판단·GOOGLE_ONLY_LANGS 값',
     path: '/', app: true, reply: lcReply,
@@ -1193,6 +1213,69 @@ const ADMIN_CASES = [
         .catch(() => { throw new Error('빠르게 보기(메신저 문장)가 안 나옴'); });
       await page.click('#langcmp-admin .back-btn');
       expect(!(await page.$('#langcmp-admin')), '뒤로 가기로 닫히지 않음');
+    } },
+  { name: '운영자 번역 신고: 언어·엔진별 신고와 번역 1,000번당 · 판단(늘었어요·아직 일러요·비교 불가) · 기간 바꾸기 · 작은 휴대폰에서 안 잘림 · 예전 서버 안내 · 번역 평가 화면에서 열기',
+    path: '/', app: true, device: { viewport: { width: 360, height: 640 } }, allowConsole: /Failed to load resource/,
+    reply: (p, b) => trrReply(p, b) || lcReply(p, b),
+    async run(page, srv) {
+      trrState.old = false;
+      await loginApp(page);
+      await page.evaluate(() => switchTab('settings'));
+      await page.waitForSelector('#trrep-admin-row', { state: 'visible', timeout: 8000 }).catch(() => { throw new Error('관리자인데 설정에 번역 신고 줄이 안 보임'); });
+      expect(await page.$eval('#trrep-admin-row', e => e.tagName === 'BUTTON' && e.getBoundingClientRect().height >= 44), '번역 신고 줄이 진짜 단추(44px 이상)가 아님');
+      await page.click('#trrep-admin-row');
+      const body = () => page.textContent('#trrep-body');
+      await page.waitForFunction(() => document.querySelectorAll('#trrep-body .trr-lang').length === 3, null, { timeout: 8000 })
+        .catch(async () => { throw new Error('언어별 신고가 안 나옴: ' + await body()); });
+      const reqs = () => srv.calls.filter(x => x.startsWith('/api/admin/translation-reports ')).map(x => x.slice(x.indexOf(' ') + 1));
+      expect(reqs().join() === '{"days":14}', `서버에 보낸 요청: ${reqs()} (기대: 14일)`);
+      const t = await body();
+      const want = [
+        ['요약', /최근 14일\(12\/16~12\/29\) 신고 9건그 전 14일\(12\/2~12\/15\) 신고 4건/],
+        ['번역 수를 센 날', /번역 수는 12\/5부터 셌어요/],
+        ['몽골어 판단', /몽골어\(mn\)판단: 늘었어요 — 1,000번당 신고가 3\.0배/],
+        ['몽골어 AI', /AI: 신고 6건 · 번역 2,000번 → 1,000번당 3\.0건/],
+        ['몽골어 구글(세기 전 신고 빼고)', /구글: 신고 3건 · 번역 2,000번 → 1,000번당 1\.0건 \(번역 수를 세기 전 신고 1건 빼고\)/],
+        ['몽골어 이유', /최근 신고 이유: 뜻이 틀려요 4 · 문장이 어색해요 2 · 더 나은 번역을 함께 보낸 신고 1건/],
+        ['태국어', /태국어\(th\)지금 구글로만 번역판단: 신고가 5건보다 적어 아직 판단하기 일러요/],
+        ['사전', /사전: 신고 1건 \(사전 번역 수는 세지 않아요\)/],
+        ['번역 수가 없는 언어', /판단: 두 기간 모두 번역 수가 있어야 비교할 수 있어요/],
+        ['신고 없는 언어', /신고가 없는 언어\(최근 14일 번역 수\): 영어\(en\) 1,244번 · 중국어 번체\(zh-TW\) 56번/],
+        ['지금 구글로만', /지금 구글로만 번역하는 언어: 태국어\(th\)/],
+      ];
+      for (const [what, re] of want) expect(re.test(t), `${what}이(가) 안 맞음:\n${t.slice(0, 900)}`);
+      expect(await page.evaluate(() => !window.__trrXss && !document.querySelector('#trrep-body img')), '언어 코드가 화면에 코드로 들어감(XSS)');
+      expect(/<img src=x onerror/.test(t), '이상한 언어 코드를 글자 그대로 보여 주지 않음');
+      const fit = await page.evaluate(() => {
+        const b = document.getElementById('trrep-body'), out = [...b.querySelectorAll('.trr-lang div, button')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5);
+        return { over: b.scrollWidth - b.clientWidth, out: out.map(e => e.textContent.slice(0, 30)) };
+      });
+      expect(fit.over <= 0 && !fit.out.length, `작은 휴대폰에서 옆으로 잘림: ${JSON.stringify(fit)}`);
+      const chips = await page.$$eval('#trrep-body [role=group] button', xs => xs.map(x => [x.textContent, x.classList.contains('on'), x.getBoundingClientRect().height >= 44]));
+      expect(JSON.stringify(chips) === JSON.stringify([['7일', false, true], ['14일', true, true], ['30일', false, true]]), `기간 단추: ${JSON.stringify(chips)}`);
+      // 7일: 신고·번역 기록이 없을 때
+      await page.click('#trrep-body [role=group] button:has-text("7일")');
+      await page.waitForFunction(() => /이 기간에 들어온 신고가 없어요/.test(document.getElementById('trrep-body').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error('7일로 바꿨는데 안 바뀜: ' + (await body()).slice(0, 300)); });
+      expect(reqs().join('|') === '{"days":14}|{"days":7}', `기간을 바꾼 요청: ${reqs().join('|')}`);
+      expect(/번역 수는 이번 서버 업데이트부터 세요/.test(await body()), '번역 수 기록이 없을 때 안내가 없음');
+      await page.click('#trrep-admin .back-btn');
+      expect(!(await page.$('#trrep-admin')), '뒤로 가기로 닫히지 않음');
+      // 서버가 아직 예전 버전이면(404)
+      trrState.old = true;
+      await page.click('#trrep-admin-row');
+      await page.waitForFunction(() => /서버가 아직 이 기능이 없는 버전이에요/.test(document.getElementById('trrep-body').textContent), null, { timeout: 8000 })
+        .catch(async () => { throw new Error('예전 서버 안내가 없음: ' + await body()); });
+      await page.click('#trrep-admin .back-btn');
+      trrState.old = false;
+      // 번역 평가 화면 ⑤에서 열고, 닫으면 번역 평가 화면으로 돌아간다
+      await page.click('#langcmp-admin-row');
+      await page.waitForSelector('#lc-reports', { timeout: 8000 });
+      await page.click('#lc-reports');
+      await page.waitForFunction(() => document.querySelectorAll('#trrep-body .trr-lang').length === 3, null, { timeout: 8000 })
+        .catch(() => { throw new Error('번역 평가 화면에서 신고 화면이 안 열림'); });
+      await page.click('#trrep-admin .back-btn');
+      expect(!(await page.$('#trrep-admin')) && await page.isVisible('#langcmp-admin'), '신고 화면을 닫으니 번역 평가 화면도 사라짐');
     } },
 ];
 const GUEST_CASES = [

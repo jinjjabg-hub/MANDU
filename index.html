@@ -701,6 +701,14 @@ function openInBrowser(){
           </div>
           <div class="settings-chevron"><span class="ms">chevron_right</span></div>
         </div>
+        <button type="button" class="settings-row" id="trrep-admin-row" onclick="openTrReports()" style="display:none;border:none;border-top:1px solid var(--outline-variant);background:none;font:inherit;color:inherit;text-align:left;">
+          <span class="settings-icon-wrap"><span class="ms">flag</span></span>
+          <span class="settings-row-info">
+            <span class="settings-row-label" style="display:block;">번역 신고 (관리자)</span>
+            <span class="settings-row-sub" style="display:block;">'번역이 이상해요' 신고 — 언어·엔진별, 번역 1,000번당 · 최근과 그 전 비교</span>
+          </span>
+          <span class="settings-chevron"><span class="ms">chevron_right</span></span>
+        </button>
       </div>
       <div class="settings-section-label" id="idsearch-section-label">친구</div>
       <div class="settings-card">
@@ -1388,9 +1396,10 @@ function openInBrowser(){
 <script src="js/notif-sound.js?v=1"></script>
 <script src="js/lang-detect.js?v=1"></script>
 <script src="js/translate-base.js?v=3"></script>
-<script src="js/referral.js?v=24"></script>
+<script src="js/referral.js?v=25"></script>
 <script src="js/xlsx-lite.js?v=1"></script>
-<script src="js/lang-compare.js?v=1"></script>
+<script src="js/lang-compare.js?v=2"></script>
+<script src="js/tr-reports.js?v=1"></script>
 <script src="js/translate.js?v=23"></script>
 <script src="js/chat-tools.js?v=19"></script>
 <script src="js/mydict.js?v=8"></script>
