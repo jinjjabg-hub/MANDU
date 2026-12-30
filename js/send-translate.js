@@ -147,8 +147,8 @@ function renderServerTranslation(w,b,d,myLang,mine){
 // ── 번역 중 · 번역하지 못함 [다시 번역] ──
 // 보낸 사람이 요청 전에 앱을 닫거나 서버가 응답하지 않으면 번역이 오지 않는다 → 1분 기다린 뒤 원문은 그대로 두고 그 아래에 [다시 번역].
 // 누르면 서버가 처음 보낼 때와 똑같이 번역한다: 메시지마다 한 번만 차감, 내는 사람도 그대로(서버 send_translate.py _may_retry).
-// 서버가 깨어나는 중이면 2분까지 기다린다 — 깨어나는 데만 1분이 넘기도 해서, 예전엔 '번역하지 못했어요'가 뜬 뒤에 번역이 오기도 했다.
-const TR_WAIT_MS=60000,TR_WAKE_MS=120000;
+// 서버가 깨어나는 중이면 3분까지 기다린다 — 거절당하다가 깨어나면 2분이 넘기도 한다(2026-12-30에 잰 것: 142초). 먼저 포기하면 '번역하지 못했어요'가 뜬 뒤에 번역이 온다.
+const TR_WAIT_MS=60000,TR_WAKE_MS=180000;
 // 말풍선 아래에 안내가 생겨도, 맨 아래를 보고 있었으면 그 안내가 보이게 내려 준다. 위로 올려 읽는 중이면 그대로 둔다
 function _keepAtEnd(change){
   const box=document.getElementById('messages'),end=box.scrollHeight-box.scrollTop-box.clientHeight<80;

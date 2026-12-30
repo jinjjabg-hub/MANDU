@@ -1317,6 +1317,8 @@ const GUEST_CASES = [
 // 무료 서버는 15분 쉬면 잠든다 → 깨우는 요청을 거절하거나(nap: 'refuse') 깨어날 때까지 1분쯤 답을 미룬다('hold'). srv.wake() 를 부르면 깨어난다.
 const NAP_TEXT = '번역을 준비하고 있어요. 처음 한 번은 1분쯤 걸려요', NAP_LOG = /blocked by CORS policy|Failed to load resource/;
 const pass = async (page, sec) => { for (let i = 0; i < sec; i++) { await page.clock.runFor(1000); await page.waitForTimeout(12); } };   // 1초씩 — 그 사이에 요청이 오가게
+// 진짜 서버로 잰 대로 깨어난다(2026-12-30): 1분 동안 다섯 번 거절하고, 88초째에 온 요청을 받아 142초째에 답했다. from: 거절당하며 이미 지난 초 · late: 깨어나기 바로 전에 볼 것
+const wakeAsMeasured = async (page, srv, from, late) => { await pass(page, 62 - from); srv.nap = 'hold'; await pass(page, 80); await late(); srv.wake(); await pass(page, 5); };
 const trLines = page => page.evaluate(() => [...document.querySelectorAll('#messages .msg-translated')].map(e => [...e.childNodes].filter(x => !(x.classList && x.classList.contains('ms'))).map(x => x.textContent).join(' ')).join('|'));
 const napCalls = (srv, p) => srv.refused.filter(x => x === p).length;
 const counted = srv => srv.calls.filter(x => /^\/api\/funnel\/event /.test(x)).map(x => JSON.parse(x.slice(18))).map(e => e.ev + ':' + e.n).sort().join();
@@ -1336,7 +1338,7 @@ const NAP_CASES = [
       await pass(page, 53); expect(await trLines(page) === NAP_TEXT, `서버를 깨우는 중인데 1분 뒤 "${await trLines(page)}" (기대: 안내 그대로 — 번역은 아직 실패가 아니다)`);
       const calls = ['/api/ping', '/api/messages/translate', '/api/notify'].map(p => napCalls(srv, p));
       expect(calls[0] >= 5 && calls[0] <= 8 && calls[1] === 1 && calls[2] === 1, `1분 동안 자는 서버를 부른 횟수: 깨우기 ${calls[0]}·번역 ${calls[1]}·알림 ${calls[2]} (기대: 깨우기만 5~8번, 나머지는 1번씩)`);
-      srv.wake(); await pass(page, 32);
+      await wakeAsMeasured(page, srv, 62, async () => expect(await trLines(page) === NAP_TEXT, `서버가 막 깨어나는데 "${await trLines(page)}" (기대: 안내 그대로)`));
       expect(sent(srv) === '/api/messages/translate room-a,/api/notify room-a', `깨어난 뒤 보낸 번역·알림 "${sent(srv)}" (기대: 1번씩)`);
       const id = await page.evaluate(async () => (await db.collection('rooms/room-a/messages').get()).docs.find(d => /자리/.test(d.data().text)).id);
       await say(page, 'room-a', id, { text: '안녕하세요, 자리 있나요?', uid: ME, createdAt: { __ts: Date.now() }, trDone: true, translations: { en: 'Hello, do you have a table?' } });
@@ -1524,7 +1526,7 @@ const TALK_CASES = [
       await pass(page, 40); same2(await talkSees(page), `몇 분이세요? / ${NAP_TEXT} | 번역 중… ‖ ${NAP_EN} | Hello? / Translating…`, '손님도 말한 뒤 화면(이유는 한 곳에만)');
       const calls = ['/api/ping', '/api/translate'].map(p => napCalls(srv, p));
       expect(calls[0] >= 4 && calls[0] <= 8 && calls[1] === 2, `49초 동안 자는 서버를 부른 횟수: 깨우기 ${calls[0]}·번역 ${calls[1]} (기대: 깨우기 4~8번, 번역은 말한 횟수 2번)`);
-      srv.wake(); await pass(page, 34);
+      await wakeAsMeasured(page, srv, 49, async () => expect(!(await page.$('.again')), '서버가 막 깨어나는데 번역하지 못했다고 함'));
       same2(await talkSees(page), '몇 분이세요? / [en] 몇 분이세요? | [ko] Hello? / Hello? ‖ [en] 몇 분이세요? / 몇 분이세요? | Hello? / [ko] Hello?', '서버가 깨어난 뒤 화면');
       expect(!(await page.$('.msg.nap, .msg.wait')), '번역이 왔는데 기다리는 모양이 남음');
       same2(await page.evaluate(() => [...__spoken].sort().join()), '[en] 몇 분이세요?,[ko] Hello?', '읽어 준 것(한꺼번에 와도 서로 끊지 않음)');
@@ -1532,18 +1534,19 @@ const TALK_CASES = [
       const got = counted(srv);
       expect(/wait_m_all:1/.test(got) && /wait_m_slow:2/.test(got) && /wait_m_long:2/.test(got) && /wake_refused:1/.test(got) && !/fail/.test(got), `운영자 화면으로 보낸 횟수 "${got}"`);
     } },
-  { ...TALK, name: '마주보기 통역: 서버가 끝내 안 깨어나면 → 2분 뒤 바른 이유와 [↻], 누르면 다시 말하지 않아도 번역됨', clock: true, nap: 'refuse',
+  { ...TALK, name: '마주보기 통역: 서버가 끝내 안 깨어나면 → 3분 뒤 바른 이유와 [↻], 누르면 다시 말하지 않아도 번역됨', clock: true, nap: 'refuse',
     async run(page, srv) {
       await openTalk(page); await speakTo(page, 'B', 'Two, please');
-      await pass(page, 122);
-      same2(await talkSees(page), " ‖ Two, please / ↻ Couldn't translate. Please try again", '2분 뒤 화면');
+      let sec = 0; while (sec < 190 && !(await page.$('.again'))) { await pass(page, 1); sec++; }
+      expect(sec > 142 && sec <= 181, `[↻]가 ${sec}초 뒤에 나옴 (기대: 진짜 서버가 깨어나는 데 걸린 142초보다 늦게, 3분 안에)`);
+      same2(await talkSees(page), " ‖ Two, please / ↻ Couldn't translate. Please try again", '[↻]가 나온 화면');
       expect(/서버가 아직 준비되지/.test(await talkToast(page)), `알림창 "${await talkToast(page)}" (기대: 인터넷이 아니라 서버가 준비되지 않았다는 말)`);
       const b = await page.locator('.again').evaluate(e => ({ tag: e.tagName, h: e.offsetHeight }));
       expect(b.tag === 'BUTTON' && b.h >= 44, `다시 번역 단추 ${JSON.stringify(b)} (기대: 진짜 단추, 높이 44px 이상)`);
       srv.wake(); await page.click('.again'); await pass(page, 40);
       same2(await talkSees(page), '[ko] Two, please / Two, please ‖ Two, please / [ko] Two, please', '[↻]를 누른 뒤 화면');
       const got = counted(srv);
-      expect(/wait_m_fail:1/.test(got) && /wake_fail:1/.test(got) && /talk_tr_fail:1/.test(got), `운영자 화면으로 보낸 횟수 "${got}" (기대: 끝내 못 받음·못 깨움이 1번씩)`);
+      expect(/wait_m_fail:1/.test(got) && /wake_fail:2/.test(got) && /talk_tr_fail:1/.test(got), `운영자 화면으로 보낸 횟수 "${got}" (기대: 끝내 못 받음 1번 · 3분 동안 두 차례 깨워 봐서 못 깨움 2번)`);
     } },
   { ...TALK, name: '마주보기 통역: 인터넷이 정말 끊기면 → 서버 탓을 하지 않고 바로 인터넷을 확인하라고 알림 · 이어지면 [↻]로 번역', clock: true,
     async run(page, srv) {
@@ -1608,7 +1611,7 @@ const CLASS_NAP_CASES = [
       await pass(page, 8); expect(/기다리는 중/.test(await msg()) && /저절로 만들어져요/.test(await msg()), `8초 뒤 안내 "${await msg()}" (기대: 기다리면 저절로 만들어진다는 말)`);
       await pass(page, 50); expect(/기다리는 중/.test(await msg()) && await page.isVisible('#vHome') && await page.isDisabled('#btnCreate'), `서버를 깨우는 중인데 1분 뒤 안내 "${await msg()}"`);
       onlyPings(srv);
-      srv.wake(); await pass(page, 34); await waitView(page, 'vRoom'); await pass(page, 60);
+      await wakeAsMeasured(page, srv, 58, async () => expect(/기다리는 중/.test(await msg()), `서버가 막 깨어나는데 안내 "${await msg()}"`)); await waitView(page, 'vRoom'); await pass(page, 60);
       expect(srv.creates.length === 1 && await page.textContent('#codeText') === NEW_CODE, `만든 수업 ${srv.creates.length}개 (기대: 1개)`);
       const got = counted(srv);
       expect(/wait_m_all:1/.test(got) && /wait_m_slow:1/.test(got) && /wait_m_long:1/.test(got) && /wake_refused:1/.test(got) && !/fail/.test(got), `운영자 화면으로 보낸 횟수 "${got}"`);
