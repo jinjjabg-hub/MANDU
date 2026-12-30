@@ -177,10 +177,10 @@ function showResume(list) {
 // 수업 만들기는 서버가 한다 (감사 SC-02, B-14) — 서버(mandu-server class_translate.py /api/class/create)가 교수 명단을 확인하고
 // 6자리 코드로 수업 문서를 만든다(교수님 이름은 넣지 않는다, 감사 SC-03). 예전에는 이 화면이 문서를 직접 만들어서,
 // 명단에 없는 계정도 수업을 열고 학생들에게 가짜 '자막'(거짓 공지·외부 링크)을 띄울 수 있었다.
-// 서버가 잠들어 있으면 깨어날 때까지(2분까지) 기다렸다가 저절로 만든다. 5초가 넘으면 기다리는 중이라고 알린다.
+// 서버가 잠들어 있으면 깨어날 때까지(3분까지) 기다렸다가 저절로 만든다. 5초가 넘으면 기다리는 중이라고 알린다.
 // 만들기 요청은 서버가 깨어난 뒤 한 번만 보낸다 — 두 번 보내면 수업이나 회차가 두 개 생긴다.
 // 서버가 거절하면(명단 밖) 로그인 때와 같은 안내(B-6). 시작·일시정지·종료는 지금처럼 이 화면이 직접 고친다.
-const CREATE_WAIT = 120000, CREATE_TIMEOUT = 70000, CREATE_SLOW = 5000;
+const CREATE_WAIT = 180000, CREATE_TIMEOUT = 70000, CREATE_SLOW = 5000;   // CREATE_WAIT 는 메신저·마주보기 통역과 같게(tests/frontend/check.mjs)
 const inRoom = () => !$('vRoom').classList.contains('hidden');
 let createSeq = 0;
 // 서버에 만들기를 부탁한다(수업·회차·학기 과목 같이 씀) — 답(JSON)을 돌려준다. 안 됐으면 {why: 'TIMEOUT' | 'HTTP 409 이유' | 오류, reason},

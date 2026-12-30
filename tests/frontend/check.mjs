@@ -623,10 +623,14 @@ for (const f of fs.readdirSync(path.join(ROOT, 'class')).filter(f => f.endsWith(
     ['잠들었을 수 있다고 보는 시간', ['js/server-wake.js', 'SERVER_NAP_MS'], ['talk/index.html', 'NAP_MS'], ['class/common.js', 'NAP_MS']],
     ['켜 둔 화면이 서버를 부르는 간격', ['talk/index.html', 'KEEP_MS'], ['class/teacher-send.js', 'KEEP_MS']],
     ['만지지 않아도 깨워 두는 시간', ['talk/index.html', 'LEFT_ON_MS'], ['class/teacher-send.js', 'LEFT_ON_MS']],
+    ['깨어나는 서버를 기다리는 시간', ['js/send-translate.js', 'TR_WAKE_MS'], ['talk/index.html', 'GIVE_UP_MS'], ['class/teacher.js', 'CREATE_WAIT']],
   ]) {
     const got = at.map(([f, name]) => [f, val(f, name)]);
     if (got.some(x => x[1] === '못 찾음' || x[1] !== got[0][1])) bad('잠든 서버', `${what}이 화면마다 달라요: ${got.map(x => x.join(' ')).join(' · ')}`);
   }
+  // 한도는 깨우는 데 가장 오래 걸릴 때(쉬는 시간을 다 쓰고, 마지막 요청이 75초까지 기다릴 때)보다 길어야 한다 — 짧으면 서버가 막 깨어나는데 먼저 포기한다
+  const longest = val('js/server-wake.js', 'WAKE_WAITS').split(',').reduce((a, b) => a + Number(b), 75000), limit = Number(val('js/send-translate.js', 'TR_WAKE_MS'));
+  if (!(limit > longest)) bad('잠든 서버', `깨어나는 서버를 기다리는 한도(${limit / 1000}초)가 깨우는 데 걸릴 수 있는 시간(${longest / 1000}초)보다 짧아요`);
 }
 
 finish();
