@@ -1,8 +1,7 @@
-// 만두 클래스 — 교수님 화면(class/teacher.html)의 코드. 같이 쓰는 것($·show·Firebase 설정·날짜 글자)은 common.js 에 있고 먼저 불러온다.
-// 고치면 teacher.html 의 teacher.js?v= 를 1 올린다. 화면에 보이는 글은 한국어만 쓴다(교수님용).
+// 만두 클래스 — 교수님 화면(class/teacher.html)의 코드. 먼저 불러오는 것: common.js(두 화면이 같이 쓰는 $·show·Firebase 설정·서버 깨우기·날짜 글자),
+// teacher-send.js(문장 보내기·서버가 잠들지 않게 하기). 고치면 teacher.html 의 teacher.js?v= 를 1 올린다. 화면에 보이는 글은 한국어만 쓴다(교수님용).
 
 // ── 설정 ─────────────────────────────────────────────
-const SERVER = 'https://mandu-server.onrender.com';
 // 같은 프로젝트·같은 기본 앱 → mandu.bizmy.net 에서 만두 메신저에 로그인돼 있으면 여기서도 그대로 로그인
 firebase.initializeApp(CLASS_FIREBASE);   // 설정 값은 common.js
 const auth = firebase.auth();
@@ -13,8 +12,7 @@ const SHORT_WAIT = 1500;    // 1.5초 안에 다음 조각이 없으면 그냥 �
 const LIVE_EVERY = 1000;    // 말하는 중 자막 전송 간격 (1초 — Firestore 문서당 권장 쓰기 속도 이내, 읽기 비용 절반)
 const FORCE_SPLIT = 220;    // 쉬지 않고 이만큼 말하면 강제로 문장을 끊는다 (학생 자막이 너무 늦지 않게)
 
-// $(id)·show(id, 보이기)는 common.js
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+// $(id)·show(id, 보이기)·sleep(ms)는 common.js
 
 // ── 브라우저 확인 ───────────────────────────────────────
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -31,14 +29,16 @@ if (!SR || isIOS) {
   show('browserWarn', true);
 }
 
-// 서버 깨우기 (Render 무료 서버는 15분 동안 요청이 없으면 잠들어 첫 응답이 30초 이상 걸릴 수 있다)
-// 페이지를 열 때, [시작]을 누를 때, 수업 화면이 열려 있는 동안 10분마다 깨운다 (감사 ST-02) — 쉬는 시간 뒤 첫 문장이 늦지 않게.
-// GitHub 예약 작업으로 5분마다 깨우던 것은 하루 몇 번만 돌고 그마저 대부분 거절돼서 껐다(2026-12: 46번 중 6번만 깨웠다)
-// → 수업 화면이 직접 깨운다. 탭을 밤새 열어 두어도 계속 깨우지 않도록 페이지를 연 뒤 12시간까지만.
-const OPENED_AT = Date.now();
-function wakeServer() { fetch(SERVER + '/api/ping', {cache:'no-store'}).catch(()=>{}); }
+// ── 잠든 서버 (깨우기는 common.js, 잠들지 않게 하기·안내는 teacher-send.js) ──
+// 페이지를 열 때 깨우고, 그 뒤에는 이 화면으로 돌아오거나 만지거나 말할 때·인터넷이 다시 이어질 때 잠들었을 수 있으면 깨운다.
+// 켜 둔 동안에는 잠들지 않게 1분마다 본다.
 wakeServer();
-setInterval(() => { if (classRef && mode !== 'ended' && Date.now() - OPENED_AT < 12 * 3600e3) wakeServer(); }, 10 * 60e3);
+document.addEventListener('pointerdown', used);
+document.addEventListener('keydown', used);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeIfIdle(); });
+window.addEventListener('online', () => { wakeIfIdle(); flushLate(); });
+setInterval(keepAwake, 60e3);
+setInterval(paintNap, 1000);
 
 // ── 로그인 ─────────────────────────────────────────────
 let me = null;
@@ -83,10 +83,12 @@ function showView(v) { ['vLogin','vHome','vRoom'].forEach(x => show(x, x === v))
 // 서버가 잠들어 답이 늦거나 오류가 나면 막지 않는다 — 허용된 교수님의 흐름은 그대로(번역할 때 서버가 다시 확인한다).
 const OPERATOR_MAIL = 'jinjjabg@gmail.com';   // privacy.html·terms.html 의 운영자 연락처와 같게
 let teachOk = null;   // 서버 답: null(아직 모름) / true / false
+let notTeacherShown = false;
 async function checkTeacher() {
   const who = me;   // 묻는 동안 계정이 바뀌면 그 답은 버린다
   const ask = async fresh => {
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 70000);   // 잠든 서버가 깨어나는 30~60초까지는 기다린다
+    if (await serverReady() !== 'ok') return null;
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 70000);
     try {
       const res = await fetch(SERVER + '/api/class/can-teach', {
         headers: {'Authorization': 'Bearer ' + await who.getIdToken(fresh)}, cache: 'no-store', signal: ctl.signal});
@@ -175,16 +177,29 @@ function showResume(list) {
 // 수업 만들기는 서버가 한다 (감사 SC-02, B-14) — 서버(mandu-server class_translate.py /api/class/create)가 교수 명단을 확인하고
 // 6자리 코드로 수업 문서를 만든다(교수님 이름은 넣지 않는다, 감사 SC-03). 예전에는 이 화면이 문서를 직접 만들어서,
 // 명단에 없는 계정도 수업을 열고 학생들에게 가짜 '자막'(거짓 공지·외부 링크)을 띄울 수 있었다.
-// 잠든 서버가 깨어나는 30~60초는 기다린다(교수님 확인과 같은 70초). 5초가 넘으면 기다리는 중이라고 알린다.
+// 서버가 잠들어 있으면 깨어날 때까지(2분까지) 기다렸다가 저절로 만든다. 5초가 넘으면 기다리는 중이라고 알린다.
+// 만들기 요청은 서버가 깨어난 뒤 한 번만 보낸다 — 두 번 보내면 수업이나 회차가 두 개 생긴다.
 // 서버가 거절하면(명단 밖) 로그인 때와 같은 안내(B-6). 시작·일시정지·종료는 지금처럼 이 화면이 직접 고친다.
-const CREATE_TIMEOUT = 70000, CREATE_SLOW = 5000;
+const CREATE_WAIT = 120000, CREATE_TIMEOUT = 70000, CREATE_SLOW = 5000;
+const inRoom = () => !$('vRoom').classList.contains('hidden');
+let createSeq = 0;
 // 서버에 만들기를 부탁한다(수업·회차·학기 과목 같이 씀) — 답(JSON)을 돌려준다. 안 됐으면 {why: 'TIMEOUT' | 'HTTP 409 이유' | 오류, reason},
-// 명단 밖이면(NOT_TEACHER) 로그인 때와 같은 안내를 띄우고 null
-async function serverCreate(path, body, msg, doing) {
+// 명단 밖이면(NOT_TEACHER) 로그인 때와 같은 안내를 띄우고 null.
+// 수업·회차는 기다리는 동안 다른 수업을 열었거나 다른 만들기 단추를 눌렀으면 만들지 않는다(null) — 수업하던 중에 새 수업 화면으로 넘어가지 않게.
+// before: 서버가 깨어난 뒤, 만들기 바로 전에 할 일(지난 회차 끝내기). false 를 돌려주면 만들지 않는다
+/** @param {() => Promise<boolean>} [before] */
+async function serverCreate(path, body, msg, doing, before) {
+  const my = path === '/api/class/create' ? ++createSeq : 0;
   msg.classList.remove('err'); msg.textContent = doing;
-  const slow = setTimeout(() => { msg.textContent = '서버를 기다리는 중이에요. 처음에는 1분쯤 걸릴 수 있어요…'; }, CREATE_SLOW);
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), CREATE_TIMEOUT);
+  const slow = setTimeout(() => { msg.textContent = '서버를 기다리는 중이에요. 쉬고 있던 서버는 깨어나는 데 1분쯤 걸려요. 그대로 두시면 저절로 만들어져요…'; }, CREATE_SLOW);
+  const ctl = new AbortController();
+  let timer = 0;
   try {
+    const up = await within(countNap(serverReady()), CREATE_WAIT);
+    if (my && (my !== createSeq || inRoom())) { msg.textContent = ''; return null; }
+    if (up !== 'ok') return {why: up === 'offline' ? new Error('offline') : 'TIMEOUT', reason: ''};
+    if (before && !await before()) return null;
+    timer = setTimeout(() => ctl.abort(), CREATE_TIMEOUT);
     const res = await fetch(SERVER + path, {
       method: 'POST', headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await me.getIdToken()},
       body: JSON.stringify(body), signal: ctl.signal});
@@ -194,7 +209,10 @@ async function serverCreate(path, body, msg, doing) {
     if (res.status === 403 && reason === 'NOT_TEACHER') { msg.textContent = ''; notTeacher(); return null; }
     return {why: 'HTTP ' + res.status + (reason ? ' ' + reason : ''), reason};
   } catch (e) {
-    return {why: ctl.signal.aborted ? 'TIMEOUT' : e, reason: ''};
+    okAt = 0;   // 답이 없었다 → 다음에 누르면 깨어 있는지부터 본다
+    // 인터넷이 정말 끊겼을 때만 인터넷 탓을 한다. 서버가 거절해도 똑같은 오류로 보여서, 답이 오는지 한 번 더 불러 본다
+    const cut = !ctl.signal.aborted && await within(pingServer('no-cors'), 5000) === false;
+    return {why: cut ? e : 'TIMEOUT', reason: ''};
   } finally { clearTimeout(timer); clearTimeout(slow); }
 }
 // 만들지 못한 까닭을 알린다 — 정해 둔 이유(과목 수 상한 등)는 그 안내만, 나머지는 오류 알림에도 남긴다
@@ -208,7 +226,7 @@ function createFail(msg, what, noun, j) {
   if (CREATE_WHY[j.reason]) { msg.textContent = CREATE_WHY[j.reason]; return; }
   const why = j.why || 'HTTP 200';   // 200 인데 코드가 이상한 답
   classReport(what, why);
-  msg.textContent = why === 'TIMEOUT' ? '서버가 답하지 않아요. 잠시 후 다시 눌러 주세요.'
+  msg.textContent = why === 'TIMEOUT' ? '서버가 아직 답하지 않아요. 계속 깨우고 있으니 1분쯤 뒤에 다시 눌러 주세요.'
     : typeof why === 'string' ? noun + ' 만들지 못했어요. 잠시 후 다시 눌러 주세요. (' + why + ')'
     : noun + ' 만들지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
 }
@@ -225,7 +243,7 @@ $('btnCreate').onclick = async () => {
   const title = $('title').value.trim();   // 자르기는 서버가 보안 규칙과 같은 기준으로 한다
   const j = await serverCreate('/api/class/create', {title, ...allowPrefs()}, msg, '수업을 만드는 중…');
   btn.disabled = false;
-  if (!j) return;
+  if (!j || inRoom()) return;
   if (!j.why && /^[0-9]{6}$/.test(j.code || '')) { await openClass(j.code); return; }
   createFail(msg, '수업 만들기', '수업을', j);
 };
@@ -310,22 +328,24 @@ async function startRound(course, d, btn) {
   btn.disabled = true;
   try {
     const cur = /^[0-9]{6}$/.test(d.current || '') ? d.current : '';
-    let cd = null;
+    let cd = null, endPrev;
     if (cur) { try { cd = (await db.collection('classes').doc(cur).get()).data(); } catch (e) {} }
     if (cd && classOpenNow(cd) && cd.owner === me.uid) {
       const rn = roundOf(cd) ? roundOf(cd) + '회차' : '지난 회차';
       if (!confirm(`${rn}가 아직 끝나지 않았어요.\n${rn}를 끝내고 ${(Number(d.round) || 0) + 1}회차를 시작할까요?\n\n(이 과목 QR로 보던 학생은 새 회차로 저절로 옮겨 가요)`)) return;
-      const end = {status: 'ended', updatedAt: FV.serverTimestamp(), ownerName: FV.delete()};
-      if (Date.now() >= REVIEW_FROM) end.endedAt = FV.serverTimestamp();   // [종료]와 같게 — 끝난 뒤 3일 다시 보기(B-17)
-      try { await db.collection('classes').doc(cur).update(end); }
-      catch (e) {
-        classReport('지난 회차 끝내기', e);
-        msg.classList.add('err'); msg.textContent = '지난 회차를 끝내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
-        return;
-      }
+      endPrev = async () => {   // 서버가 깨어난 뒤 새 회차를 만들기 바로 전에 — 서버를 기다리는 동안이나 끝내 못 만들었을 때 학생이 갈 곳 없이 끝나 버리지 않게
+        const end = {status: 'ended', updatedAt: FV.serverTimestamp(), ownerName: FV.delete()};
+        if (Date.now() >= REVIEW_FROM) end.endedAt = FV.serverTimestamp();   // [종료]와 같게 — 끝난 뒤 3일 다시 보기(B-17)
+        try { await db.collection('classes').doc(cur).update(end); return true; }
+        catch (e) {
+          classReport('지난 회차 끝내기', e);
+          msg.classList.add('err'); msg.textContent = '지난 회차를 끝내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+          return false;
+        }
+      };
     }
-    const j = await serverCreate('/api/class/create', {course, ...allowPrefs()}, msg, '회차를 만드는 중…');
-    if (!j) return;
+    const j = await serverCreate('/api/class/create', {course, ...allowPrefs()}, msg, '회차를 만드는 중…', endPrev);
+    if (!j || inRoom()) return;
     if (!j.why && /^[0-9]{6}$/.test(j.code || '')) { await openClass(j.code); return; }
     if (j.reason === 'NO_COURSE') loadCourses();
     createFail(msg, '회차 만들기', '수업을', j);
@@ -388,7 +408,7 @@ async function openClass(code) {
   fillQr($('qr'), url, 480);
   roomQr = [url, qcode, round ? (d.title || '') + ' — 학기 내내 같은 QR' : (d.title || '')];
   showView('vRoom');
-  render();
+  render(); paintNap();
   watchViewers();
   watchStats();
   watchClass();
@@ -521,7 +541,6 @@ async function setStatus(s, cast) {
 
 $('btnStart').onclick = async () => {
   micReset();
-  wakeServer();
   mode = 'live'; render();
   try { sessionStorage.setItem(CAST_KEY, TAB_ID); } catch (e) {}   // 이 탭을 새로 고쳐도 '내가 송출하던 수업'인 줄 알게
   await setStatus('live', true);
@@ -548,7 +567,7 @@ $('btnEnd').onclick = async () => {
   try { localStorage.removeItem(LAST_KEY); } catch (e) {}
   closeLater();
 };
-// 번역 중이던 마지막 문장(최대 10초)까지 사용량에 반영된 뒤 학생 수·사용량·수업 상태 받기를 끊는다 (감사 CQ-03)
+// 번역 중이던 마지막 문장(보통 10초 안)까지 사용량에 반영된 뒤 학생 수·사용량·수업 상태 받기를 끊는다 (감사 CQ-03)
 function closeLater() {
   const endedRef = classRef;
   setTimeout(() => {
@@ -779,67 +798,7 @@ function clearLive() {
   if (classRef) classRef.collection('live').doc('now').set({text: '', t: FV.serverTimestamp()}).catch(()=>{});
 }
 
-// ── 문장 보내기 (서버가 번역 + 저장) ───────────────────────
-// 번역 요청은 10초까지만 기다린다 (감사 ST-02) — 서버가 잠들었거나 느려도 그 문장이 수십 초 늦지 않게.
-// 넘으면 다시 시도하지 않고 한국어만 먼저 보낸다. 서버가 나중에 번역을 마치면 같은 문장에 번역이 더해져 학생 화면도 바뀐다.
-// 서버는 AI 번역을 8초까지만 기다리고 구글 번역으로 채우므로(mandu-server class_translate.py CLASS_AI_TIMEOUT) 보통 이 안에 답한다.
-const TR_TIMEOUT = 10000;
-let lastT = 0, recent = [], notTeacherShown = false;
-async function sendSegment(text) {
-  let t = Date.now(); if (t <= lastT) t = lastT + 1; lastT = t;
-  const id = String(t);
-  const context = recent.slice(-2);
-  recent.push(text); if (recent.length > 5) recent.shift();
-  const line = addLine(text);
-  let why = '', slow = false;   // why: 마지막 실패 이유 (자막 글은 넣지 않는다)
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TR_TIMEOUT);
-    try {
-      const tok = await me.getIdToken();
-      const res = await fetch(SERVER + '/api/class/translate', {
-        method: 'POST', headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok},
-        body: JSON.stringify({room: classCode, id, text, context}), signal: ctl.signal
-      });
-      if (res.ok) { markLine(line, await res.json()); return; }
-      const j = await res.json().catch(() => ({}));
-      why = 'HTTP ' + res.status + ((j.detail || {}).code ? ' ' + j.detail.code : '');
-      if (res.status === 403) {
-        if ((j.detail || {}).code === 'NOT_TEACHER' && !notTeacherShown) { notTeacher(); alert('이 계정은 아직 수업 번역이 허용되지 않았어요. 관리자에게 문의해 주세요. (한국어 자막만 나갑니다)'); }
-        break;
-      }
-      if (res.status === 400 || res.status === 409 || res.status === 413) break;
-    } catch (e) {
-      if (ctl.signal.aborted) { why = 'TIMEOUT ' + TR_TIMEOUT / 1000 + '초 — 한국어 먼저 보냄'; slow = true; break; }   // 다시 시도하지 않는다
-      why = e;
-    } finally { clearTimeout(timer); }
-    await sleep(1200 * (attempt + 1));
-  }
-  classReport('번역 요청', why);
-  // 서버가 안 되거나 늦을 때: 한국어만이라도 학생에게 보낸다
-  try {
-    await classRef.collection('segments').doc(id).set({ko: text, t, err: 1}, {merge: true});
-    markLine(line, {fallback: true, slow});
-  } catch (e) { markLine(line, {failed: true}); classReport('한국어 자막 저장', e); }
-}
-function addLine(text) {
-  const el = document.createElement('div');
-  el.className = 'line';
-  el.innerHTML = '<div></div><div class="st">번역 중…</div>';
-  el.firstChild.textContent = text;
-  const box = $('lines');
-  box.appendChild(el);
-  while (box.children.length > 40) box.removeChild(box.firstChild);
-  box.scrollTop = box.scrollHeight;
-  return el;
-}
-function markLine(el, d) {
-  const st = el.querySelector('.st');
-  if (d.failed) { st.textContent = '⚠ 전송 실패 (인터넷 확인)'; st.classList.add('err'); return; }
-  if (d.fallback) { st.textContent = d.slow ? '⚠ 번역이 ' + TR_TIMEOUT / 1000 + '초 넘게 걸려 한국어 먼저 보냄' : '⚠ 번역 서버 응답 없음 — 한국어만 전송'; st.classList.add('err'); return; }
-  if (!d.targets || !d.targets.length) { st.textContent = d.capped ? '⚠ 오늘 번역 한도 초과 — 한국어만 전송' : '✓ 전송 (번역이 필요한 학생 없음 → 한국어만)'; return; }   // 한국어(자막만) 학생은 있어도 번역할 언어가 아니다(감사 B-10)
-  st.textContent = '✓ ' + d.targets.map(l => (d.tr && d.tr[l] ? '' : '⚠') + (LANG_NAMES[l] || l)).join(' · ');
-  if (d.missing && d.missing.length) st.classList.add('err');
-}
+// ── 문장 보내기(sendSegment)는 teacher-send.js ──
 
 // ── 자막 내려받기 (감사 PV-02, B-9) ─────────────────────────────
 // 왜: 수업 자막은 7일 동안만 보관하고, 서버(mandu-server server/retention.py)가 마지막으로 시작·일시정지·종료한 때부터

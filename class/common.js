@@ -20,6 +20,51 @@ const FV = firebase.firestore.FieldValue;
 const $ = id => document.getElementById(id);
 const show = (id, on) => $(id).classList.toggle('hidden', !on);
 
+// ── 잠든 서버 깨우기 ──
+// 왜: 무료 서버(Render)는 15분 동안 아무도 쓰지 않으면 잠들고, 깨어나는 데 보통 49초·길면 63초가 걸린다. 깨우는 요청을 바로 거절할 때도 있다(429).
+//     예전엔 한 번만 깨워 봐서, 거절당하면 [수업 만들기]가 바로 실패하며 '인터넷 연결을 확인하고…'라고 잘못 알려 줬고, 자는 동안 말한 문장은
+//     끝까지 번역되지 않았다.
+// 메신저(js/server-wake.js)·마주보기 통역(talk/index.html)과 같은 방식·같은 시간이다. 이 화면들은 앱 파일을 불러오지 않아 따로 둔다 — 시간을 바꿀 때는 세 곳을 함께.
+// 자는 동안 서버를 부르는 것은 이것 하나뿐이다(몰리면 더 거절할 수 있다) → 서버에 보낼 일은 serverReady() 가 'ok' 일 때 보낸다.
+const SERVER = 'https://mandu-server.onrender.com';
+const NAP_MS = 10 * 60e3;                               // 서버가 답한 지 이만큼 지났으면 잠들었을 수 있다(실제로는 15분)
+const WAKE_WAITS = [4000, 8000, 15000, 30000, 30000];   // 못 깨웠으면 이만큼 쉬고 다시(모두 약 1분 30초)
+let okAt = 0;                                           // 서버가 마지막으로 답한 때 — 답이 없었으면 0 으로 돌려 다음에 보내기 전에 깨어 있는지부터 본다
+let waking = null, wakeFrom = 0, wakeEnd = '';          // 깨우는 중이면 그 일 · 깨우기 시작한 때 · 지난번 결과
+/** @type {(ev: string) => void} */
+let wakeCount = () => {};                               // 거절당함(wake_refused)·끝내 못 깨움(wake_fail)을 세는 일 — 교수님 화면이 넣는다
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const mayNap = () => Date.now() - okAt > NAP_MS;
+function serverAnswered() { okAt = Date.now(); }
+// 서버를 한 번 부른다 → 답이 오면 true. 거절한 답은 브라우저가 내용을 보여 주지 않아 인터넷이 끊긴 것과 똑같이 '실패'로 보인다
+// → 'no-cors'(내용은 못 읽고 답이 왔는지만 앎)로도 불러 본다. 답이 오면 인터넷은 되고 서버가 거절한 것이다
+/** @param {RequestMode} mode */
+function pingServer(mode) {
+  const c = new AbortController(), tm = setTimeout(() => c.abort(), 75000);   // 깨어나는 데 걸리는 시간보다 길게
+  return fetch(SERVER + '/api/ping', {mode, cache: 'no-store', signal: c.signal})
+    .then(r => r.ok || mode === 'no-cors').catch(() => false).finally(() => clearTimeout(tm));
+}
+// 깨어날 때까지 몇 번 더 깨운다 → 'ok' 깨어남 · 'asleep' 끝내 안 깨어남 · 'offline' 인터넷이 끊김. 이미 깨우는 중이면 그 결과를 같이 기다린다
+function wakeServer() {
+  if (!waking) {
+    wakeFrom = Date.now();
+    waking = wakeLoop().then(r => { waking = null; wakeEnd = r; return r; });
+  }
+  return waking;
+}
+async function wakeLoop() {
+  for (let i = 0; ; i++) {
+    if (await pingServer('cors')) { serverAnswered(); return 'ok'; }
+    if (navigator.onLine === false) return 'offline';
+    if (i === 1) { if (!await pingServer('no-cors')) return 'offline'; wakeCount('wake_refused'); }
+    if (i === WAKE_WAITS.length) { wakeCount('wake_fail'); return 'asleep'; }
+    await sleep(WAKE_WAITS[i]);
+    if (!mayNap()) return 'ok';   // 쉬는 사이 다른 요청에 답이 왔다
+  }
+}
+// 서버에 보내기 전에: 깨어 있으면 바로 'ok', 잠들었을 수 있으면 깨운 결과
+const serverReady = () => mayNap() ? wakeServer() : Promise.resolve('ok');
+
 // 날짜·시각 글자 (자막 파일 이름·줄 앞 시각)
 const pad2 = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
