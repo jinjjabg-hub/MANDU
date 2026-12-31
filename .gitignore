@@ -19,6 +19,11 @@ tests/node_modules/
 tests/package-lock.json
 tests/*-debug.log
 
+# 사용 안내 책자(tests/guide)를 만들 때 생기는 것
+tests/guide/node_modules
+tests/guide/package-lock.json
+tests/guide/out/
+
 # Firebase 키 (절대 커밋 금지)
 *firebase-key*.json
 *-firebase-adminsdk-*.json

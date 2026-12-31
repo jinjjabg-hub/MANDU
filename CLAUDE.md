@@ -69,6 +69,7 @@
 | `learn/index.html` | **만두 학습(시험용 시제품)**, mandu.bizmy.net/learn/: '내 사전' 표현과 기본 문장(가게에서 사장님·손님이 쓰는 말 — 1~60번 + 상황별로 10개씩 더함, 더할 때는 맨 뒤에)을 하루 10문제 퀴즈로 복습. 화면·디자인·코드·기본 문장이 모두 이 파일 하나. **시험용, 앱에서 연결 안 함**(앱·소개 홈페이지에 링크를 넣지 않는다), **로그인 기능 금지**(로그인·로그아웃·가입·익명 로그인 없이 만두와 같이 쓰는 로그인 상태만 확인), **Firestore 읽기만**(본인 `users/{uid}/mydict`), **localStorage는 `learn_` 이름만**(기록 `learn_v1_{uid}`·`learn_v1_guest`, `mandu_lang_{uid}`는 읽기만). 오류는 파일 안 작은 함수가 `/api/errors/report`로 보낸다(화면 이름 '학습 화면(시험)', `class/report.js`는 쓰지 않는다). 앱 코드와 따로라 `sw.js`·`?v=` 규칙은 해당 없음 |
 | `pricing.html`·`privacy.html`·`terms.html`·`refund.html` | 요금·약관 페이지 |
 | `home/` | 소개 홈페이지(mandu.bizmy.net/home/): 해결하는 문제·사용방법·활용 사례·매장 모드·장점·자주 묻는 질문. `home/index.html` 한 파일(디자인·움직임 포함) + 캐릭터 그림 `home/mandu.webp`. 앱 코드와 따로라 `sw.js`·`?v=` 규칙은 해당 없음. 앱(TWA) 안에서 열면 요금제·환불·Google Play 링크(`class="no-app"`)를 숨긴다. **자주 묻는 질문·요금을 고치면** 같은 파일 위쪽의 검색용 요약(JSON-LD)도 똑같이 고친다(다르면 자동 검사 실패) |
+| `tests/guide/` | **회원용 사용 안내 책자(PDF, A4) 만들기** — 앱에는 들어가지 않는다. 진짜 앱 화면을 지어낸 이름·대화로 띄워 찍고 빨간 네모·번호를 얹는다. 글과 순서는 `pages.mjs`, 만드는 법은 `tests/guide/README.md`. 앱의 단추 이름·순서를 바꾸면 책자도 다시 만들어야 맞는다 |
 | `robots.txt`·`sitemap.xml` | 검색엔진·AI 검색 안내: 모두 읽어도 됨 + 검색에 나올 페이지 목록. 공개 페이지를 새로 만들면 `sitemap.xml`과 그 페이지의 `canonical`에 넣는다. `class/`·`talk/`·`learn/`은 `noindex`라 넣지 않는다(robots.txt로 막지도 않는다) |
 | `googlef70cc7eda5131fbb.html`·`naver05f9b7320f1e2bb5e990915fdf22fb4d.html` | 구글 서치 콘솔·네이버 서치어드바이저 소유 확인 파일. **지우거나 이름·내용을 바꾸지 않는다**(확인이 풀린다) |
 
