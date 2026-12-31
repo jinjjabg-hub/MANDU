@@ -1442,6 +1442,44 @@ const PHONE_CASES = [
       await page.evaluate(() => { show('lang-screen'); }); await canUseAll(page, 'lang-screen', 25);
       await page.evaluate(() => { show('id-screen'); document.getElementById('id-confirm-btn').disabled = false; }); await canUseAll(page, 'id-screen', 3);
     } },
+  // 사용 안내 책자(tests/guide)를 만들다 찾은 것들 — 잘린 QR 은 카메라가 읽지 못한다
+  { name: '작은 휴대폰: 내 QR 이 잘리지 않고(저장한 그림도) 흰 여백이 있음 · + 단추가 아래 메뉴를 덮지 않음 · 내 사전·매장 단추가 넘치지 않음 · 수정 중 띠가 읽힘', path: '/', app: true, device: SMALL_PHONE, realQr: true, allowReports: /\[입력창\]/,
+    reply: p => p === '/api/store/dashboard' ? { status: 200, body: { ok: true, periodStart: '2027-01-01T00:00:00+09:00', periodEnd: '2027-02-01T00:00:00+09:00', customers: 0, guestChars: 0, used: 0, limit: 5000, extra: 0, remaining: 5000, langs: [] } } : null,
+    async run(page) {
+      await loginApp(page);
+      const box = s => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }, s);
+      for (const how of ['', 'e2e-fix', '--extra-b']) {   // 보통 · 가려지는 높이를 모르는 안드로이드 · 실제로 가려진 높이를 잰 휴대폰 (js/chat.js _checkEdgeToEdge)
+        await page.evaluate(h => { document.body.classList.toggle('e2e-fix', h === 'e2e-fix'); document.body.style.setProperty('--extra-b', h === '--extra-b' ? '60px' : '0px'); }, how);
+        const fab = await box('#main-screen .fab'), nav = await box('.bottom-nav');
+        expect(fab.b <= nav.t, `+ 단추가 아래 메뉴를 ${Math.round(fab.b - nav.t)}px 덮음 (${how || '보통'})`);
+      }
+      await page.evaluate(() => { document.body.classList.remove('e2e-fix'); document.body.style.removeProperty('--extra-b'); showQR(); });
+      await page.waitForSelector('#qr-image canvas', { state: 'attached', timeout: 8000 }); await page.waitForTimeout(500);
+      const qr = await box('#qr-image'), wrap = await box('.qr-img-wrap'), room = Math.min(qr.l - wrap.l, qr.t - wrap.t, wrap.r - qr.r, wrap.b - qr.b);
+      expect(qr.r - qr.l >= 190 && room >= 18, `내 QR ${Math.round(qr.r - qr.l)}px · 둘레 여백 ${Math.round(room)}px (기대: 200px · 18px 이상 — 모자라면 테두리가 QR 을 자른다)`);
+      expect((await box('.qr-actions')).b <= await page.evaluate(() => innerHeight), 'QR 창의 단추가 화면 아래로 나감');
+      const saved = await page.evaluate(async () => {
+        let url = ''; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { url = this.href; }; downloadQR(); HTMLAnchorElement.prototype.click = click;
+        const im = new Image(); im.src = url; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+        const px = x.getImageData(0, 0, c.width, c.height).data, dark = (a, b) => px[(b * c.width + a) * 4] < 200; let edge = c.width;
+        for (let b = 0; b < c.height; b++) for (let a = 0; a < c.width; a++) if (dark(a, b)) edge = Math.min(edge, a, b, c.width - 1 - a, c.height - 1 - b);
+        return { w: c.width, edge };
+      });
+      expect(saved.w >= 600 && saved.edge >= saved.w * 0.08, `저장한 QR 그림 ${JSON.stringify(saved)} (기대: 600px 이상, 둘레가 흰 여백)`);
+      await page.evaluate(() => { closeQR(); showDictSheet(); document.getElementById('dict-from').value = document.getElementById('dict-to').value = 'my'; }); await page.waitForTimeout(400);
+      const dict = await box('#dict-to'); expect(dict.r <= 360 - 8, `내 사전의 오른쪽 언어 칸이 ${Math.round(dict.r)}px 까지 나감 (화면 폭 360)`);
+      await page.evaluate(() => showStoreSettings()); await page.waitForSelector('.store-qr-btns button', { timeout: 8000 });
+      const over = await page.evaluate(() => [...document.querySelectorAll('.store-qr-btns button')].filter(e => { const g = document.createRange(); g.selectNodeContents(e); const a = g.getBoundingClientRect(), b = e.getBoundingClientRect(); return a.left < b.left || a.right > b.right; }).map(e => e.textContent));
+      expect(!over.length, `매장 설정 단추의 글자가 넘침: ${over.join(' · ')}`);
+      for (const theme of ['light', 'dark']) {   // 글자와 바탕의 밝기 차이(WCAG) 4.5배 이상
+        const c = await page.evaluate(t => {
+          document.documentElement.setAttribute('data-theme', t); const e = document.createElement('div'); e.className = 'msg-edit-bar'; document.body.appendChild(e); const s = getComputedStyle(e);
+          const L = v => { const [r, g, b] = v.match(/[\d.]+/g).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+          const [a, b] = [L(s.color), L(s.backgroundColor)].sort((x, y) => y - x); e.remove(); return (a + 0.05) / (b + 0.05);
+        }, theme);
+        expect(c >= 4.5, `'메시지 수정 중' 띠의 글자가 바탕과 비슷함 (${theme} ${c.toFixed(1)}배, 기대 4.5배 이상)`);
+      }
+    } },
 ];
 
 // ── 마주보기 통역(talk/): 폰 하나를 사이에 두고 말하는 화면 ──────────────────
@@ -1731,7 +1769,7 @@ for (const c of [...(only('app') ? [...MSG_CASES, ...GUEST_CASES, ...NAP_CASES, 
   if (c.init) await ctx.addInitScript(c.init);
   if (c.clock) await page.clock.install(c.clockAt ? { time: c.clockAt } : undefined);   // 시간을 앞으로 감아 볼 수 있게(page.clock.fastForward) · clockAt: 그 시각에서 시작
   // 필수 라이브러리(lib/)는 가짜로 바꾼다 — 푸시(messaging)는 빈 파일(없어도 앱은 돈다)
-  await ctx.route(u => u.href.startsWith(BASE + '/lib/'), route => route.fulfill({ status: 200, contentType: 'text/javascript',
+  await ctx.route(u => u.href.startsWith(BASE + '/lib/'), route => c.realQr && /qrcode/.test(route.request().url()) ? route.continue() : route.fulfill({ status: 200, contentType: 'text/javascript',
     body: /firebase-app-compat/.test(route.request().url()) ? FAKE_FB : /qrcode/.test(route.request().url()) ? FAKE_QR : '' }));
   // 바깥 주소는 모두 여기서 답한다 — 화면이 새 바깥 주소를 부르기 시작하면 '모르는 바깥 주소'로 알려 준다
   await ctx.route(u => !u.href.startsWith(BASE), async route => {

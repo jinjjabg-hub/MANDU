@@ -25,7 +25,8 @@ function _helpCats(){
     {icon:'translate',title:_L('번역 잘 쓰기','Using translation well'),items:[
       {id:'fix',title:_L('번역이 이상할 때','When a translation looks off'),body:_L("말풍선을 길게 누르면 메뉴가 나와요. '{fix}'를 고르고 더 나은 번역을 알려 주면 내 사전에 저장돼요.",'Long-press a message bubble to open the menu. Choose "{fix}" and suggest a better translation — it is saved to your dictionary.',{fix:_L('번역이 이상해요','Report a bad translation')})},
       {id:'dict',title:_L('내 사전','My dictionary'),body:_L('자주 쓰는 말의 번역을 정해 두면, 앞으로 그 말은 내가 정한 번역으로 보여요.','Set the translation of words you use often, and from then on they show with the translation you chose.'),go:showDictSheet},
-      {id:'photo',title:_L('사진 속 글자 번역','Translate text in photo'),body:_L("대화방의 사진 아래 '{photo}' 버튼을 누르면 메뉴판·안내문 같은 사진 속 글자를 번역해 줘요.",'Tap "{photo}" under a photo in the chat to translate text in the image, such as menus or notices.',{photo:_L('사진 속 글자 번역','Translate text in photo')})}
+      // 사진 속 글자 번역은 단추를 숨겨 두어(js/translate.js renderMsg) 안내도 숨김. 단추를 다시 켜면 아래 줄의 주석도 푼다
+      // {id:'photo',title:_L('사진 속 글자 번역','Translate text in photo'),body:_L("대화방의 사진 아래 '{photo}' 버튼을 누르면 메뉴판·안내문 같은 사진 속 글자를 번역해 줘요.",'Tap "{photo}" under a photo in the chat to translate text in the image, such as menus or notices.',{photo:_L('사진 속 글자 번역','Translate text in photo')})}
     ]},
     {icon:'storefront',title:_L('매장 사장님','For shop owners'),items:[
       {id:'store',title:_L('매장 모드','Shop mode'),body:_L('인사말·자리 비움 안내·자주 쓰는 말을 정해 두면 손님이 들어올 때 자동으로 안내해요. 번역한 손님 수와 남은 한도도 볼 수 있어요.','Set a greeting, an away message and frequent phrases, and customers are guided automatically when they join. You can also see how many customers were translated and your remaining limit.'),go:showStoreSettings},

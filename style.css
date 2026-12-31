@@ -45,9 +45,10 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 .sheet-close{width:36px;height:36px;border:none;background:var(--surface-container);border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--on-surface-variant);flex-shrink:0;}
 
 /* ── QR 바텀시트 ── */
-.qr-sheet-body{display:flex;flex-direction:column;align-items:center;gap:20px;padding:16px 24px 40px;}
-.qr-img-wrap{width:200px;height:200px;border-radius:20px;overflow:hidden;border:3px solid var(--primary-fixed);display:flex;align-items:center;justify-content:center;background:#fff;}
-.qr-img-wrap img{width:100%;height:100%;object-fit:cover;}
+.qr-sheet-body{display:flex;flex-direction:column;align-items:center;gap:20px;padding:16px 24px 40px;min-height:0;overflow-y:auto;}
+/* QR(200px) 둘레에 흰 여백 20px — 예전엔 상자가 QR 과 같은 200px 이라 테두리·둥근 모서리가 QR 가장자리를 잘라 카메라가 읽지 못했다 */
+.qr-img-wrap{width:246px;height:246px;flex:none;border-radius:20px;overflow:hidden;border:3px solid var(--primary-fixed);display:flex;align-items:center;justify-content:center;background:#fff;}
+#qr-image{line-height:0;}
 .qr-manduid{font-size:22px;font-weight:800;color:var(--primary);}
 .qr-link{font-size:12px;color:var(--outline);word-break:break-all;text-align:center;}
 .qr-actions{display:flex;gap:12px;width:100%;}
@@ -386,13 +387,16 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 .dict-add-input:focus{border-color:var(--primary);}
 .dict-add-btn{padding:10px 16px;background:var(--primary);color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;white-space:nowrap;}
 .dict-lang-row{display:flex;gap:8px;padding:10px 16px 0;align-items:center;}
-.dict-lang-sel{flex:1;padding:8px 10px;border:1.5px solid var(--outline-variant);border-radius:10px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;background:var(--surface);color:var(--on-surface);outline:none;}
+/* min-width:0 — 없으면 긴 언어 이름만큼 넓어져 작은 휴대폰에서 오른쪽 칸이 화면 밖으로 나간다 */
+.dict-lang-sel{flex:1;min-width:0;padding:8px 10px;border:1.5px solid var(--outline-variant);border-radius:10px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;background:var(--surface);color:var(--on-surface);outline:none;}
 .dict-empty{padding:40px 20px;text-align:center;color:var(--outline);font-size:14px;}
 .dict-preview{font-size:12px;color:var(--primary);padding:6px 16px;font-weight:600;min-height:24px;}
 .read-receipt.read{color:var(--primary);}
 .read-receipt.unread{color:var(--primary);font-weight:800;font-size:11px;letter-spacing:0;}
 .signout-btn{display:block;width:calc(100% - 40px);margin:0 20px 32px;padding:14px;background:none;border:1.5px solid #ffcdd2;border-radius:14px;color:var(--error);font-size:15px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;}
-.fab{position:fixed;bottom:90px;right:20px;width:56px;height:56px;background:var(--primary);color:#fff;border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(107,56,212,.4);z-index:100;}
+/* 아래 메뉴는 body 여백(맨 위 safe-area·e2e-fix)만큼 올라가 있다 → + 단추도 똑같이 올린다. 안 그러면 '설정' 을 덮는다 */
+.fab{position:fixed;bottom:calc(90px + max(env(safe-area-inset-bottom),var(--extra-b,0px)));right:20px;width:56px;height:56px;background:var(--primary);color:#fff;border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(107,56,212,.4);z-index:100;}
+body.e2e-fix .fab{bottom:calc(90px + max(env(safe-area-inset-bottom),48px,var(--extra-b,0px)));}
 .fab .ms{font-size:26px !important;font-variation-settings:'FILL' 0,'wght' 600;}
 .empty-state{padding:60px 24px;text-align:center;color:var(--outline);}
 .empty-emoji{font-size:52px;margin-bottom:16px;}
@@ -587,7 +591,7 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 .room-last.unsent{color:var(--error);font-weight:600;}
 .room-last.unsent .ms{font-size:14px !important;vertical-align:-2px;margin-right:3px;}
 /* 보낸 메시지 고치기(js/msg-edit.js): 입력창 위 '메시지 수정 중' 띠, 고치는 말풍선 강조 */
-.msg-edit-bar{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 14px;background:var(--primary-container,#e8f0fe);color:var(--on-primary-container,var(--primary));font-size:13px;font-weight:700;}
+.msg-edit-bar{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 14px;background:var(--primary-fixed);color:var(--primary);font-size:13px;font-weight:700;}
 .msg-edit-bar .ms{font-size:18px;}
 .msg-edit-bar-text{flex:1;min-width:0;}
 .msg-edit-bar-x{border:none;background:none;color:inherit;padding:6px;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;}
@@ -706,7 +710,7 @@ body.e2e-fix .bottom-sheet{padding-bottom:max(env(safe-area-inset-bottom),48px);
 
 /* 테이블 QR 인쇄물 버튼 (js/store-qr-print.js) */
 .store-qr-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.store-qr-btns button{flex:1 1 30%;min-width:96px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;border-radius:12px;border:1px solid var(--primary);background:var(--surface,#fff);color:var(--primary);font-weight:700;font-size:14px;cursor:pointer}
+.store-qr-btns button{flex:1 1 auto;min-width:96px;max-width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;border-radius:12px;border:1px solid var(--primary);background:var(--surface,#fff);color:var(--primary);font-weight:700;font-size:14px;cursor:pointer}
 .store-qr-btns button .ms{font-size:18px !important}
 
 /* 한 화면으로 대화 (js/one-screen.js) — 가게 기기 한 대를 손님과 같이 보며 말한다. 떨어져서도 읽히게 글자가 크다 */

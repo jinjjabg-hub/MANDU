@@ -228,15 +228,20 @@ function closeQR(){
   document.getElementById('qr-backdrop').classList.remove('open');
   document.getElementById('qr-sheet').classList.remove('open');
 }
-function downloadQR(){
-  const el=document.getElementById('qr-image');
-  if(!el)return;
-  const canvas=el.querySelector('canvas');
-  if(!canvas){showToast(t('toast_qr_open_first'));return;}
-  const a=document.createElement('a');
-  a.href=canvas.toDataURL('image/png');
-  a.download='mandu-qr-'+(currentManduid||'code')+'.png';
-  a.click();
+// 화면의 QR 을 그림 파일로 저장. 둘레에 흰 여백을 두고 3배로 키운다 — 여백이 없으면 까만 바탕의 사진첩에서 열었을 때 카메라가 읽지 못한다
+function saveQrImage(elementId,fileName){
+  const qr=/** @type {HTMLCanvasElement|null} */(document.querySelector('#'+elementId+' canvas'));
+  if(!qr)return false;
+  const k=3,pad=24*k,c=document.createElement('canvas');
+  c.width=qr.width*k+pad*2;c.height=qr.height*k+pad*2;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,pad,pad,qr.width*k,qr.height*k);
+  const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=fileName;a.click();
   showToast(t('toast_qr_saved'));
+  return true;
+}
+function downloadQR(){
+  if(!saveQrImage('qr-image','mandu-qr-'+(currentManduid||'code')+'.png'))showToast(t('toast_qr_open_first'));
 }
 

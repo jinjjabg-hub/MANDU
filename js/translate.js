@@ -329,7 +329,7 @@ function renderMsg(d,skipTranslate){
       w.appendChild(a);
     }
   }
-  // 사진 속 글자 번역 버튼은 숨김 (사진은 대부분 번역보다 공유 목적). 다시 켜려면 아래 줄의 주석만 풀면 된다.
+  // 사진 속 글자 번역 버튼은 숨김 (사진은 대부분 번역보다 공유 목적). 다시 켜려면 아래 줄과 js/help.js 의 photo 줄 주석을 푼다.
   // if(d.imageUrl)_attachImageTranslate(w,d.imageUrl);
   _attachMsgMenu(b,d,mine);
   _paintReactions(w,d);   // 공감 칩 (js/reactions.js)

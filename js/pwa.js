@@ -43,7 +43,7 @@ function syncInstallBanner(){
   const main=document.getElementById('main-screen');
   const nav=main && main.style.display==='flex' ? main.querySelector('.bottom-nav') : null;
   const fab=document.querySelector('#main-screen .fab');
-  const navH=nav?nav.offsetHeight:0;
+  const navH=nav?Math.round(window.innerHeight-nav.getBoundingClientRect().top):0;   // 메뉴 아래를 띄운 휴대폰(e2e-fix·safe-area)에서도 메뉴 위로
   b.style.bottom=(navH+12)+'px';
   if(fab)fab.style.bottom=(visible&&nav)?(navH+12+b.offsetHeight+14)+'px':'';
 }

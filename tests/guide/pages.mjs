@@ -243,7 +243,7 @@ export const PAGES = [
 
   { ch: E, id: 'dict', title: '내 사전 만들기', sub: '자주 쓰는 말을 저장하면 늘 같은 번역으로 보입니다.', rows: [
     { f: { key: 'dict-1', go: settings(), m: { 1: setRow('자주 쓰는 표현 등록') } }, g: .62, t: ['1 **설정**에서 **자주 쓰는 표현 등록**을 누르세요.'] },
-    { f: { key: 'dict-2', go: app(async p => { await p.evaluate(() => showDictSheet()); await p.fill('#dict-input', '포장해 드릴까요?'); await p.waitForTimeout(1200); await p.evaluate(() => document.activeElement.blur()); }, { width: 430, height: 760, docs: { ['users/' + ME + '/mydict/w1']: { orig: '많이 맵지 않아요.', trans: 'It’s not too spicy.', from: 'ko', to: 'en', createdAt: min(900) } }, reply: u => u === '/api/translate' ? { translated: 'Would you like it to go?', engine: 'ai' } : null }), m: { 2: { s: '#dict-to', at: 't' }, 3: '#dict-input', 4: { s: '.dict-add-btn', at: 'b' } } }, t: ['2 **어느 나라 말**로 바꿀지 고르세요.', '3 **자주 쓰는 말**을 적으세요. 아래에 번역이 나옵니다.', '4 **저장**을 누르세요.'] },
+    { f: { key: 'dict-2', go: app(async p => { await p.evaluate(() => showDictSheet()); await p.fill('#dict-input', '포장해 드릴까요?'); await p.waitForTimeout(1200); await p.evaluate(() => document.activeElement.blur()); }, { docs: { ['users/' + ME + '/mydict/w1']: { orig: '많이 맵지 않아요.', trans: 'It’s not too spicy.', from: 'ko', to: 'en', createdAt: min(900) } }, reply: u => u === '/api/translate' ? { translated: 'Would you like it to go?', engine: 'ai' } : null }), m: { 2: { s: '#dict-to', at: 't' }, 3: '#dict-input', 4: { s: '.dict-add-btn', at: 'b' } } }, t: ['2 **어느 나라 말**로 바꿀지 고르세요.', '3 **자주 쓰는 말**을 적으세요. 아래에 번역이 나옵니다.', '4 **저장**을 누르세요.'] },
   ] },
 
   { ch: E, id: 'slow', title: '번역이 늦게 나올 때', sub: '기다리면 저절로 나옵니다.', rows: [

@@ -36,11 +36,7 @@ async function showRoomInvite(reset){
     navigator.clipboard.writeText(link).then(function(){showToast(_L('초대 링크를 복사했어요','Invite link copied'));}).catch(function(){prompt(_L('링크 복사','Copy link')+':',link);});
   };
   const save=document.getElementById('inv-save');save.textContent=_L('QR 저장','Save QR');
-  save.onclick=function(){
-    const c=document.querySelector('#room-invite-qr canvas');if(!c)return;
-    const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='mandu-invite.png';a.click();
-    showToast(t('toast_qr_saved'));
-  };
+  save.onclick=function(){saveQrImage('room-invite-qr','mandu-invite.png');};
   const rs=document.getElementById('inv-reset');rs.textContent=_L('새 링크 만들기 (예전 링크 막기)','New link (disable the old one)');
   rs.onclick=function(){showRoomInvite(true);};
 }
