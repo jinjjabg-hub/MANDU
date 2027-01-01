@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>업데이트 소식 — 만두(MANDU) 번역 메신저</title>
-<meta name="description" content="번역 메신저 만두(MANDU)에 새로 생긴 기능과 달라진 점을 날짜순으로 알려 드려요. 대화 내보내기, 한 화면으로 대화, 마주보기 통역, 새 번역 언어 소식을 확인하세요.">
+<meta name="description" content="번역 메신저 만두(MANDU)에 새로 생긴 기능과 달라진 점을 2026년 5월 첫날부터 모았어요. 9개 언어로 시작해 25개 언어가 되기까지, 만두가 자라 온 과정을 확인하세요.">
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#6b38d4">
 <link rel="canonical" href="https://mandu.bizmy.net/home/updates/">
@@ -93,6 +93,15 @@ ul,ol{padding:0;list-style:none}
 .back .ic{width:18px;height:18px}
 .top h1{margin-top:16px;font-size:52px;font-weight:800;line-height:1.2;letter-spacing:-.035em}
 .top .sub{max-width:560px;margin-top:16px;font-size:18px;color:var(--ink-2)}
+.grow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:880px;margin-top:40px}
+.grow li{padding-top:20px;border-top:3px solid var(--brand-200)}
+.grow li:last-child{border-color:var(--brand)}
+.grow b{display:block;font-size:40px;font-weight:860;line-height:1.1;letter-spacing:-.03em;color:var(--brand)}
+.grow small{margin-left:3px;font-size:16px;font-weight:800;letter-spacing:0}
+.grow span{display:block;margin-top:6px;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:36px}
+.jump a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:15px;font-weight:700;color:var(--ink-2)}
+.jump a:hover{border-color:var(--brand-300);color:var(--brand)}
 .mon{display:grid;grid-template-columns:240px minmax(0,1fr);gap:48px;padding-block:48px;border-top:1px solid var(--line)}
 .mon h2{position:sticky;top:calc(var(--hd) + 32px);align-self:start;font-size:26px;font-weight:800;line-height:1.3;letter-spacing:-.03em}
 .list{display:grid;gap:44px;max-width:680px}
@@ -130,6 +139,9 @@ ul,ol{padding:0;list-style:none}
   .top{padding:20px 0 40px}
   .top h1{font-size:36px}
   .top .sub{font-size:16.5px}
+  .grow{grid-template-columns:1fr 1fr;gap:24px 0;margin-top:28px}
+  .grow b{font-size:34px}
+  .jump{margin-top:28px}
   .mon{grid-template-columns:1fr;gap:28px;padding-block:36px}
   .mon h2{position:static;font-size:23px}
   .list{gap:36px}
@@ -165,12 +177,19 @@ ul,ol{padding:0;list-style:none}
   <div class="wrap">
     <a class="back" href="../"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>홈페이지로</a>
     <h1>업데이트 소식</h1>
-    <p class="sub">만두에 새로 생긴 기능과 달라진 점을 알려 드려요. 웹과 앱 모두 따로 업데이트하지 않아도 바로 쓸 수 있어요.</p>
+    <p class="sub">대화방 하나로 시작한 만두가 어떻게 자라 왔는지, 첫날부터 지금까지 모았어요.</p>
+    <ol class="grow" aria-label="번역 언어가 늘어난 과정">
+      <li><b>9<small>개 언어</small></b><span>2026년 5월 첫날</span></li>
+      <li><b>14<small>개 언어</small></b><span>6월</span></li>
+      <li><b>16<small>개 언어</small></b><span>11월</span></li>
+      <li><b>25<small>개 언어</small></b><span>12월부터 지금</span></li>
+    </ol>
+    <nav class="jump" aria-label="달별로 보기"><a href="#m-2026-12">12월</a><a href="#m-2026-11">11월</a><a href="#m-2026-10">10월</a><a href="#m-2026-09">9월</a><a href="#m-2026-08">8월</a><a href="#m-2026-06">6월</a><a href="#m-2026-05">5월</a></nav>
   </div>
 </div>
 <div class="wrap">
-    <section class="mon" aria-labelledby="m-2026-12">
-      <h2 id="m-2026-12">2026년 12월</h2>
+    <section class="mon" id="m-2026-12" aria-labelledby="h-2026-12">
+      <h2 id="h-2026-12">2026년 12월</h2>
       <ol class="list">
         <li class="up" id="resend">
           <p class="up-meta"><span class="up-tag imp">개선</span><time datetime="2026-12-28">12월 28일</time></p>
@@ -249,6 +268,11 @@ ul,ol{padding:0;list-style:none}
           <p class="up-tx">처음 시작하기부터 매장 모드, 알림 문제까지 짧은 설명을 모았어요. [바로 가기]를 누르면 해당 화면이 열려요.</p>
           <p class="up-go"><b>어디서</b>설정 맨 위 → 사용방법</p>
         </li>
+        <li class="up" id="homepage">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-12-09">12월 9일</time></p>
+          <h3>만두 홈페이지가 열렸어요</h3>
+          <p class="up-tx">만두로 무엇을 할 수 있는지, 어떻게 쓰는지 한곳에 모았어요.</p>
+        </li>
         <li class="up" id="nepali">
           <p class="up-meta"><span class="up-tag lang">새 언어</span><time datetime="2026-12-07">12월 7일</time></p>
           <h3>네팔어를 번역해요</h3>
@@ -259,6 +283,11 @@ ul,ol{padding:0;list-style:none}
           <h3>싱할라어·타밀어를 번역해요</h3>
           <p class="up-tx">스리랑카에서 쓰는 두 언어를 더했어요.</p>
         </li>
+        <li class="up" id="icon">
+          <p class="up-meta"><span class="up-tag imp">개선</span><time datetime="2026-12-05">12월 5일</time></p>
+          <h3>앱 아이콘을 바꿨어요</h3>
+          <p class="up-tx">말풍선 안에 A와 가를 나란히 넣어 번역 메신저라는 걸 한눈에 알아볼 수 있게 했어요.</p>
+        </li>
         <li class="up" id="uzbek">
           <p class="up-meta"><span class="up-tag lang">새 언어</span><time datetime="2026-12-02">12월 2일</time></p>
           <h3>우즈베크어를 번역해요</h3>
@@ -266,13 +295,19 @@ ul,ol{padding:0;list-style:none}
         </li>
       </ol>
     </section>
-    <section class="mon" aria-labelledby="m-2026-11">
-      <h2 id="m-2026-11">2026년 11월</h2>
+    <section class="mon" id="m-2026-11" aria-labelledby="h-2026-11">
+      <h2 id="h-2026-11">2026년 11월</h2>
       <ol class="list">
         <li class="up" id="zhtw-turkish">
           <p class="up-meta"><span class="up-tag lang">새 언어</span><time datetime="2026-11-27">11월 27일</time></p>
           <h3>중국어 번체·터키어를 번역해요</h3>
           <p class="up-tx">대만·홍콩 손님은 번체로, 튀르키예 손님은 터키어로 읽고 답해요.</p>
+        </li>
+        <li class="up" id="read-count">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-11-27">11월 27일</time></p>
+          <h3>몇 명이 읽었는지 보여요</h3>
+          <p class="up-tx">내 메시지마다 아직 읽지 않은 사람 수가 나오고, 모두 읽으면 ✓✓로 바뀌어요.</p>
+          <p class="up-go"><b>어디서</b>내가 보낸 메시지 옆</p>
         </li>
         <li class="up" id="table-qr">
           <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-11-26">11월 26일</time></p>
@@ -286,15 +321,158 @@ ul,ol{padding:0;list-style:none}
           <p class="up-tx">번역한 손님 수와 손님 언어, 쓴 글자와 남은 글자를 한곳에서 확인해요.</p>
           <p class="up-go"><b>어디서</b>설정 → 매장 설정 맨 위</p>
         </li>
+        <li class="up" id="russian">
+          <p class="up-meta"><span class="up-tag lang">새 언어</span><time datetime="2026-11-23">11월 23일</time></p>
+          <h3>러시아어를 번역해요</h3>
+          <p class="up-tx">러시아와 중앙아시아에서 온 손님과도 각자 편한 말로 대화할 수 있어요.</p>
+        </li>
+        <li class="up" id="ai">
+          <p class="up-meta"><span class="up-tag imp">개선</span><time datetime="2026-11-19">11월 19일</time></p>
+          <h3>AI 번역이 기본이 됐어요</h3>
+          <p class="up-tx">따로 켜지 않아도 AI가 대화를 번역해요. 일부 언어는 구글 번역을 써요.</p>
+        </li>
         <li class="up" id="stickers">
           <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-11-15">11월 15일</time></p>
           <h3>만두 스티커 24종이 나왔어요</h3>
           <p class="up-tx">번역이 필요 없는 마음은 만두 캐릭터 스티커로 전해 보세요.</p>
         </li>
+        <li class="up" id="store">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-11-14">11월 14일</time></p>
+          <h3>사장님을 위한 매장 모드가 생겼어요</h3>
+          <p class="up-tx">손님에게 자동으로 인사하고, 자리를 비우면 대신 답해요. 자주 쓰는 답변을 저장해 두고 직원과 함께 응대할 수도 있어요.</p>
+          <p class="up-go"><b>어디서</b>설정 → 매장 설정</p>
+        </li>
         <li class="up" id="group-invite">
           <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-11-14">11월 14일</time></p>
           <h3>그룹 대화에 링크·QR로 초대해요</h3>
           <p class="up-tx">초대 링크나 QR을 보내면 여러 나라 사람이 한 방에 모여 각자 자기 언어로 대화해요.</p>
+        </li>
+        <li class="up" id="kakao">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-11-14">11월 14일</time></p>
+          <h3>카카오 계정으로 시작해요</h3>
+          <p class="up-tx">구글과 이메일에 더해 카카오로도 로그인할 수 있게 됐어요.</p>
+          <p class="up-go"><b>어디서</b>로그인 화면</p>
+        </li>
+        <li class="up" id="danish">
+          <p class="up-meta"><span class="up-tag lang">새 언어</span><time datetime="2026-11-14">11월 14일</time></p>
+          <h3>덴마크어를 번역해요</h3>
+          <p class="up-tx">이틀 전에 더한 이탈리아어에 이어 번역 언어가 16개로 늘었어요.</p>
+        </li>
+        <li class="up" id="italian">
+          <p class="up-meta"><span class="up-tag lang">새 언어</span><time datetime="2026-11-12">11월 12일</time></p>
+          <h3>이탈리아어를 번역해요</h3>
+          <p class="up-tx">이탈리아어로도 대화하고 앱 화면도 볼 수 있어요.</p>
+        </li>
+      </ol>
+    </section>
+    <section class="mon" id="m-2026-10" aria-labelledby="h-2026-10">
+      <h2 id="h-2026-10">2026년 10월</h2>
+      <ol class="list">
+        <li class="up" id="report-block">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-10-29">10월 29일</time></p>
+          <h3>불편한 상대를 신고하고 차단해요</h3>
+          <p class="up-tx">차단하면 그 사람의 메시지와 대화방이 보이지 않아요. 설정에서 언제든 풀 수 있어요.</p>
+          <p class="up-go"><b>어디서</b>대화방 메뉴(⋮) 또는 메시지 길게 누르기</p>
+        </li>
+        <li class="up" id="address">
+          <p class="up-meta"><span class="up-tag imp">개선</span><time datetime="2026-10-18">10월 18일</time></p>
+          <h3>새 주소 mandu.bizmy.net으로 옮겼어요</h3>
+          <p class="up-tx">기억하기 쉬운 만두만의 주소가 생겼어요.</p>
+        </li>
+        <li class="up" id="link-preview">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-10-12">10월 12일</time></p>
+          <h3>링크를 보내면 미리 보여요</h3>
+          <p class="up-tx">주소만 보내도 제목과 그림이 카드로 나와서 열어 보기 전에 무엇인지 알 수 있어요.</p>
+        </li>
+      </ol>
+    </section>
+    <section class="mon" id="m-2026-09" aria-labelledby="h-2026-09">
+      <h2 id="h-2026-09">2026년 9월</h2>
+      <ol class="list">
+        <li class="up" id="voice-input">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-09-12">9월 12일</time></p>
+          <h3>말로 메시지를 써요</h3>
+          <p class="up-tx">마이크를 누르고 말하면 글자로 바뀌어요. 손이 바쁠 때 타자를 치지 않아도 돼요.</p>
+          <p class="up-go"><b>어디서</b>대화방 입력창의 마이크</p>
+        </li>
+        <li class="up" id="add-member">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-09-01">9월 1일</time></p>
+          <h3>대화하다가 사람을 더 불러요</h3>
+          <p class="up-tx">둘이 나누던 대화에 다른 사람을 더하면 그룹 대화로 이어져요.</p>
+        </li>
+      </ol>
+    </section>
+    <section class="mon" id="m-2026-08" aria-labelledby="h-2026-08">
+      <h2 id="h-2026-08">2026년 8월</h2>
+      <ol class="list">
+        <li class="up" id="home-screen">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-08-29">8월 29일</time></p>
+          <h3>홈 화면에 추가해 앱처럼 써요</h3>
+          <p class="up-tx">스토어를 거치지 않고도 휴대폰 홈 화면에 만두를 둘 수 있게 됐어요. 아이폰에서도 돼요.</p>
+        </li>
+      </ol>
+    </section>
+    <section class="mon" id="m-2026-06" aria-labelledby="h-2026-06">
+      <h2 id="h-2026-06">2026년 6월</h2>
+      <ol class="list">
+        <li class="up" id="push">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-06-19">6월 19일</time></p>
+          <h3>새 메시지를 알림으로 받아요</h3>
+          <p class="up-tx">만두를 열어 두지 않아도 메시지가 오면 휴대폰이 알려 줘요.</p>
+        </li>
+        <li class="up" id="fourteen">
+          <p class="up-meta"><span class="up-tag lang">새 언어</span><time datetime="2026-06-14">6월 14일</time></p>
+          <h3>번역 언어가 14개로 늘었어요</h3>
+          <p class="up-tx">힌디어·포르투갈어·아랍어·인도네시아어를 더했어요. 앱 화면 글자도 고른 언어로 바뀌어요.</p>
+        </li>
+        <li class="up" id="discover">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-06-14">6월 14일</time></p>
+          <h3>새로운 사람을 찾아봐요</h3>
+          <p class="up-tx">회사와 업종, 한 줄 소개를 적은 프로필을 공개하면 탐색에서 서로 찾아 대화를 시작할 수 있어요.</p>
+          <p class="up-go"><b>어디서</b>아래쪽 탐색 탭</p>
+        </li>
+        <li class="up" id="mongolian">
+          <p class="up-meta"><span class="up-tag lang">새 언어</span><time datetime="2026-06-13">6월 13일</time></p>
+          <h3>몽골어를 번역해요</h3>
+          <p class="up-tx">처음 9개 언어에 이어 열 번째로 더한 언어예요.</p>
+        </li>
+        <li class="up" id="email">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-06-13">6월 13일</time></p>
+          <h3>이메일로도 가입해요</h3>
+          <p class="up-tx">구글 계정이 없어도 이메일과 비밀번호로 만두를 시작할 수 있게 됐어요.</p>
+          <p class="up-go"><b>어디서</b>로그인 화면</p>
+        </li>
+      </ol>
+    </section>
+    <section class="mon" id="m-2026-05" aria-labelledby="h-2026-05">
+      <h2 id="h-2026-05">2026년 5월</h2>
+      <ol class="list">
+        <li class="up" id="dictionary">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-05-28">5월 28일</time></p>
+          <h3>내 사전이 생겼어요</h3>
+          <p class="up-tx">이름이나 메뉴처럼 자주 쓰는 말의 번역을 정해 두면 늘 그대로 번역돼요.</p>
+          <p class="up-go"><b>어디서</b>설정 → 내 사전</p>
+        </li>
+        <li class="up" id="qr">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-05-26">5월 26일</time></p>
+          <h3>만두 ID와 QR 코드가 생겼어요</h3>
+          <p class="up-tx">나만의 ID를 정하면 링크와 QR이 만들어져요. 상대가 QR을 찍으면 바로 대화가 열려요.</p>
+          <p class="up-go"><b>어디서</b>프로필 → 내 QR 코드</p>
+        </li>
+        <li class="up" id="files">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-05-24">5월 24일</time></p>
+          <h3>사진과 파일을 보내요</h3>
+          <p class="up-tx">글만 오가던 대화방에서 사진과 파일, 이모지도 주고받을 수 있게 됐어요.</p>
+        </li>
+        <li class="up" id="guest">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-05-23">5월 23일</time></p>
+          <h3>가입하지 않아도 대화해요</h3>
+          <p class="up-tx">링크를 열고 이름만 적으면 바로 대화가 시작돼요. 지금 만두를 만두답게 하는 기능이 둘째 날에 나왔어요.</p>
+        </li>
+        <li class="up" id="first-day">
+          <p class="up-meta"><span class="up-tag">시작</span><time datetime="2026-05-22">5월 22일</time></p>
+          <h3>만두의 첫날</h3>
+          <p class="up-tx">구글로 로그인해 글을 주고받는 대화방 하나로 시작했어요. 그날 저녁에는 한국어·영어·일본어·베트남어 등 9개 언어로 번역되고 원문도 함께 보였어요.</p>
         </li>
       </ol>
     </section>
