@@ -69,6 +69,7 @@
 | `learn/index.html` | **만두 학습(시험용 시제품)**, mandu.bizmy.net/learn/: '내 사전' 표현과 기본 문장(가게에서 사장님·손님이 쓰는 말 — 1~60번 + 상황별로 10개씩 더함, 더할 때는 맨 뒤에)을 하루 10문제 퀴즈로 복습. 화면·디자인·코드·기본 문장이 모두 이 파일 하나. **시험용, 앱에서 연결 안 함**(앱·소개 홈페이지에 링크를 넣지 않는다), **로그인 기능 금지**(로그인·로그아웃·가입·익명 로그인 없이 만두와 같이 쓰는 로그인 상태만 확인), **Firestore 읽기만**(본인 `users/{uid}/mydict`), **localStorage는 `learn_` 이름만**(기록 `learn_v1_{uid}`·`learn_v1_guest`, `mandu_lang_{uid}`는 읽기만). 오류는 파일 안 작은 함수가 `/api/errors/report`로 보낸다(화면 이름 '학습 화면(시험)', `class/report.js`는 쓰지 않는다). 앱 코드와 따로라 `sw.js`·`?v=` 규칙은 해당 없음 |
 | `pricing.html`·`privacy.html`·`terms.html`·`refund.html` | 요금·약관 페이지 |
 | `home/` | 소개 홈페이지(mandu.bizmy.net/home/): 해결하는 문제·사용방법·활용 사례·매장 모드·장점·자주 묻는 질문. `home/index.html` 한 파일(디자인·움직임 포함) + 캐릭터 그림 `home/mandu.webp`. 앱 코드와 따로라 `sw.js`·`?v=` 규칙은 해당 없음. 앱(TWA) 안에서 열면 요금제·환불·Google Play 링크(`class="no-app"`)를 숨긴다. **자주 묻는 질문·요금을 고치면** 같은 파일 위쪽의 검색용 요약(JSON-LD)도 똑같이 고친다(다르면 자동 검사 실패) |
+| `home/updates/index.html` | **업데이트 소식**(mandu.bizmy.net/home/updates/): 새 기능·개선·새 언어를 최신 것부터 모은 페이지. 소개 홈페이지 `#updates`에는 이 페이지 맨 위 4개가 똑같이 들어간다(다르면 자동 검사 실패). 넣는 기준은 아래 "코드를 넣을 때 규칙" 6번 |
 | `robots.txt`·`sitemap.xml` | 검색엔진·AI 검색 안내: 모두 읽어도 됨 + 검색에 나올 페이지 목록. 공개 페이지를 새로 만들면 `sitemap.xml`과 그 페이지의 `canonical`에 넣는다. `class/`·`talk/`·`learn/`은 `noindex`라 넣지 않는다(robots.txt로 막지도 않는다) |
 | `googlef70cc7eda5131fbb.html`·`naver05f9b7320f1e2bb5e990915fdf22fb4d.html` | 구글 서치 콘솔·네이버 서치어드바이저 소유 확인 파일. **지우거나 이름·내용을 바꾸지 않는다**(확인이 풀린다) |
 
@@ -88,6 +89,9 @@
      없으면 영어로 보인다. 숫자·이름은 `_L('대화 상대 {n}명','Members ({n})',{n:3})`처럼 `{이름}` 자리로 넘긴다(문장을 + 로 이어 붙이지 않는다).
    - `index.html`에 직접 적는 한국어 문구는 `data-l="영어"`(글자만), `data-l-html`(<br>·<strong> 섞임), `data-l-placeholder`·`data-l-title`·`data-l-aria-label`을 붙이고,
      같은 방법으로 `L_T`에 한국어 문구를 키로 넣는다(`js/ui-lang.js`의 `_applyHtmlL`이 바꿔 준다). 코드가 나중에 글자를 덮어쓰는 요소에는 붙이지 않는다.
+6. **사용자가 알아볼 새 기능·개선을 넣으면 업데이트 소식도 같은 PR에 넣는다**: `home/updates/index.html` 맨 위에 `<li class="up">` 하나(달이 바뀌면 그 달 묶음도) + `home/index.html` '업데이트 소식' 4개를 맨 위 4개로 맞춘다.
+   - 날짜는 `main`에 합치는 날(한국 시각), 이름표는 새 기능·개선(`imp`)·새 언어(`lang`), 글은 제목 한 줄 + 두세 문장 + 어디서 쓰는지(메뉴 이름 그대로). 코드 말·감사 번호는 쓰지 않는다.
+   - 넣지 않는 것: 운영자 화면, 보안 규칙, 코드 정리, 아직 꺼져 있거나 날짜가 안 된 기능, 시험용 화면(`learn/`), 정해진 사람만 쓰는 만두 클래스. PR 설명에 소식 글을 적어 운영자가 확인하게 한다.
 
 ## 단추를 만들 때 (감사 UX-01)
 

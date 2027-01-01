@@ -601,6 +601,18 @@ for (const f of fs.readdirSync(path.join(ROOT, 'class')).filter(f => f.endsWith(
     if (!pricing.includes(`${o.name}${won}${chars}`)) bad(K, `home/index.html 검색용 요약의 ${o.name} 요금(${won}, ${chars})이 pricing.html 과 달라요`);
     if (!price.includes(chars) || (o.price !== '0' && !price.includes(won.replace(' / 월', '')))) bad(K, `home/index.html '요금은 얼마인가요?' 답의 ${o.name} 요금이 검색용 요약과 달라요`);
   }
+  // 업데이트 소식: 홈페이지의 4개 = 전체 소식(home/updates/) 맨 위 4개, 날짜는 최신부터, 주소(id)는 겹치지 않게
+  const ups = (src, link) => [...src.matchAll(/<li class="up"([^>]*)>([\s\S]*?)<\/li>/g)].map(m => ({
+    id: (link ? m[2].match(/href="updates\/#([^"]+)"/) : m[1].match(/\bid="([^"]+)"/))?.[1], date: m[2].match(/<time datetime="(\d{4}-\d\d-\d\d)"/)?.[1],
+    tag: text(m[2].match(/<span class="up-tag[^>]*>([\s\S]*?)<\/span>/)?.[1] || ''), title: text(m[2].match(/<h3>([\s\S]*?)<\/h3>/)?.[1] || ''), body: text(m[2].match(/<p class="up-tx">([\s\S]*?)<\/p>/)?.[1] || '') }));
+  const few = ups(home, true), all = ups(read('home/updates/index.html'), false);
+  if (few.length !== 4) bad(K, `home/index.html '업데이트 소식'은 4개여야 해요(지금 ${few.length}개)`);
+  few.forEach((u, i) => { if (JSON.stringify(u) !== JSON.stringify(all[i])) bad(K, `home/index.html 업데이트 소식 ${i + 1}번("${u.title}")이 home/updates/index.html 의 ${i + 1}번("${all[i]?.title}")과 달라요 — 똑같이 고치세요`); });
+  all.forEach((u, i) => {
+    if (!u.id || !u.date || !u.tag || !u.title || !u.body) bad(K, `home/updates/index.html ${i + 1}번 소식("${u.title}")에 빠진 칸이 있어요`);
+    if (i && u.date > all[i - 1].date) bad(K, `home/updates/index.html "${u.title}"(${u.date})이 더 오래된 소식 아래에 있어요 — 최신 소식을 위로`);
+    if (all.findIndex(x => x.id === u.id) !== i) bad(K, `home/updates/index.html 의 id="${u.id}"가 두 번 쓰였어요`);
+  });
   if (!read('robots.txt').includes(`Sitemap: ${SITE}sitemap.xml`)) bad(K, 'robots.txt 에 사이트맵 주소가 없어요');
   for (const m of read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)) {
     const p = m[1].replace(SITE, ''), f = p === '' || p.endsWith('/') ? p + 'index.html' : p;

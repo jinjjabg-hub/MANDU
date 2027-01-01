@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>업데이트 소식 — 만두(MANDU) 번역 메신저</title>
+<meta name="description" content="번역 메신저 만두(MANDU)에 새로 생긴 기능과 달라진 점을 날짜순으로 알려 드려요. 대화 내보내기, 한 화면으로 대화, 마주보기 통역, 새 번역 언어 소식을 확인하세요.">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#6b38d4">
+<link rel="canonical" href="https://mandu.bizmy.net/home/updates/">
+<link rel="icon" href="../../icon-192.png">
+<link rel="apple-touch-icon" href="../../icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MANDU">
+<meta property="og:title" content="만두(MANDU) 업데이트 소식">
+<meta property="og:description" content="새로 생긴 기능과 달라진 점을 날짜순으로 알려 드려요.">
+<meta property="og:url" content="https://mandu.bizmy.net/home/updates/">
+<meta property="og:image" content="https://mandu.bizmy.net/og-image.png?v=2">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<!-- 글꼴은 받는 대로 입힌다(media=print → all). 그냥 불러오면 글꼴 서버가 느릴 때 화면 전체가 기다린다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<script>
+// 앱(플레이스토어 TWA) 안에서 이 페이지를 열었는지 — index.html 과 같은 기준.
+// 앱 안에서는 요금제·스토어 안내(class="no-app")를 숨긴다(구글 플레이 결제 정책).
+(function(){var d=document.documentElement;d.classList.add('js');try{
+  var app=/[?&]src=app\b/.test(location.search)||(document.referrer||'').indexOf('android-app://')===0;
+  if(app)sessionStorage.setItem('mandu_in_app','1');
+  var standaloneAndroid=/Android/i.test(navigator.userAgent)&&window.matchMedia&&matchMedia('(display-mode: standalone)').matches;
+  if(sessionStorage.getItem('mandu_in_app')==='1'||standaloneAndroid)d.classList.add('is-app');
+}catch(e){}})();
+</script>
+<style>
+/* MANDU 업데이트 소식 (mandu.bizmy.net/home/updates/) — 디자인은 소개 홈페이지(../index.html)에서 쓰는 부분만 옮겼다.
+   새 소식은 맨 위에 소식 칸(li.up)을 하나 더하고, ../index.html '업데이트 소식'의 4개도 맨 위 4개로 맞춘다(다르면 자동 검사 실패).
+   소식 칸의 id는 홈페이지가 가리키는 주소라 한 번 정하면 바꾸지 않는다. */
+:root{
+  --brand:#6b38d4;--brand-hover:#5a2bbd;
+  --brand-50:#f6f2ff;--brand-100:#eee7ff;--brand-200:#ddd0fd;--brand-300:#c2a9f8;
+  --night:#170c36;
+  --ink:#17141f;--ink-2:#4a4658;--ink-3:#6b667c;
+  --line:#ebe7f2;--bg:#fff;--bg-2:#f8f6fc;--bg-3:#f1edf9;
+  --sh-sm:0 1px 2px rgb(40 20 90/.05),0 2px 8px rgb(40 20 90/.06);
+  --sh-md:0 2px 4px rgb(40 20 90/.04),0 16px 32px -12px rgb(40 20 90/.18);
+  --sh-lg:0 40px 80px -28px rgb(40 20 90/.42),0 16px 32px -16px rgb(40 20 90/.22);
+  --wrap:1200px;--pad:40px;--sec:120px;--hd:72px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+}
+html{color-scheme:light;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--hd) + 24px)}
+*,*::before,*::after{box-sizing:border-box}
+:lang(ko){word-break:keep-all}
+body{margin:0;font-family:var(--font);font-size:17px;line-height:1.7;color:var(--ink);background:var(--bg);word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+img,svg{display:block;max-width:100%}
+img{height:auto}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,p,ul,ol,figure,figcaption{margin:0}
+ul,ol{padding:0;list-style:none}
+:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:10px}
+.ic{width:1em;height:1em;flex:none}
+.sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.wrap{max-width:var(--wrap);margin-inline:auto;padding-inline:var(--pad)}
+.skip{position:absolute;left:12px;top:-64px;z-index:100;background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;transition:top .2s}
+.skip:focus{top:12px}
+.is-app .no-app{display:none!important}
+.nw{white-space:nowrap}
+.hd-in{display:flex;align-items:center;gap:20px;height:var(--hd)}
+.logo{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:21px;font-weight:860;letter-spacing:-.02em;color:var(--brand)}
+.logo img{width:33px;height:30px}
+/* 버튼 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:1.5px solid transparent;border-radius:999px;font-size:15px;font-weight:700;line-height:1.2;letter-spacing:-.01em;white-space:nowrap;transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s,transform .2s var(--ease)}
+.btn .ic{width:18px;height:18px}
+.btn .go{transition:transform .2s var(--ease)}
+.btn:hover .go{transform:translateX(3px)}
+.btn:active{transform:translateY(1px)}
+.btn-lg{min-height:56px;padding:0 28px;font-size:17px}
+.btn-pri{background:var(--brand);color:#fff;box-shadow:0 10px 24px -10px rgb(107 56 212/.7)}
+.btn-pri:hover{background:var(--brand-hover)}
+.btn-sub{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:var(--sh-sm)}
+.btn-sub:hover{border-color:var(--brand-300);color:var(--brand)}
+.btn-light{background:#fff;color:var(--brand)}
+.btn-light:hover{background:var(--brand-50)}
+.btn-line{color:#fff;border-color:rgb(255 255 255/.55)}
+.btn-line:hover{background:rgb(255 255 255/.1);border-color:#fff}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px}
+
+
+.hd{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line)}
+.hd-cta{margin-left:auto}
+.top{padding:40px 0 64px;background:linear-gradient(180deg,var(--brand-50),#fff)}
+.back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin-left:-6px;font-size:15px;font-weight:700;color:var(--brand)}
+.back .ic{width:18px;height:18px}
+.top h1{margin-top:16px;font-size:52px;font-weight:800;line-height:1.2;letter-spacing:-.035em}
+.top .sub{max-width:560px;margin-top:16px;font-size:18px;color:var(--ink-2)}
+.mon{display:grid;grid-template-columns:240px minmax(0,1fr);gap:48px;padding-block:48px;border-top:1px solid var(--line)}
+.mon h2{position:sticky;top:calc(var(--hd) + 32px);align-self:start;font-size:26px;font-weight:800;line-height:1.3;letter-spacing:-.03em}
+.list{display:grid;gap:44px;max-width:680px}
+.up-meta{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;line-height:1.4;color:var(--ink-3)}
+.up-tag{padding:4px 10px;border-radius:999px;background:var(--brand);font-size:12.5px;font-weight:800;color:#fff}
+.up-tag.imp{background:var(--brand-100);color:var(--brand)}
+.up-tag.lang{background:var(--ink);color:#fff}
+.up h3{margin-top:12px;font-size:22px;font-weight:800;line-height:1.4;letter-spacing:-.02em}
+.up:target h3{color:var(--brand)}
+.up-tx{margin-top:8px;color:var(--ink-2)}
+.up-go{margin-top:12px;font-size:15px;line-height:1.6;color:var(--ink-2)}
+.up-go b{margin-right:10px;color:var(--brand)}
+.end{padding:56px 0 96px;border-top:1px solid var(--line)}
+.end h2{margin-bottom:24px;font-size:28px;font-weight:800;line-height:1.35;letter-spacing:-.03em}
+
+/* 아래 정보 */
+.ft{padding:56px 0 64px;border-top:1px solid var(--line);background:var(--bg-2)}
+.ft-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px}
+.ft-brand{display:flex;align-items:center;gap:12px}
+.ft-tag{padding-left:12px;border-left:1px solid var(--line);font-size:14px;font-weight:700;color:var(--ink-3)}
+.ft-links{display:flex;flex-wrap:wrap;gap:0 4px;margin-right:-10px}
+.ft-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:8px;font-size:14.5px;font-weight:600;color:var(--ink-2)}
+.ft-links a:hover{color:var(--brand)}
+.ft-links b{font-weight:800;color:var(--ink)}
+.ft-line{height:1px;margin:24px 0;border:0;background:var(--line)}
+.ft-info,.ft-copy{font-size:13px;line-height:1.8;color:var(--ink-3)}
+.ft-info a{text-decoration:underline;text-underline-offset:2px}
+.ft-copy{margin-top:8px}
+
+
+@media (max-width:1199px){:root{--pad:32px}}
+@media (max-width:809px){
+  :root{--pad:20px;--hd:64px}
+  body{font-size:16px}
+  .top{padding:20px 0 40px}
+  .top h1{font-size:36px}
+  .top .sub{font-size:16.5px}
+  .mon{grid-template-columns:1fr;gap:28px;padding-block:36px}
+  .mon h2{position:static;font-size:23px}
+  .list{gap:36px}
+  .up h3{font-size:19px}
+  .end{padding:44px 0 72px}
+  .end h2{font-size:24px}
+  .cta-row .btn{width:100%}
+  .ft-top{flex-direction:column;align-items:flex-start}
+  .ft-links{margin:0 0 0 -10px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.6v14.8a1 1 0 001.5.86l12.3-7.4a1 1 0 000-1.72L8.5 3.74A1 1 0 007 4.6z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#main">본문 바로가기</a>
+
+<header class="hd" id="top">
+  <div class="wrap hd-in">
+    <a class="logo" href="../" aria-label="MANDU 만두 홈페이지로"><img src="../mandu.webp" alt="" width="326" height="296">MANDU</a>
+    <a class="btn btn-pri hd-cta" href="../../">시작하기</a>
+  </div>
+</header>
+
+<main id="main">
+<div class="top">
+  <div class="wrap">
+    <a class="back" href="../"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>홈페이지로</a>
+    <h1>업데이트 소식</h1>
+    <p class="sub">만두에 새로 생긴 기능과 달라진 점을 알려 드려요. 웹과 앱 모두 따로 업데이트하지 않아도 바로 쓸 수 있어요.</p>
+  </div>
+</div>
+<div class="wrap">
+    <section class="mon" aria-labelledby="m-2026-12">
+      <h2 id="m-2026-12">2026년 12월</h2>
+      <ol class="list">
+        <li class="up" id="resend">
+          <p class="up-meta"><span class="up-tag imp">개선</span><time datetime="2026-12-28">12월 28일</time></p>
+          <h3>보내지 못한 메시지가 사라지지 않아요</h3>
+          <p class="up-tx">인터넷이 끊겨 전송에 실패해도 쓴 글이 그대로 남아요. 앱을 껐다 켜도 남아 있으니 [다시 보내기]만 누르면 돼요.</p>
+          <p class="up-go"><b>어디서</b>대화방 맨 아래, 보내지 못한 메시지</p>
+        </li>
+        <li class="up" id="nickname">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-12-25">12월 25일</time></p>
+          <h3>상대 이름을 나만 보이게 바꿔요</h3>
+          <p class="up-tx">거래처나 손님 이름을 알아보기 쉽게 바꿔 두세요. 상대에게는 보이지 않고, 바꾼 이름으로 대화방을 검색할 수도 있어요.</p>
+          <p class="up-go"><b>어디서</b>대화방 메뉴(⋮) → 상대 이름 바꾸기</p>
+        </li>
+        <li class="up" id="export">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-12-25">12월 25일</time></p>
+          <h3>대화를 파일로 저장해요</h3>
+          <p class="up-tx">기간을 고르면 날짜와 보낸 사람, 원문과 번역문이 텍스트 파일 하나에 담겨요. 번역 글자는 차감되지 않아요.</p>
+          <p class="up-go"><b>어디서</b>대화방 메뉴(⋮) → 대화 내보내기</p>
+        </li>
+        <li class="up" id="one-screen">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-12-24">12월 24일</time></p>
+          <h3>기기 하나로 손님과 마주 보고 대화해요</h3>
+          <p class="up-tx">가게 태블릿이나 휴대폰 하나를 같이 보며 번갈아 말하면 두 언어로 크게 보여요. 번역이 뜨면 상대 차례로 마이크가 저절로 넘어가요.</p>
+          <p class="up-go"><b>어디서</b>QR로 들어온 손님 대화방 위쪽 → 한 화면으로 대화</p>
+        </li>
+        <li class="up" id="reactions">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-12-23">12월 23일</time></p>
+          <h3>메시지에 공감을 남겨요</h3>
+          <p class="up-tx">❤️ 👍 ✅ 같은 이모지나 만두 스티커로 확인했다고 알려 주세요. 번역 글자는 쓰지 않아요.</p>
+          <p class="up-go"><b>어디서</b>메시지 길게 누르기</p>
+        </li>
+        <li class="up" id="sounds">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-12-20">12월 20일</time></p>
+          <h3>알림음 6가지가 늘었어요</h3>
+          <p class="up-tx">만두 차임과 목소리 알림음 5가지를 더했어요. 대화방마다 다른 소리로 정할 수도 있어요.</p>
+          <p class="up-go"><b>어디서</b>설정 → 알림음</p>
+        </li>
+        <li class="up" id="edit">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-12-18">12월 18일</time></p>
+          <h3>보낸 메시지를 고쳐요</h3>
+          <p class="up-tx">오타가 나도 지우고 다시 쓸 필요 없어요. 보낸 지 1시간 안에 고치면 번역도 새 글로 바뀌어요.</p>
+          <p class="up-go"><b>어디서</b>내 메시지 길게 누르기 → 메시지 수정</p>
+        </li>
+        <li class="up" id="delete">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-12-15">12월 15일</time></p>
+          <h3>보낸 메시지를 지워요</h3>
+          <p class="up-tx">잘못 보낸 글과 사진을 보낸 지 1시간 안에 지울 수 있어요. 모두의 화면에서 함께 지워져요.</p>
+          <p class="up-go"><b>어디서</b>내 메시지 길게 누르기 → 메시지 삭제</p>
+        </li>
+        <li class="up" id="khmer-burmese">
+          <p class="up-meta"><span class="up-tag lang">새 언어</span><time datetime="2026-12-15">12월 15일</time></p>
+          <h3>크메르어·미얀마어를 번역해요</h3>
+          <p class="up-tx">캄보디아와 미얀마에서 온 손님, 직원과도 대화해 보세요. 번역 언어가 모두 25개가 됐어요.</p>
+        </li>
+        <li class="up" id="room-name">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-12-14">12월 14일</time></p>
+          <h3>대화방마다 내 이름을 다르게 써요</h3>
+          <p class="up-tx">일하는 방에서는 직함으로, 친구 방에서는 별명으로 보이게 할 수 있어요. 그 방 사람 모두에게 바뀐 이름이 보여요.</p>
+          <p class="up-go"><b>어디서</b>대화방 제목 누르기 → 이 방에서 내 이름</p>
+        </li>
+        <li class="up" id="talk">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-12-11">12월 11일</time></p>
+          <h3>마주보기 통역이 생겼어요</h3>
+          <p class="up-tx">휴대폰 하나를 테이블에 놓고 각자 마이크를 눌러 말하세요. 상대 언어로 번역해 보여 주고 읽어 줘요. 손님은 앱도 QR도 필요 없어요.</p>
+          <p class="up-go"><b>어디서</b>설정 → 매장 설정 → 통역 화면 열기</p>
+        </li>
+        <li class="up" id="voice">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-12-11">12월 11일</time></p>
+          <h3>말이 끝나면 바로 보내요</h3>
+          <p class="up-tx">마이크를 한 번 누르고 말하면 말이 끝날 때 저절로 전송돼요. 답이 오면 내 마이크가 다시 켜져서 전화하듯 이어 갈 수 있어요.</p>
+          <p class="up-go"><b>어디서</b>대화방 입력창의 마이크</p>
+        </li>
+        <li class="up" id="help">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-12-10">12월 10일</time></p>
+          <h3>사용방법을 앱에서 바로 봐요</h3>
+          <p class="up-tx">처음 시작하기부터 매장 모드, 알림 문제까지 짧은 설명을 모았어요. [바로 가기]를 누르면 해당 화면이 열려요.</p>
+          <p class="up-go"><b>어디서</b>설정 맨 위 → 사용방법</p>
+        </li>
+        <li class="up" id="nepali">
+          <p class="up-meta"><span class="up-tag lang">새 언어</span><time datetime="2026-12-07">12월 7일</time></p>
+          <h3>네팔어를 번역해요</h3>
+          <p class="up-tx">네팔에서 온 직원, 손님과도 각자 자기 언어로 대화할 수 있어요.</p>
+        </li>
+        <li class="up" id="sinhala-tamil">
+          <p class="up-meta"><span class="up-tag lang">새 언어</span><time datetime="2026-12-06">12월 6일</time></p>
+          <h3>싱할라어·타밀어를 번역해요</h3>
+          <p class="up-tx">스리랑카에서 쓰는 두 언어를 더했어요.</p>
+        </li>
+        <li class="up" id="uzbek">
+          <p class="up-meta"><span class="up-tag lang">새 언어</span><time datetime="2026-12-02">12월 2일</time></p>
+          <h3>우즈베크어를 번역해요</h3>
+          <p class="up-tx">우즈베키스탄에서 온 직원, 손님과의 대화도 자동으로 번역돼요.</p>
+        </li>
+      </ol>
+    </section>
+    <section class="mon" aria-labelledby="m-2026-11">
+      <h2 id="m-2026-11">2026년 11월</h2>
+      <ol class="list">
+        <li class="up" id="zhtw-turkish">
+          <p class="up-meta"><span class="up-tag lang">새 언어</span><time datetime="2026-11-27">11월 27일</time></p>
+          <h3>중국어 번체·터키어를 번역해요</h3>
+          <p class="up-tx">대만·홍콩 손님은 번체로, 튀르키예 손님은 터키어로 읽고 답해요.</p>
+        </li>
+        <li class="up" id="table-qr">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-11-26">11월 26일</time></p>
+          <h3>테이블 QR 안내판을 바로 만들어요</h3>
+          <p class="up-tx">가게 이름과 QR, 여러 언어 안내가 들어간 A6 안내판을 이미지로 저장하거나 인쇄해 쓰세요.</p>
+          <p class="up-go"><b>어디서</b>설정 → 매장 설정 → 테이블 QR 인쇄물</p>
+        </li>
+        <li class="up" id="dashboard">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-11-26">11월 26일</time></p>
+          <h3>매장 현황을 한눈에 봐요</h3>
+          <p class="up-tx">번역한 손님 수와 손님 언어, 쓴 글자와 남은 글자를 한곳에서 확인해요.</p>
+          <p class="up-go"><b>어디서</b>설정 → 매장 설정 맨 위</p>
+        </li>
+        <li class="up" id="stickers">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-11-15">11월 15일</time></p>
+          <h3>만두 스티커 24종이 나왔어요</h3>
+          <p class="up-tx">번역이 필요 없는 마음은 만두 캐릭터 스티커로 전해 보세요.</p>
+        </li>
+        <li class="up" id="group-invite">
+          <p class="up-meta"><span class="up-tag">새 기능</span><time datetime="2026-11-14">11월 14일</time></p>
+          <h3>그룹 대화에 링크·QR로 초대해요</h3>
+          <p class="up-tx">초대 링크나 QR을 보내면 여러 나라 사람이 한 방에 모여 각자 자기 언어로 대화해요.</p>
+        </li>
+      </ol>
+    </section>
+    <div class="end">
+      <h2>새 기능, 지금 써 보세요</h2>
+      <div class="cta-row">
+        <a class="btn btn-pri btn-lg" href="../../">웹에서 바로 시작하기<svg class="ic go" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-sub btn-lg no-app" href="https://play.google.com/store/apps/details?id=com.tm.mandu" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Google Play에서 받기<span class="sr">(새 창)</span></a>
+      </div>
+    </div>
+</div>
+</main>
+
+<footer class="ft">
+  <div class="wrap">
+    <div class="ft-top">
+      <div class="ft-brand">
+        <a class="logo" href="#top" aria-label="MANDU 만두 — 맨 위로"><img src="../mandu.webp" alt="" width="326" height="296" loading="lazy">MANDU</a>
+        <span class="ft-tag">번역 메신저</span>
+      </div>
+      <nav class="ft-links" aria-label="바로가기">
+        <a href="../../">웹에서 시작하기</a>
+        <a href="./" aria-current="page">업데이트 소식</a>
+        <a class="no-app" href="../../pricing.html">요금제</a>
+        <a href="../../terms.html">이용약관</a>
+        <a href="../../privacy.html"><b>개인정보처리방침</b></a>
+        <a class="no-app" href="../../refund.html">환불정책</a>
+      </nav>
+    </div>
+    <hr class="ft-line">
+    <p class="ft-info">티엠링크(T.M Link) · 대표 송승훈 · 사업자등록번호 <span class="nw">253-63-00948</span> · 통신판매업 신고 <span class="nw">제2026-부산사상구-0340호</span><br>
+    부산광역시 사상구 가야대로378번길 1 (주례동, 팍스타운) 1704호 · <a class="nw" href="tel:010-5334-2544">010-5334-2544</a> · <a href="mailto:jinjjabg@gmail.com">jinjjabg@gmail.com</a></p>
+    <p class="ft-copy">© 2026 T.M Link. MANDU — 언어가 달라도 대화는 하나로.</p>
+  </div>
+</footer>
+</body>
+</html>
